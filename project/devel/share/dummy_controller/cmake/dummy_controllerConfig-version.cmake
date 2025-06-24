@@ -1,1 +1,0 @@
-/home/maximilianschindler/team23_i2ros_2025/project/devel/.private/dummy_controller/share/dummy_controller/cmake/dummy_controllerConfig-version.cmake

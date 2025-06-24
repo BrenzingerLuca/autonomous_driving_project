@@ -1,1 +1,0 @@
-/home/maximilianschindler/team23_i2ros_2025/project/devel/.private/catkin_tools_prebuild/env.sh

@@ -1,6 +1,0 @@
-devel_space: /home/maximilianschindler/team23_i2ros_2025/project/devel
-install: false
-install_space: /home/maximilianschindler/team23_i2ros_2025/project/install
-profile: default
-source_space: /home/maximilianschindler/team23_i2ros_2025/project/src
-workspace: /home/maximilianschindler/team23_i2ros_2025/project
