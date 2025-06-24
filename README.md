@@ -18,10 +18,18 @@ Then, start the following commands (one per terminal):
 
 ```bash
 roscore
-# ./src/simulation/unity_sim/Build_Ubuntu/AD_Sim.x86_64  # (optional, run if required)
 roslaunch simulation simulation.launch
 rosrun dummy_controller dummy_controller_node
 ```
+
+alternatively:
+```
+roscore
+./src/simulation/unity_sim/Build_Ubuntu/AD_Sim.x86_64
+roslaunch simulation simulation_no_Unity.launch
+rosrun dummy_controller dummy_controller_node
+```
+
 
 
 ## Project Structure
@@ -40,6 +48,8 @@ stateDiagram-v2
     DecisionMaking --> PathPlanner: Allowing Overtaking
 ```
 *To preview Mermaid diagrams in VS Code, you may need the "Markdown Preview Mermaid Support" extension by Matt Bierner.*
+
+![ROS Graph](docs/rosgraph.png)
 
 ## Setup
 
