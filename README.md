@@ -1,5 +1,29 @@
 # Team23_I2Ros_2025
 
+## Starting the Project
+
+First, build the project using:
+
+```bash
+catkin build
+```
+
+Next, open four terminals. In each terminal, run:
+
+```bash
+source devel/setup.bash
+```
+
+Then, start the following commands (one per terminal):
+
+```bash
+roscore
+# ./src/simulation/unity_sim/Build_Ubuntu/AD_Sim.x86_64  # (optional, run if required)
+roslaunch simulation simulation.launch
+rosrun dummy_controller dummy_controller_node
+```
+
+
 ## Project Structure
 
 ```mermaid
