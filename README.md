@@ -1,22 +1,29 @@
 # Team23_I2Ros_2025
 
-# IntroToROS_2025
+## Project Structure
 
-This is the Introduction to ROS 2025 course repo.
+```mermaid
+stateDiagram-v2
+    Perception: Perception
+    DecisionMaking: Decision Making
+    PathPlanner: Path Planner
+    Control: Control
+    
+    Perception --> PathPlanner
+    PathPlanner --> Control
+    DecisionMaking --> Control: Emergency braking <br> NPC distance keeping
+    DecisionMaking --> PathPlanner: Allowing Overtaking
+    Perception --> DecisionMaking
+```
 
-## Ubuntu Setup
+## Setup
 
-- Use **Ubuntu 20.04** (last version compatible with ROS1 Noetic).
-# IntroToROS_2025
-
-This is the Introduction to ROS 2025 course repo.
-
-## Ubuntu Setup
+### Ubuntu Setup
 
 - Use **Ubuntu 20.04** (last version compatible with ROS1 Noetic).
 - If on windows, install it in wsl2.
 
-### WSL Installation (Windows)
+#### WSL Installation (Windows)
 
 WSL provides better performance than VirtualBox (approx. 10fps) and can integrate with VS Code.
 
@@ -54,7 +61,7 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
   - Press Ctrl+Shift+P and enter "wsl: connect to wsl using distro"
   - Select Ubuntu 20.04 from the list
 
-## ROS Noetic Installation
+### ROS Noetic Installation
 
 1. Follow the official guide: [ROS Noetic Installation on Ubuntu](https://wiki.ros.org/noetic/Installation/Ubuntu)
     - Under **1.4 Installation**, choose **Desktop-Full Install** (recommended).
@@ -68,7 +75,8 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
     sudo apt-get install python3-catkin-tools
     ```
 
-## Building and Running Projects
+## ROS Information
+### Building and Running Projects
 
 - Build your workspace:
   ```bash
@@ -83,13 +91,17 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
   - Subscriber: `rosrun tum_tutorial listener`
   - Publisher: `rosrun tum_tutorial talker`
 
-## Useful ROS Commands
+### Useful ROS Commands
 
 - Visualize nodes and topics: `rqt_graph`
 - List topics: `rostopic list`
 - Monitor topic rate (e.g., `/chatter`): `rostopic hz /chatter`
 - List running nodes: `rosnode list`
 - Node info (e.g., `talker`): `rosnode info talker`
+
+
+
+
 
 <!-- 
 # Original README
