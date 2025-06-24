@@ -1,0 +1,8 @@
+prefix=/home/maximilianschindler/team23_i2ros_2025/project/install
+
+Name: dummy_controller
+Description: Description of dummy_controller
+Version: 0.0.6657
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: simulation roscpp std_msgs

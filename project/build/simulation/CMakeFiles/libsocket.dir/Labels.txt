@@ -1,0 +1,13 @@
+# Target labels
+ libsocket
+# Source files and their labels
+/home/maximilianschindler/team23_i2ros_2025/project/build/simulation/CMakeFiles/libsocket
+/home/maximilianschindler/team23_i2ros_2025/project/build/simulation/CMakeFiles/libsocket.rule
+/home/maximilianschindler/team23_i2ros_2025/project/build/simulation/CMakeFiles/libsocket-complete.rule
+/home/maximilianschindler/team23_i2ros_2025/project/build/simulation/libsocket-prefix/src/libsocket-stamp/libsocket-install.rule
+/home/maximilianschindler/team23_i2ros_2025/project/build/simulation/libsocket-prefix/src/libsocket-stamp/libsocket-mkdir.rule
+/home/maximilianschindler/team23_i2ros_2025/project/build/simulation/libsocket-prefix/src/libsocket-stamp/libsocket-download.rule
+/home/maximilianschindler/team23_i2ros_2025/project/build/simulation/libsocket-prefix/src/libsocket-stamp/libsocket-update.rule
+/home/maximilianschindler/team23_i2ros_2025/project/build/simulation/libsocket-prefix/src/libsocket-stamp/libsocket-patch.rule
+/home/maximilianschindler/team23_i2ros_2025/project/build/simulation/libsocket-prefix/src/libsocket-stamp/libsocket-configure.rule
+/home/maximilianschindler/team23_i2ros_2025/project/build/simulation/libsocket-prefix/src/libsocket-stamp/libsocket-build.rule
