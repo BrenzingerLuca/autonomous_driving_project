@@ -133,6 +133,7 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 - Monitor topic rate (e.g., `/chatter`): `rostopic hz /chatter`
 - List running nodes: `rosnode list`
 - Node info (e.g., `talker`): `rosnode info talker`
+- View raw image streams: `rosrun rqt_image_view rqt_image_view`
 
 
 
