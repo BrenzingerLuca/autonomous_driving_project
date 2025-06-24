@@ -1,6 +1,98 @@
 # Team23_I2Ros_2025
 
+# IntroToROS_2025
 
+This is the Introduction to ROS 2025 course repo.
+
+## Ubuntu Setup
+
+- Use **Ubuntu 20.04** (last version compatible with ROS1 Noetic).
+# IntroToROS_2025
+
+This is the Introduction to ROS 2025 course repo.
+
+## Ubuntu Setup
+
+- Use **Ubuntu 20.04** (last version compatible with ROS1 Noetic).
+- If on windows, install it in wsl2.
+
+### WSL Installation (Windows)
+
+WSL provides better performance than VirtualBox (approx. 10fps) and can integrate with VS Code.
+
+1. Check available Linux distributions:
+  ```bash
+  wsl --list --online
+  ```
+
+2. Install Ubuntu 20.04:
+  ```bash
+  wsl --install -d Ubuntu-20.04
+  ```
+  
+3. After installation completes, restart your PC.
+
+4. Start Ubuntu by opening Windows Terminal and running:
+  ```bash
+  wsl
+  ```
+
+5. Update your system:
+  ```bash
+  sudo apt-get update
+  sudo apt-get upgrade
+  ```
+
+6. Install Terminator (optional):
+  ```bash
+  sudo apt-get install terminator
+  ```
+  - Terminator can now be launched by pressing the windows key and searching "terminator".
+
+7. VS Code Integration:
+  - Install the WSL extension in your Windows VS Code
+  - Press Ctrl+Shift+P and enter "wsl: connect to wsl using distro"
+  - Select Ubuntu 20.04 from the list
+
+## ROS Noetic Installation
+
+1. Follow the official guide: [ROS Noetic Installation on Ubuntu](https://wiki.ros.org/noetic/Installation/Ubuntu)
+    - Under **1.4 Installation**, choose **Desktop-Full Install** (recommended).
+2. Add ROS setup to your shell:
+    ```bash
+    echo "source /opt/ros/noetic/setup.bash" >> ~/.bashrc
+    source ~/.bashrc
+    ```
+3. Install catkin tools:
+    ```bash
+    sudo apt-get install python3-catkin-tools
+    ```
+
+## Building and Running Projects
+
+- Build your workspace:
+  ```bash
+  catkin build
+  source devel/setup.bash
+  ```
+- Start the ROS master:
+  ```bash
+  roscore
+  ```
+- Run example nodes:
+  - Subscriber: `rosrun tum_tutorial listener`
+  - Publisher: `rosrun tum_tutorial talker`
+
+## Useful ROS Commands
+
+- Visualize nodes and topics: `rqt_graph`
+- List topics: `rostopic list`
+- Monitor topic rate (e.g., `/chatter`): `rostopic hz /chatter`
+- List running nodes: `rosnode list`
+- Node info (e.g., `talker`): `rosnode info talker`
+
+<!-- 
+# Original README
 
 ## Getting started
 
@@ -90,4 +182,4 @@ Show your appreciation to those who have contributed to the project.
 For open source projects, say how it is licensed.
 
 ## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers. -->
