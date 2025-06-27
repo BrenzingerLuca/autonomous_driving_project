@@ -1,6 +1,35 @@
 # Introduction to ROS – Course Project Autonomous Driving
 ALS BEARBEITUNGSVORLAGE
 
+
+in team23_i2ros_2025/
+
+-> catkin build
+-> source devel/setup.bash
+-> simulation starten: roslaunch simulation simulation.launch
+-> broadcasten der KOS: rosrun perception INS_to_depth_broaddcaster
+
+->  zur visualisierung der KOS einfach rviz verwenden 
+-> in rviz unten linksauf add klicken dann tf auswählen dann in fixed frame links unter global position world auswählen
+PS Muss hier noch aufräumen keine sorge
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ## Overview 
 This repository is part of the "Introduction to ROS" course project **Autonomous Driving**. It consists of a Unity-based driving simulation package and a dummy controller to help you understand how to control the vehicle.
 
