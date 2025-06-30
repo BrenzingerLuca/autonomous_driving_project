@@ -1,6 +1,24 @@
 # Team23_I2Ros_2025
 
-## Starting the Project
+## Quick Start (Recommended)
+
+For a simplified startup, use the comprehensive launch file:
+
+```bash
+# Terminal 1
+roscore
+
+# Terminal 2
+source devel/setup.bash
+roslaunch simulation full_simulation.launch
+```
+
+This will start:
+- Simulation environment
+- Dummy controller
+- Pose data logger
+
+## Starting the Project (Not Recomended)
 
 First, build the project using:
 
@@ -49,7 +67,27 @@ stateDiagram-v2
 ```
 *To preview Mermaid diagrams in VS Code, you may need the "Markdown Preview Mermaid Support" extension by Matt Bierner.*
 
+
 ![ROS Graph](docs/rosgraph.png)
+
+### Modules
+
+#### Simulation
+- **Location**: `src/simulation/`
+- **Purpose**: Unity-based autonomous driving simulation environment
+- **Launch**: `roslaunch simulation simulation.launch`
+
+#### Dummy Controller
+- **Location**: `src/dummy_controller/`
+- **Purpose**: Basic vehicle controller for testing
+- **Launch**: `rosrun dummy_controller dummy_controller_node`
+
+#### Pose Logger
+- **Location**: `src/pose_logger/`
+- **Purpose**: Logs vehicle pose data for mapping and analysis
+- **Output**: CSV files in `car_logs/pose/` with format: `timestamp,x,y,z,qx,qy,qz,qw`
+- **Launch**: `rosrun pose_logger pose_logger_node`
+- **Topic**: Subscribes to `/Unity_ROS_message_Rx/OurCar/CoM/pose`
 
 ## Setup
 
@@ -134,6 +172,8 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 - List running nodes: `rosnode list`
 - Node info (e.g., `talker`): `rosnode info talker`
 - View raw image streams: `rosrun rqt_image_view rqt_image_view`
+
+
 
 
 
