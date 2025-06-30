@@ -26,12 +26,14 @@ class PoseAnalyzer:
         self.pose_data = None
         self.log_files = []
         
-    def load_logs(self, pattern: str = "pose_log_*.csv") -> bool:
+    def load_logs(self, pattern: str = "pose_log_*.csv", filter_close_points: bool = True, min_distance: float = 0.1) -> bool:
         """
         Load all CSV log files matching the pattern.
         
         Args:
             pattern (str): File pattern to match (default: "pose_log_*.csv")
+            filter_close_points (bool): Whether to filter out points too close to predecessors (default: True)
+            min_distance (float): Minimum 2D distance required between consecutive points (default: 0.1)
             
         Returns:
             bool: True if logs were loaded successfully
@@ -63,7 +65,17 @@ class PoseAnalyzer:
             non_empty_data = [df for df in all_data if not df.empty]
             if non_empty_data:
                 self.pose_data = pd.concat(non_empty_data, ignore_index=True)
-                print(f"Loaded {len(self.pose_data)} pose samples total")
+                original_count = len(self.pose_data)
+                print(f"Loaded {original_count} pose samples total")
+                
+                # Filter close points if requested
+                if filter_close_points and len(self.pose_data) > 1:
+                    self.pose_data = self._filter_close_points(self.pose_data, min_distance)
+                    filtered_count = len(self.pose_data)
+                    removed_count = original_count - filtered_count
+                    if removed_count > 0:
+                        print(f"Filtered out {removed_count} points with distance < {min_distance} units (remaining: {filtered_count})")
+                
                 return True
             else:
                 print("All loaded files were empty")
@@ -151,20 +163,53 @@ class PoseAnalyzer:
         downsampled[['timestamp', 'x', 'y', 'z']].to_csv(output_path, index=False)
         
         return str(output_path)
+    
+    def _filter_close_points(self, data: pd.DataFrame, min_distance: float) -> pd.DataFrame:
+        """
+        Filter out points that are too close to their predecessors in 2D space.
+        
+        Args:
+            data (pd.DataFrame): Input pose data
+            min_distance (float): Minimum 2D distance required between consecutive points
+            
+        Returns:
+            pd.DataFrame: Filtered pose data
+        """
+        if len(data) <= 1:
+            return data
+        
+        #!!! improve later! now, all points with too short distance to predecessor are removed.
+        # improvement: if en entry's predecessor is removed, it get's a new predecessor. the distances
+        # need to be recalculated. maybe start at the first entry, and iterate on until the first 
+        # successor with enough distance is found. keep this one. then continue.
+        
+        # Calculate 2D distances between consecutive points
+        x_diff = np.diff(data['x'].values)
+        y_diff = np.diff(data['y'].values)
+        distances = np.sqrt(x_diff**2 + y_diff**2)
+        
+        # Create mask for points to keep (first point always kept)
+        keep_mask = np.ones(len(data), dtype=bool)
+        keep_mask[1:] = distances >= min_distance
+        
+        return data[keep_mask].reset_index(drop=True)
 
-def load_pose_data(log_directory: Optional[str] = None, pattern: str = "pose_log_*.csv") -> PoseAnalyzer:
+def load_pose_data(log_directory: Optional[str] = None, pattern: str = "pose_log_*.csv", 
+                   filter_close_points: bool = True, min_distance: float = 0.1) -> PoseAnalyzer:
     """
     Convenience function to load pose data.
     
     Args:
         log_directory (str, optional): Path to directory containing pose logs
         pattern (str): File pattern to match
+        filter_close_points (bool): Whether to filter out points too close to predecessors
+        min_distance (float): Minimum 2D distance required between consecutive points
         
     Returns:
         PoseAnalyzer: Initialized analyzer with loaded data
     """
     analyzer = PoseAnalyzer(log_directory)
-    if analyzer.load_logs(pattern):
+    if analyzer.load_logs(pattern, filter_close_points, min_distance):
         return analyzer
     else:
         raise ValueError("Failed to load any pose data")
