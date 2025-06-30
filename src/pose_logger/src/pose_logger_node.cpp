@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <ros/package.h>
 #include <unistd.h>
+#include <cmath>
 
 class PoseDataLogger
 {
@@ -14,12 +15,21 @@ private:
     ros::Subscriber pose_sub_;
     std::ofstream log_file_;
     std::string pose_topic_;
+    double min_distance_;
+    bool has_previous_pose_;
+    double last_x_, last_y_;
     
 public:
     PoseDataLogger()
     {
         // Get parameters
         nh_.param<std::string>("pose_topic", pose_topic_, "/Unity_ROS_message_Rx/OurCar/CoM/pose");
+        nh_.param<double>("min_distance", min_distance_, 0.1);
+        
+        // Initialize pose tracking
+        has_previous_pose_ = false;
+        last_x_ = 0.0;
+        last_y_ = 0.0;
         
         // Find the repository root using ROS package path
         std::string repo_root;
@@ -86,6 +96,7 @@ public:
         log_file_ << "timestamp,x,y,z,qx,qy,qz,qw" << std::endl;
         
         ROS_INFO("Pose Data Logger initialized. Logging topic: %s", pose_topic_.c_str());
+        ROS_INFO("Minimum distance threshold: %.2f units", min_distance_);
         ROS_INFO("Log file: %s", ss.str().c_str());
         
         // Subscribe to pose topic
@@ -102,18 +113,50 @@ public:
     
     void poseCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
     {
-        // Log the pose data
-        log_file_ << std::fixed << std::setprecision(6)
-                 << msg->header.stamp.toSec() << ","
-                 << msg->pose.position.x << ","
-                 << msg->pose.position.y << ","
-                 << msg->pose.position.z << ","
-                 << msg->pose.orientation.x << ","
-                 << msg->pose.orientation.y << ","
-                 << msg->pose.orientation.z << ","
-                 << msg->pose.orientation.w << std::endl;
-                 
-        log_file_.flush(); // Ensure data is written immediately
+        double current_x = msg->pose.position.x;
+        double current_y = msg->pose.position.y;
+        
+        // Check if this is the first pose or if the distance threshold is met
+        bool should_log = false;
+        
+        if (!has_previous_pose_)
+        {
+            // Always log the first pose
+            should_log = true;
+            has_previous_pose_ = true;
+        }
+        else
+        {
+            // Calculate 2D distance from the last logged pose
+            double dx = current_x - last_x_;
+            double dy = current_y - last_y_;
+            double distance = std::sqrt(dx * dx + dy * dy);
+            
+            if (distance >= min_distance_)
+            {
+                should_log = true;
+            }
+        }
+        
+        if (should_log)
+        {
+            // Update last logged position
+            last_x_ = current_x;
+            last_y_ = current_y;
+            
+            // Log the pose data
+            log_file_ << std::fixed << std::setprecision(6)
+                     << msg->header.stamp.toSec() << ","
+                     << msg->pose.position.x << ","
+                     << msg->pose.position.y << ","
+                     << msg->pose.position.z << ","
+                     << msg->pose.orientation.x << ","
+                     << msg->pose.orientation.y << ","
+                     << msg->pose.orientation.z << ","
+                     << msg->pose.orientation.w << std::endl;
+                     
+            log_file_.flush(); // Ensure data is written immediately
+        }
     }
 };
 
