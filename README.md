@@ -1,5 +1,35 @@
 # Team23_I2Ros_2025
 
+## Project Structure
+
+```mermaid
+stateDiagram-v2
+  state "Simulation" as Simulation {
+    Perception: Perception
+    DecisionMaking: Decision Making
+    PathPlanner: Path Planner
+    Control: Control
+    PoseLogger: Pose Logger
+
+    Perception --> PathPlanner: 2d occupancy map, <br> obstacle velocities
+    Perception --> DecisionMaking: 2d occupancy map, <br> obstacle velocities, <br> traffic light state, <br> distance
+    PathPlanner --> Control: Target states
+    DecisionMaking --> Control: Emergency braking <br> NPC distance keeping
+    DecisionMaking --> PathPlanner: (Allows overtake)
+  }
+
+  state "External Analysis" as Analysis {
+    PoseAnalysis: Pose Analysis
+  }
+
+  csvlogs: CSV Logs
+  PoseLogger --> csvlogs
+```
+*To preview Mermaid diagrams in VS Code, you may need the "Markdown Preview Mermaid Support" extension by Matt Bierner.*
+
+![ROS Graph](docs/rosgraph.png)
+
+
 ## Starting the Project
 
 First, build the project using:
@@ -29,37 +59,6 @@ roscore
 roslaunch simulation simulation_no_Unity.launch
 rosrun dummy_controller dummy_controller_node
 ```
-
-
-
-## Project Structure
-
-```mermaid
-stateDiagram-v2
-  state "Simulation" as Simulation {
-    Perception: Perception
-    DecisionMaking: Decision Making
-    PathPlanner: Path Planner
-    Control: Control
-    PoseLogger: Pose Logger
-
-    Perception --> PathPlanner: 2d occupancy map, <br> obstacle velocities
-    Perception --> DecisionMaking: 2d occupancy map, <br> obstacle velocities, <br> traffic light state, <br> distance
-    PathPlanner --> Control: Target states
-    DecisionMaking --> Control: Emergency braking <br> NPC distance keeping
-    DecisionMaking --> PathPlanner: (Allows overtake)
-  }
-
-  state "External Analysis" as Analysis {
-    PoseAnalysis: Pose Analysis
-  }
-
-  csvlogs: CSV Logs
-  PoseLogger --> csvlogs
-```
-*To preview Mermaid diagrams in VS Code, you may need the "Markdown Preview Mermaid Support" extension by Matt Bierner.*
-
-![ROS Graph](docs/rosgraph.png)
 
 ## Setup
 
