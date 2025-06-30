@@ -1,5 +1,6 @@
 # Team23_I2Ros_2025
 
+<<<<<<< HEAD
 ## Project Structure
 
 ```mermaid
@@ -31,6 +32,27 @@ stateDiagram-v2
 
 
 ## Starting the Project
+=======
+## Quick Start (Recommended)
+
+For a simplified startup, use the comprehensive launch file:
+
+```bash
+# Terminal 1
+roscore
+
+# Terminal 2
+source devel/setup.bash
+roslaunch simulation full_simulation.launch
+```
+
+This will start:
+- Simulation environment
+- Dummy controller
+- Pose data logger
+
+## Starting the Project (Not Recomended)
+>>>>>>> pathplanner
 
 First, build the project using:
 
@@ -64,6 +86,7 @@ rosrun dummy_controller dummy_controller_nodeWW
 ## Camera Configuration
 
 
+<<<<<<< HEAD
 ### Modifying Camera Parameters
 
 To change camera resolution and FOV:
@@ -125,8 +148,33 @@ Located in: `src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/s
         "fov": 90.0
     }
 }
+=======
+```mermaid
+stateDiagram-v2
+  state "Simulation" as Simulation {
+    Perception: Perception
+    DecisionMaking: Decision Making
+    PathPlanner: Path Planner
+    Control: Control
+    PoseLogger: Pose Logger
+
+    Perception --> PathPlanner: 2d occupancy map, <br> obstacle velocities
+    Perception --> DecisionMaking: 2d occupancy map, <br> obstacle velocities, <br> traffic light state, <br> distance
+    PathPlanner --> Control: Target states
+    DecisionMaking --> Control: Emergency braking <br> NPC distance keeping
+    DecisionMaking --> PathPlanner: (Allows overtake)
+  }
+
+  state "External Analysis" as Analysis {
+    PoseAnalysis: Pose Analysis
+  }
+
+  csvlogs: CSV Logs
+  PoseLogger --> csvlogs
+>>>>>>> pathplanner
 ```
 
+<<<<<<< HEAD
 ### Camera Intrinsic Parameters
 
 Intrinsic parameters are **automatically calculated** from FOV and resolution:
@@ -187,6 +235,29 @@ float32 Reserved    // Not used
 ```
 
 **Control Frequency**: 100Hz (commands sent regardless of Unity simulator state)
+=======
+
+![ROS Graph](docs/rosgraph.png)
+>>>>>>> pathplanner
+
+### Modules
+
+#### Simulation
+- **Location**: `src/simulation/`
+- **Purpose**: Unity-based autonomous driving simulation environment
+- **Launch**: `roslaunch simulation simulation.launch`
+
+#### Dummy Controller
+- **Location**: `src/dummy_controller/`
+- **Purpose**: Basic vehicle controller for testing
+- **Launch**: `rosrun dummy_controller dummy_controller_node`
+
+#### Pose Logger
+- **Location**: `src/pose_logger/`
+- **Purpose**: Logs vehicle pose data for mapping and analysis
+- **Output**: CSV files in `car_logs/pose/` with format: `timestamp,x,y,z,qx,qy,qz,qw`
+- **Launch**: `rosrun pose_logger pose_logger_node`
+- **Topic**: Subscribes to `/Unity_ROS_message_Rx/OurCar/CoM/pose`
 
 ## Setup
 
@@ -273,6 +344,14 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 - View raw image streams: `rosrun rqt_image_view rqt_image_view`
 
 
+<<<<<<< HEAD
+=======
+
+
+
+
+
+>>>>>>> pathplanner
 <!-- 
 # Original README
 

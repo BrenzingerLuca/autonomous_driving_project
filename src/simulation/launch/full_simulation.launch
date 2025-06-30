@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Launch the main simulation -->
+    <include file="$(find simulation)/launch/simulation.launch"/>
+    
+    <!-- Launch the dummy controller -->
+    <!-- <node pkg="dummy_controller" type="dummy_controller_node" name="dummy_controller" output="screen"/> -->
+    
+    <!-- Launch the pose logger -->
+    <node pkg="pose_logger" type="pose_logger_node" name="pose_logger" output="screen">
+        <!-- Configure the pose topic if needed -->
+        <param name="pose_topic" value="/unity_TCP_message_receiver/OurCar/CoM/pose"/>
+    </node>
+    
+    <!-- <node pkg="rviz" type="rviz" name="rviz" args="-d $(find simulation)/rviz/visualization.rviz"/> -->
+    
+</launch>
