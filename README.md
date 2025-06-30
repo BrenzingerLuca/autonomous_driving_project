@@ -54,16 +54,18 @@ rosrun dummy_controller dummy_controller_node
 
 ```mermaid
 stateDiagram-v2
+  state "Simulation" as Simulation {
     Perception: Perception
     DecisionMaking: Decision Making
     PathPlanner: Path Planner
     Control: Control
-    
+
     Perception --> PathPlanner: 2d occupancy map
     Perception --> DecisionMaking: 2d occupancy map <br> traffic light state and distance
     PathPlanner --> Control: Target states
     DecisionMaking --> Control: Emergency braking <br> NPC distance keeping
     DecisionMaking --> PathPlanner: Allowing Overtaking
+  }
 ```
 *To preview Mermaid diagrams in VS Code, you may need the "Markdown Preview Mermaid Support" extension by Matt Bierner.*
 
