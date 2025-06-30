@@ -1,7 +1,0 @@
-<?xml version="1.0"?>
-<launch>
-    <node pkg="tf_data_logger" type="tf_data_logger_node" name="pose_data_logger" output="screen">
-        <!-- Pose topic to log -->
-        <param name="pose_topic" value="/Unity_POS_message_rx/OurCar/CoM/pose"/>
-    </node>
-</launch>
