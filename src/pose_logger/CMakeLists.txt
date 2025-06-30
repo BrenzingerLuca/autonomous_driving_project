@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.0.2)
-project(tf_data_logger)
+project(pose_logger)
 
 ## Compile as C++11, supported in ROS Kinetic and newer
 # add_compile_options(-std=c++11)
@@ -10,9 +10,7 @@ project(tf_data_logger)
 find_package(catkin REQUIRED COMPONENTS
   roscpp
   geometry_msgs
-  rospy
   std_msgs
-  tf2_ros
 )
 
 ## System dependencies are found with CMake's conventions
@@ -106,8 +104,8 @@ find_package(catkin REQUIRED COMPONENTS
 ## DEPENDS: system dependencies of this project that dependent projects also need
 catkin_package(
 #  INCLUDE_DIRS include
-#  LIBRARIES tf_data_logger
-#  CATKIN_DEPENDS geometry_msgs rospy std_msgs tf2_ros
+#  LIBRARIES pose_logger
+#  CATKIN_DEPENDS geometry_msgs std_msgs
 #  DEPENDS system_lib
 )
 
@@ -124,7 +122,7 @@ include_directories(
 
 ## Declare a C++ library
 # add_library(${PROJECT_NAME}
-#   src/${PROJECT_NAME}/tf_data_logger.cpp
+#   src/${PROJECT_NAME}/pose_data_logger.cpp
 # )
 
 ## Add cmake target dependencies of the library
@@ -135,14 +133,14 @@ include_directories(
 ## Declare a C++ executable
 ## With catkin_make all packages are built within a single CMake context
 ## The recommended prefix ensures that target names across packages don't collide
-add_executable(tf_data_logger_node src/tf_data_logger_node.cpp)
+add_executable(pose_logger_node src/pose_logger_node.cpp)
 
 ## Add cmake target dependencies of the executable
 ## same as for the library above
-add_dependencies(tf_data_logger_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+add_dependencies(pose_logger_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 ## Specify libraries to link a library or executable target against
-target_link_libraries(tf_data_logger_node
+target_link_libraries(pose_logger_node
   ${catkin_LIBRARIES}
 )
 
@@ -193,7 +191,7 @@ target_link_libraries(tf_data_logger_node
 #############
 
 ## Add gtest based cpp test target and link libraries
-# catkin_add_gtest(${PROJECT_NAME}-test test/test_tf_data_logger.cpp)
+# catkin_add_gtest(${PROJECT_NAME}-test test/test_pose_logger.cpp)
 # if(TARGET ${PROJECT_NAME}-test)
 #   target_link_libraries(${PROJECT_NAME}-test ${PROJECT_NAME})
 # endif()
