@@ -26,14 +26,12 @@ class PoseAnalyzer:
         self.pose_data = None
         self.log_files = []
         
-    def load_logs(self, pattern: str = "pose_log_*.csv", filter_close_points: bool = True, min_distance: float = 0.1) -> bool:
+    def load_logs(self, pattern: str = "pose_log_*.csv") -> bool:
         """
         Load all CSV log files matching the pattern.
         
         Args:
             pattern (str): File pattern to match (default: "pose_log_*.csv")
-            filter_close_points (bool): Whether to filter out points too close to predecessors (default: True)
-            min_distance (float): Minimum 2D distance required between consecutive points (default: 0.1)
             
         Returns:
             bool: True if logs were loaded successfully
@@ -67,15 +65,6 @@ class PoseAnalyzer:
                 self.pose_data = pd.concat(non_empty_data, ignore_index=True)
                 original_count = len(self.pose_data)
                 print(f"Loaded {original_count} pose samples total")
-                
-                # Filter close points if requested
-                if filter_close_points and len(self.pose_data) > 1:
-                    self.pose_data = self._filter_close_points(self.pose_data, min_distance)
-                    filtered_count = len(self.pose_data)
-                    removed_count = original_count - filtered_count
-                    if removed_count > 0:
-                        print(f"Filtered out {removed_count} points with distance < {min_distance} units (remaining: {filtered_count})")
-                
                 return True
             else:
                 print("All loaded files were empty")
