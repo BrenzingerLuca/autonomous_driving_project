@@ -61,11 +61,11 @@ stateDiagram-v2
     Control: Control
     PoseLogger: Pose Logger
 
-    Perception --> PathPlanner: 2d occupancy map
-    Perception --> DecisionMaking: 2d occupancy map <br> traffic light state and distance
+    Perception --> PathPlanner: 2d occupancy map, <br> obstacle velocities
+    Perception --> DecisionMaking: 2d occupancy map, <br> obstacle velocities, <br> traffic light state, <br> distance
     PathPlanner --> Control: Target states
     DecisionMaking --> Control: Emergency braking <br> NPC distance keeping
-    DecisionMaking --> PathPlanner: Allowing Overtaking
+    DecisionMaking --> PathPlanner: (Allows overtake)
   }
 
   state "External Analysis" as Analysis {
