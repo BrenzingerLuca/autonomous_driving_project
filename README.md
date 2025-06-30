@@ -59,6 +59,7 @@ stateDiagram-v2
     DecisionMaking: Decision Making
     PathPlanner: Path Planner
     Control: Control
+    PoseLogger: Pose Logger
 
     Perception --> PathPlanner: 2d occupancy map
     Perception --> DecisionMaking: 2d occupancy map <br> traffic light state and distance
@@ -66,6 +67,13 @@ stateDiagram-v2
     DecisionMaking --> Control: Emergency braking <br> NPC distance keeping
     DecisionMaking --> PathPlanner: Allowing Overtaking
   }
+
+  state "External Analysis" as Analysis {
+    PoseAnalysis: Pose Analysis
+  }
+
+  csvlogs: CSV Logs
+  PoseLogger --> csvlogs
 ```
 *To preview Mermaid diagrams in VS Code, you may need the "Markdown Preview Mermaid Support" extension by Matt Bierner.*
 
