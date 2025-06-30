@@ -3,6 +3,9 @@
 #include <fstream>
 #include <iomanip>
 #include <sstream>
+#include <sys/stat.h>
+#include <ros/package.h>
+#include <unistd.h>
 
 class PoseDataLogger
 {
@@ -16,13 +19,61 @@ public:
     PoseDataLogger()
     {
         // Get parameters
-        nh_.param<std::string>("pose_topic", pose_topic_, "/Unity_POS_message_rx/OurCar/CoM/pose");
+        nh_.param<std::string>("pose_topic", pose_topic_, "/Unity_ROS_message_Rx/OurCar/CoM/pose");
+        
+        // Find the repository root using ROS package path
+        std::string repo_root;
+        try {
+            std::string package_path = ros::package::getPath("pose_logger");
+            // Navigate up from src/pose_logger to the workspace root
+            // package_path is like: /path/to/workspace/src/pose_logger
+            size_t src_pos = package_path.find("/src/");
+            if (src_pos != std::string::npos) {
+                repo_root = package_path.substr(0, src_pos);
+            } else {
+                ROS_WARN("Could not determine workspace root from package path. Using fallback method.");
+                // Fallback: use current directory and search upward
+                char* cwd = getcwd(NULL, 0);
+                std::string current_dir(cwd);
+                free(cwd);
+                
+                std::string search_dir = current_dir;
+                while (search_dir != "/" && search_dir.length() > 1) {
+                    std::string setup_file = search_dir + "/devel/setup.bash";
+                    std::ifstream file(setup_file);
+                    if (file.good()) {
+                        repo_root = search_dir;
+                        break;
+                    }
+                    size_t last_slash = search_dir.find_last_of('/');
+                    if (last_slash != std::string::npos) {
+                        search_dir = search_dir.substr(0, last_slash);
+                    } else {
+                        break;
+                    }
+                }
+                
+                if (repo_root.empty()) {
+                    repo_root = current_dir;
+                }
+            }
+        } catch (const std::exception& e) {
+            ROS_ERROR("Error finding package path: %s. Using current directory.", e.what());
+            char* cwd = getcwd(NULL, 0);
+            repo_root = std::string(cwd);
+            free(cwd);
+        }
+        
+        // Create log directory
+        std::string log_dir = repo_root + "/car_logs/pose";
+        std::string mkdir_cmd = "mkdir -p " + log_dir;
+        system(mkdir_cmd.c_str());
         
         // Create log file with timestamp
         std::stringstream ss;
         auto t = std::time(nullptr);
         auto tm = *std::localtime(&t);
-        ss << "pose_log_" << std::put_time(&tm, "%Y%m%d_%H%M%S") << ".csv";
+        ss << log_dir << "/pose_log_" << std::put_time(&tm, "%Y%m%d_%H%M%S") << ".csv";
         
         log_file_.open(ss.str());
         if (!log_file_.is_open())
