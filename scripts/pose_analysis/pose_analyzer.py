@@ -153,52 +153,51 @@ class PoseAnalyzer:
         
         return str(output_path)
     
-    def _filter_close_points(self, data: pd.DataFrame, min_distance: float) -> pd.DataFrame:
+    def get_data_by_logfile(self) -> dict:
         """
-        Filter out points that are too close to their predecessors in 2D space.
+        Get pose data grouped by log file.
         
-        Args:
-            data (pd.DataFrame): Input pose data
-            min_distance (float): Minimum 2D distance required between consecutive points
-            
         Returns:
-            pd.DataFrame: Filtered pose data
+            dict: Dictionary with log file names as keys and DataFrames as values
         """
-        if len(data) <= 1:
-            return data
+        if self.pose_data is None:
+            raise ValueError("No data loaded. Call load_logs() first.")
         
-        #!!! improve later! now, all points with too short distance to predecessor are removed.
-        # improvement: if en entry's predecessor is removed, it get's a new predecessor. the distances
-        # need to be recalculated. maybe start at the first entry, and iterate on until the first 
-        # successor with enough distance is found. keep this one. then continue.
+        return {name: group for name, group in self.pose_data.groupby('log_file')}
+    
+    def get_position_data_by_logfile(self) -> dict:
+        """
+        Get position data grouped by log file.
         
-        # Calculate 2D distances between consecutive points
-        x_diff = np.diff(data['x'].values)
-        y_diff = np.diff(data['y'].values)
-        distances = np.sqrt(x_diff**2 + y_diff**2)
+        Returns:
+            dict: Dictionary with log file names as keys and position tuples (x, y, z) as values
+        """
+        if self.pose_data is None:
+            raise ValueError("No data loaded. Call load_logs() first.")
         
-        # Create mask for points to keep (first point always kept)
-        keep_mask = np.ones(len(data), dtype=bool)
-        keep_mask[1:] = distances >= min_distance
-        
-        return data[keep_mask].reset_index(drop=True)
+        result = {}
+        for log_file, group in self.pose_data.groupby('log_file'):
+            result[log_file] = (
+                group['x'].values,
+                group['y'].values,
+                group['z'].values
+            )
+        return result
 
 def load_pose_data(log_directory: Optional[str] = None, pattern: str = "pose_log_*.csv", 
-                   filter_close_points: bool = True, min_distance: float = 0.1) -> PoseAnalyzer:
+                  ) -> PoseAnalyzer:
     """
     Convenience function to load pose data.
     
     Args:
         log_directory (str, optional): Path to directory containing pose logs
         pattern (str): File pattern to match
-        filter_close_points (bool): Whether to filter out points too close to predecessors
-        min_distance (float): Minimum 2D distance required between consecutive points
         
     Returns:
         PoseAnalyzer: Initialized analyzer with loaded data
     """
     analyzer = PoseAnalyzer(log_directory)
-    if analyzer.load_logs(pattern, filter_close_points, min_distance):
+    if analyzer.load_logs(pattern):
         return analyzer
     else:
         raise ValueError("Failed to load any pose data")
