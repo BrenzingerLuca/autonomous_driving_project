@@ -12,6 +12,14 @@
         <param name="pose_topic" value="/unity_TCP_message_receiver/OurCar/CoM/pose"/>
     </node>
     
+    <!-- Launch the trajectory poster -->
+    <node pkg="simulation" type="trajectory_poster_python.py" name="trajectory_poster_python" output="screen">
+        <param name="trajectory_file" value="$(find simulation)/../../trajectories/test_1/smoothed.csv"/>
+        <param name="publish_rate" value="1.0"/>
+        <param name="target_velocity" value="5.0"/>
+        <param name="frame_id" value="world"/>
+    </node>
+    
     <!-- <node pkg="rviz" type="rviz" name="rviz" args="-d $(find simulation)/rviz/visualization.rviz"/> -->
     
 </launch>
