@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Arguments -->
+  <arg name="enable_simulation" default="true" doc="Enable simulation module"/>
+  <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
+  <arg name="enable_trajectory_posting" default="true" doc="Enable trajectory posting"/>
+  <arg name="enable_controller" default="true" doc="Enable controller module"/>
+  <arg name="trajectory_file" default="$(find system)/../../trajectories/pose_log_20250630_151815/smoothed.csv" doc="Path to trajectory file"/>
+
+  <!-- Simulation -->
+  <group if="$(arg enable_simulation)">
+    <include file="$(find simulation)/launch/simulation.launch"/>
+  </group>
+
+  <!-- Pathplanner -->
+  <include file="$(find pathplanner)/launch/pathplanner.launch">
+    <arg name="enable_pose_logging" value="$(arg enable_pose_logging)"/>
+    <arg name="enable_trajectory_posting" value="$(arg enable_trajectory_posting)"/>
+    <arg name="trajectory_file" value="$(arg trajectory_file)"/>
+  </include>
+
+  <!-- Controller -->
+  <group if="$(arg enable_controller)">
+    <include file="$(find controller)/launch/controller.launch"/>
+  </group>
+
+</launch>

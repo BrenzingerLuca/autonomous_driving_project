@@ -1,5 +1,39 @@
 # Team23_I2Ros_2025
 
+## Quick Start
+
+```bash
+# Build the project
+catkin build
+
+# Start system
+source devel/setup.bash
+roslaunch system autonomous_system.launch
+```
+
+### System Arguments
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `enable_simulation` | `true` | Enable simulation module |
+| `enable_pose_logging` | `false` | Enable pose logging |
+| `enable_trajectory_posting` | `true` | Enable trajectory posting |
+| `enable_controller` | `true` | Enable controller module |
+| `trajectory_file` | `pose_log_20250630_151815/smoothed.csv` | Path to trajectory file |
+
+### Examples
+
+```bash
+# Run without simulation (hardware mode)
+roslaunch system autonomous_system.launch enable_simulation:=false
+
+# Enable pose logging with custom trajectory
+roslaunch system autonomous_system.launch enable_pose_logging:=true trajectory_file:="$(rospack find system)/../../trajectories/custom_trajectory/my_trajectory.csv"
+
+# Run only pathplanner (no simulation or controller)
+roslaunch system autonomous_system.launch enable_simulation:=false enable_controller:=false
+```
+
 ## Project Structure
 
 ```mermaid
@@ -27,57 +61,16 @@ stateDiagram-v2
 ```
 *To preview Mermaid diagrams in VS Code, you may need the "Markdown Preview Mermaid Support" extension by Matt Bierner.*
 
+```
+src/
+├── system/         # System orchestration
+├── simulation/     # Unity-based simulation
+├── pathplanner/    # Path planning and trajectory handling
+├── controller/     # Vehicle control
+└── dummy_controller/ # Reference controller (not used in launch)
+```
+
 ![ROS Graph](docs/rosgraph.png)
-
-
-## Starting the Project
-## Quick Start (Recommended)
-
-For a simplified startup, use the comprehensive launch file:
-
-```bash
-# Terminal 1
-roscore
-
-# Terminal 2
-source devel/setup.bash
-roslaunch simulation full_simulation.launch
-```
-
-This will start:
-- Simulation environment
-- Dummy controller
-- Pose data logger
-
-## Starting the Project (Not Recomended)
-
-First, build the project using:
-
-```bash
-catkin build
-```
-
-Next, open four terminals. In each terminal, run:
-
-```bash
-source devel/setup.bash
-```
-
-Then, start the following commands (one per terminal):
-
-```bash
-roscore
-roslaunch simulation simulation.launch
-rosrun dummy_controller dummy_controller_node
-```
-
-alternatively:
-```
-roscore
-./src/simulation/unity_sim/Build_Ubuntu/AD_Sim.x86_64
-roslaunch simulation simulation_no_Unity.launch
-rosrun dummy_controller dummy_controller_nodeWW
-```
 
 
 ## Camera Configuration
