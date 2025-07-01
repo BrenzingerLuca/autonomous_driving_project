@@ -13,7 +13,7 @@ stateDiagram-v2
 
     Perception --> PathPlanner: 2d occupancy map, <br> obstacle velocities
     Perception --> DecisionMaking: 2d occupancy map, <br> obstacle velocities, <br> traffic light state, <br> distance
-    PathPlanner --> Control: Target states
+    PathPlanner --> Control: Trajectory
     DecisionMaking --> Control: Emergency braking <br> NPC distance keeping
     DecisionMaking --> PathPlanner: (Allows overtake)
   }
