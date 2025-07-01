@@ -8,7 +8,7 @@ import rospy
 import pandas as pd
 import numpy as np
 from std_msgs.msg import Header
-from simulation.msg import FrenetTrajectory, TrajectoryPoint
+from pathplanner.msg import FrenetTrajectory, TrajectoryPoint
 import os
 import math
 
@@ -19,13 +19,13 @@ class TrajectoryPosterPython:
         
         # Parameters
         self.trajectory_file = rospy.get_param('~trajectory_file', 
-                                             '$(find simulation)/../../trajectories/test_1/smoothed.csv')
+                                             '$(find pathplanner)/../../trajectories/test_1/smoothed.csv')
         self.publish_rate = rospy.get_param('~publish_rate', 1.0)  # Hz
         self.target_velocity = rospy.get_param('~target_velocity', 5.0)  # m/s
         self.frame_id = rospy.get_param('~frame_id', 'world')
         
         # Publisher
-        self.trajectory_pub = rospy.Publisher('/planned_trajectory', FrenetTrajectory, queue_size=1, latch=True)
+        self.trajectory_pub = rospy.Publisher('/trajectory', FrenetTrajectory, queue_size=1, latch=True)
         
         # Load and process trajectory
         self.trajectory = self.load_trajectory()
@@ -35,15 +35,15 @@ class TrajectoryPosterPython:
         
         rospy.loginfo("Trajectory Poster (Python) initialized")
         rospy.loginfo(f"Loaded {len(self.trajectory.points)} trajectory points")
-        rospy.loginfo(f"Publishing at {self.publish_rate} Hz on topic: /planned_trajectory")
+        rospy.loginfo(f"Publishing at {self.publish_rate} Hz on topic: /trajectory")
 
     def load_trajectory(self):
         """Load trajectory from CSV file and convert to FrenetTrajectory message."""
         try:
             # Resolve ROS package path
-            trajectory_file = self.trajectory_file.replace('$(find simulation)', 
-                                                         rospy.get_param('/simulation_package_path', 
-                                                                       os.path.expanduser('~/catkin_ws/src/simulation')))
+            trajectory_file = self.trajectory_file.replace('$(find pathplanner)', 
+                                                         rospy.get_param('/pathplanner_package_path', 
+                                                                       os.path.expanduser('~/catkin_ws/src/pathplanner')))
             
             # If path is still relative, make it absolute
             if not os.path.isabs(trajectory_file):

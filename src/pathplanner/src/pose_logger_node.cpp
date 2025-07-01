@@ -34,9 +34,9 @@ public:
         // Find the repository root using ROS package path
         std::string repo_root;
         try {
-            std::string package_path = ros::package::getPath("pose_logger");
-            // Navigate up from src/pose_logger to the workspace root
-            // package_path is like: /path/to/workspace/src/pose_logger
+            std::string package_path = ros::package::getPath("pathplanner");
+            // Navigate up from src/pathplanner to the workspace root
+            // package_path is like: /path/to/workspace/src/pathplanner
             size_t src_pos = package_path.find("/src/");
             if (src_pos != std::string::npos) {
                 repo_root = package_path.substr(0, src_pos);

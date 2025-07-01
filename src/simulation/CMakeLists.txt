@@ -27,8 +27,6 @@ find_package(catkin REQUIRED COMPONENTS
 add_message_files(
         FILES
         VehicleControl.msg
-        TrajectoryPoint.msg
-        FrenetTrajectory.msg
 )
 generate_messages(
         DEPENDENCIES

@@ -4,7 +4,7 @@ Test script to verify trajectory poster functionality
 """
 
 import rospy
-from simulation.msg import FrenetTrajectory
+from pathplanner.msg import FrenetTrajectory
 import time
 
 def trajectory_callback(msg):
