@@ -27,11 +27,11 @@ roslaunch system autonomous_system.launch
 # Run without simulation (hardware mode)
 roslaunch system autonomous_system.launch enable_simulation:=false
 
+# Run simulation without controller
+roslaunch system autonomous_system.launch enable_controller:=false
+
 # Enable pose logging with custom trajectory
 roslaunch system autonomous_system.launch enable_pose_logging:=true trajectory_file:="$(rospack find system)/../../trajectories/custom_trajectory/my_trajectory.csv"
-
-# Run only pathplanner (no simulation or controller)
-roslaunch system autonomous_system.launch enable_simulation:=false enable_controller:=false
 ```
 
 ## Project Structure
@@ -53,7 +53,7 @@ stateDiagram-v2
   }
 
   state "External Analysis" as Analysis {
-    PoseAnalysis: Pose Analysis
+    PoseAnalysis: Pose log to default trajectory
   }
 
   csvlogs: CSV Logs
