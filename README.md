@@ -1,5 +1,9 @@
 # Team23_I2Ros_2025
 
+## Questions
+- Is the DepthCamera raw value already distance? So it sees to 256m distance in 1m resolution?
+- Do we know vehicle parameters like mass or max steering angle or max acceleration? Useful for control.
+
 ## Quick Start
 
 ```bash
