@@ -9,6 +9,7 @@
 
   <buildtool_depend>catkin</buildtool_depend>
 
+  <!-- Merge build_depend and build_export_depend, keep only build_depend -->
   <build_depend>roscpp</build_depend>
   <build_depend>rospy</build_depend>
   <build_depend>std_msgs</build_depend>
@@ -25,23 +26,9 @@
   <build_depend>octomap_msgs</build_depend>
   <build_depend>pcl_ros</build_depend>
   <build_depend>message_generation</build_depend>
+  <build_depend>message_filters</build_depend>
 
-  <build_export_depend>roscpp</build_export_depend>
-  <build_export_depend>rospy</build_export_depend>
-  <build_export_depend>std_msgs</build_export_depend>
-  <build_export_depend>geometry_msgs</build_export_depend>
-  <build_export_depend>nav_msgs</build_export_depend>
-  <build_export_depend>sensor_msgs</build_export_depend>
-  <build_export_depend>tf2</build_export_depend>
-  <build_export_depend>tf2_ros</build_export_depend>
-  <build_export_depend>tf2_geometry_msgs</build_export_depend>
-  <build_export_depend>cv_bridge</build_export_depend>
-  <build_export_depend>image_transport</build_export_depend>
-  <build_export_depend>image_geometry</build_export_depend>
-  <build_export_depend>octomap_ros</build_export_depend>
-  <build_export_depend>octomap_msgs</build_export_depend>
-  <build_export_depend>pcl_ros</build_export_depend>
-  
+  <!-- Only unique exec_depend entries -->
   <exec_depend>roscpp</exec_depend>
   <exec_depend>rospy</exec_depend>
   <exec_depend>std_msgs</exec_depend>
@@ -58,7 +45,7 @@
   <exec_depend>octomap_msgs</exec_depend>
   <exec_depend>pcl_ros</exec_depend>
   <exec_depend>message_runtime</exec_depend>
+  <exec_depend>message_filters</exec_depend>
 
-  <export>
-  </export>
+  <export/>
 </package>

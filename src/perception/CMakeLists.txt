@@ -22,6 +22,7 @@ find_package(catkin REQUIRED COMPONENTS
   image_geometry
   octomap_msgs
   pcl_ros
+  message_filters
   message_generation
 )
 

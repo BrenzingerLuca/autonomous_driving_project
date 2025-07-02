@@ -2,84 +2,76 @@
 
 ## Overview
 
-The perception module provides coordinate frame transformations and occupancy mapping for the autonomous vehicle's sensor system. It processes depth camera data to create 2D occupancy grids for path planning.
+The perception module provides step-by-step development of a complete 3D perception pipeline for the autonomous vehicle. We break down the complex task into manageable incremental steps, starting with camera projections and building up to full occupancy mapping.
 
-## Components
+## Development Roadmap
 
-### 1. Transform Broadcasting
-- **Camera TF Broadcaster**: Publishes static transforms from `OurCar/INS` to all camera frames
-- **Frame Hierarchy**: `world → OurCar/INS → camera_frames`
+This module follows a progressive development approach:
 
-### 2. Occupancy Mapping
-- **Occupancy Mapping Node**: Processes depth camera data into 2D occupancy grids
-- **OctoMap Integration**: Uses ROS OctoMap package for 3D mapping with 2D extraction
-- **Dynamic Obstacle Tracking**: Tracks moving obstacles with velocity estimation
+### **Step 1: Camera Image Projection** 🚧 *Current Step*
+- Project RGB camera feeds into depth camera coordinate frame
+- Publish transformed RGB images aligned with depth data
+- Verify camera intrinsics and coordinate transformations
+- **Goal**: Synchronized RGB and depth data for further processing
 
-## Occupancy Mapping System
+### **Step 2: Basic Point Cloud Generation**
+- Use `depth_image_proc` to generate XYZ point clouds from depth data
+- Publish standard `sensor_msgs/PointCloud2` messages
+- **Goal**: Clean 3D point cloud visualization in RViz
 
-### **Input Data**
-- **Depth Camera**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw` (16UC1, 640x480)
-- **Camera Info**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info` (K matrix, distortion)
-- **Vehicle Pose**: From Unity simulation via TF tree (`world → OurCar/INS`)
+### **Step 3: RGB Point Cloud Integration**
+- Combine RGB images with depth using `depth_image_proc`
+- Generate colored RGBXYZ point clouds
+- **Goal**: Full-color 3D point cloud for rich visualization
 
-### **Output Topics**
-- **Static Occupancy Grid**: `/perception/occupancy_grid` (nav_msgs/OccupancyGrid)
-  - Buildings, barriers, road edges
-  - Published at 5-10 Hz in `world` frame
-- **Dynamic Obstacles**: `/perception/obstacles` (perception_msgs/ObstacleArray)
-  - Moving vehicles, pedestrians with position + velocity
-  - Published at 10-20 Hz with custom message format
+### **Step 4: OctoMap Integration**
+- Process point clouds into OctoMap 3D occupancy representation
+- Handle probabilistic occupancy updates
+- **Goal**: 3D volumetric mapping of the environment
 
-### **Processing Pipeline**
-1. **Depth Image → Point Cloud**: Convert depth pixels to 3D points using camera intrinsics
-2. **Transform to World**: Apply TF transforms from camera frame to world coordinates
-3. **OctoMap Update**: Insert 3D points into OctoMap for occupancy probability
-4. **2D Extraction**: Extract 2D slice at configurable vehicle height
-5. **Obstacle Detection**: Identify and track dynamic obstacles frame-to-frame
-6. **Velocity Estimation**: Calculate obstacle velocities using simple differencing
+### **Step 5: 2D Occupancy Grid Extraction**
+- Extract 2D slices from OctoMap at vehicle height
+- Generate `nav_msgs/OccupancyGrid` for path planning
+- **Goal**: 2D maps suitable for navigation algorithms
 
-### **Configuration Parameters**
-```yaml
-# perception/config/occupancy_mapping.yaml
-mapping_range: 100.0          # Mapping radius in meters
-cell_resolution: 0.2          # Grid cell size in meters
-vehicle_height: 1.27          # Height for 2D extraction (0.0 = ground, 1.27 = CoM)
-update_rate_static: 5.0       # Static map update frequency (Hz)
-update_rate_dynamic: 15.0     # Dynamic obstacle update frequency (Hz)
-min_obstacle_size: 0.5        # Minimum obstacle size to track (meters)
-```
+### **Step 6: Dynamic Obstacle Detection** *(Future)*
+- Implement moving object detection and tracking
+- Estimate obstacle velocities
+- **Goal**: Complete perception system for dynamic environments
 
-### **Coordinate Frames**
-- **Input**: `OurCar/Sensors/DepthCamera` frame
-- **Processing**: Transform to `world` frame via TF tree
-- **Output**: Occupancy grid and obstacles in `world` coordinates
+## Current Implementation: Step 1
 
-### **Message Definitions**
-```cpp
-// perception_msgs/Obstacle.msg
-geometry_msgs/Point position      # World coordinates (x, y, z)
-geometry_msgs/Vector3 velocity    # Velocity vector (vx, vy, vz)
-float32 radius                    # Obstacle bounding radius
+### **Available Camera Feeds**
+- **Left RGB Camera**: `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraLeft/image_raw`
+- **Right RGB Camera**: `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/image_raw`
+- **Depth Camera**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw`
+- **Camera Info**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info`
 
-// perception_msgs/ObstacleArray.msg
-Header header
-Obstacle[] obstacles
-```
+### **Target Outputs for Step 1**
+- **Left RGB Projected**: `/perception/rgb_left_aligned` (projected to depth camera frame)
+- **Right RGB Projected**: `/perception/rgb_right_aligned` (projected to depth camera frame)
+- **Verification Topics**: For debugging projection accuracy
 
-### **Integration with Path Planning**
-- **Frenet Frame Planning**: Occupancy grid provides static environment in world coordinates
-- **Dynamic Collision Avoidance**: Obstacle velocities enable future collision prediction
-- **Trajectory Generation**: Supports "Optimal Trajectory Generation for Dynamic Street Scenarios in a Frenet Frame"
-
-## Coordinate Frames
-
+### **Camera Frame Transforms**
+Current coordinate frame structure:
 ```
 world
 └── OurCar/INS
-    ├── rgb_camera_left   (0.82, -0.2, 0.0)
-    ├── rgb_camera_right  (0.82,  0.2, 0.0)
-    ├── depth_camera      (0.82,  0.0, 0.0)
-    └── semantic_camera   (0.82,  0.0, 0.0)
+    ├── OurCar/Sensors/RGBCameraLeft   # 20cm left of sensor base
+    ├── OurCar/Sensors/RGBCameraRight  # 20cm right of sensor base  
+    └── OurCar/Sensors/DepthCamera     # Center of sensor base
+```
+
+**Sensor Base Position**: `(0.82, 0, 1.269)` meters from vehicle center
+**Camera Separations**: 40cm baseline between left and right RGB cameras
+
+### **Camera Intrinsics**
+All cameras share similar intrinsic parameters (from Unity simulation):
+```yaml
+# Example from depth camera info
+K: [240.0, 0.0, 320.0, 0.0, 240.0, 240.0, 0.0, 0.0, 1.0]  # 640x480 resolution
+distortion_model: "plumb_bob"
+D: [0.0, 0.0, 0.0, 0.0, 0.0]  # No distortion in simulation
 ```
 
 ## Usage
@@ -95,24 +87,66 @@ roslaunch system autonomous_system.launch
 # Or launch perception separately
 roslaunch perception perception.launch
 
-# Start coordinate frame broadcaster manually
-rosrun perception camera_tf_broadcaster
+# View camera transforms
+rosrun tf view_frames
+evince frames.pdf
 
-# Start occupancy mapping manually
-rosrun perception occupancy_mapping_node
+# Visualize camera feeds
+rosrun rqt_image_view rqt_image_view
 ```
 
-## Visualization
+## Development Tools
 
-1. **RViz TF Display**:
-   - Launch: `rviz`
-   - Add → TF, set Fixed Frame to `world`
+### **Image Visualization**
+```bash
+# View all camera feeds simultaneously
+rosrun rqt_image_view rqt_image_view
 
-2. **Occupancy Grid**:
-   - Add → Map, set Topic to `/perception/occupancy_grid`
+# Monitor topic rates
+rostopic hz /Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw
+rostopic hz /Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraLeft/image_raw
+```
 
-3. **Dynamic Obstacles**:
-   - Add → MarkerArray, set Topic to `/perception/obstacle_markers`
+### **Transform Debugging**
+```bash
+# Check TF tree
+rosrun tf view_frames
+
+# Monitor specific transforms
+rosrun tf tf_echo world OurCar/Sensors/DepthCamera
+rosrun tf tf_echo OurCar/Sensors/DepthCamera OurCar/Sensors/RGBCameraLeft
+```
+
+### **RViz Configuration**
+1. **Camera Display**: Visualize camera feeds with pose information
+2. **TF Display**: Show coordinate frame relationships  
+3. **Image Display**: Compare original and projected images side-by-side
+
+## Next Steps
+
+Once Step 1 is complete:
+1. Verify RGB-depth alignment accuracy
+2. Measure projection timing performance  
+3. Move to Step 2: Basic point cloud generation with `depth_image_proc`
+
+## Files Structure
+
+```
+src/perception/
+├── README.md                    # This file
+├── CMakeLists.txt              # Build configuration
+├── package.xml                 # ROS package dependencies
+├── launch/
+│   └── perception.launch       # Main launch file
+├── src/
+│   ├── camera_tf_broadcaster.cpp    # TF frame publisher
+│   └── rgb_projection_node.cpp      # Step 1: Image projection (TODO)
+├── config/
+│   └── camera_projection.yaml       # Step 1 parameters (TODO)
+└── msg/
+    ├── Obstacle.msg            # Future: Dynamic obstacles
+    └── ObstacleArray.msg       # Future: Obstacle collections
+```
 
 
 
