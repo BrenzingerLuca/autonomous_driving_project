@@ -32,10 +32,10 @@ private:
     void publishStaticTransforms()
     {
         std::vector<CameraTransform> cameras = {
-            {"OurCar/INS", "rgb_camera_right", 0.82, 0.2, 0.0},
-            {"OurCar/INS", "rgb_camera_left", 0.82, -0.2, 0.0},
-            {"OurCar/INS", "depth_camera", 0.82, 0.0, 0.0},
-            {"OurCar/INS", "semantic_camera", 0.82, 0.0, 0.0}
+            {"OurCar/INS", "OurCar/Sensors/RGBCameraRight", 0.82, 0.2, 0.0},
+            {"OurCar/INS", "OurCar/Sensors/RGBCameraLeft", 0.82, -0.2, 0.0},
+            {"OurCar/INS", "OurCar/Sensors/DepthCamera", 0.82, 0.0, 0.0},
+            {"OurCar/INS", "OurCar/Sensors/SemanticCamera", 0.82, 0.0, 0.0}
         };
 
         tf2::Quaternion shared_rotation = getCameraRotation();
