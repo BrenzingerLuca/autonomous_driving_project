@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Perception module launch file -->
+    <!-- Broadcasts static transforms for camera sensors relative to vehicle INS frame -->
+    
+    <!-- Camera transform broadcaster -->
+    <node pkg="perception" type="camera_tf_broadcaster" name="camera_tf_broadcaster" output="screen">
+        <!-- This node publishes static transforms from OurCar/INS to all camera frames -->
+    </node>
+</launch>

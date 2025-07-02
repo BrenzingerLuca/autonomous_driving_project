@@ -16,6 +16,7 @@ roslaunch system autonomous_system.launch
 | Argument | Default | Description |
 |----------|---------|-------------|
 | `enable_simulation` | `true` | Enable simulation module |
+| `enable_perception` | `true` | Enable perception module (camera transforms) |
 | `enable_pose_logging` | `false` | Enable pose logging |
 | `enable_trajectory_posting` | `true` | Enable trajectory posting |
 | `enable_controller` | `true` | Enable controller module |

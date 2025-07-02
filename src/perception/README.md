@@ -27,11 +27,14 @@ world
 catkin build
 source devel/setup.bash
 
-# Launch simulation
-roslaunch system autonomous_system.launch enable_controller:=false
+# Launch complete system (includes perception)
+roslaunch system autonomous_system.launch
 
-# Start coordinate frame broadcaster
-rosrun perception INS_to_depth_broaddcaster
+# Or launch perception separately
+roslaunch perception perception.launch
+
+# Start coordinate frame broadcaster manually
+rosrun perception camera_tf_broadcaster
 ```
 
 ## Visualization
