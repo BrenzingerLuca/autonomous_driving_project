@@ -1,5 +1,9 @@
 # Team23_I2Ros_2025
 
+
+
+
+
 ## Quick Start
 
 ```bash
@@ -110,6 +114,30 @@ The simulation provides multiple camera sensors with configurable parameters. Ca
 - **Image**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw`
 - **Camera Info**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info`
 
+```yaml
+header: 
+  seq: 695
+  stamp: 
+    secs: 1751454555
+    nsecs: 871284246
+  frame_id: "OurCar/Sensors/DepthCamera"
+height: 480
+width: 640
+distortion_model: "plumb_bob"
+D: [0.0, 0.0, 0.0, 0.0, 0.0]
+K: [240.00000000000003, 0.0, 320.0, 0.0, 240.00000000000003, 240.0, 0.0, 0.0, 1.0]
+R: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+P: [240.00000000000003, 0.0, 320.0, 0.0, 0.0, 240.00000000000003, 240.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+binning_x: 0
+binning_y: 0
+roi: 
+  x_offset: 0
+  y_offset: 0
+  height: 0
+  width: 0
+  do_rectify: False
+```
+
 #### Segmentation Camera
 - **Image**: `/Unity_ROS_message_Rx/OurCar/Sensors/SemanticCamera/image_raw`
 
@@ -117,28 +145,6 @@ The simulation provides multiple camera sensors with configurable parameters. Ca
 
 Located in: `src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json`
 
-```json
-"sensorConfig": {
-    "RGBCamera": {
-        "enabled": true,
-        "height": 480,
-        "width": 640,
-        "fov": 90.0
-    },
-    "segCamera": {
-        "enabled": true,
-        "height": 240,
-        "width": 320,
-        "fov": 90.0
-    },
-    "depthCamera": {
-        "enabled": true,
-        "height": 480,
-        "width": 640,
-        "fov": 90.0
-    }
-}
-```
 
 ### Camera Intrinsic Parameters
 
@@ -161,23 +167,7 @@ K = [fx,  0, cx]
 
 ### Camera Frame Transforms
 
-Camera positions relative to the vehicle (from launch files):
-
-```xml
-<!-- Sensor base position relative to vehicle center -->
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_sensors" args="0.8199998 0 1.269 0 0 0 OurCar/Center OurCar/Sensors/SensorBase" />
-
-<!-- Camera positions relative to sensor base -->
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_RGB_camera_left" args="0 0.2 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/RGBCameraLeft" />
-
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_RGB_camera_right" args="0 -0.2 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/RGBCameraRight" />
-
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_depth_camera" args="0 0 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/DepthCamera" />
-```
+Camera positions relative to the vehicle (from launch files): #!!! link source file here
 
 **Translation Values**:
 - Sensor base: `(0.82, 0, 1.269)` meters from vehicle center
@@ -189,6 +179,7 @@ Camera positions relative to the vehicle (from launch files):
 
 ## Vehicle Control Parameters
 
+#!!! link soirce file here
 From the `VehicleControl.msg` and dummy controller analysis:
 
 ```cpp
@@ -200,25 +191,6 @@ float32 Reserved    // Not used
 ```
 
 **Control Frequency**: 100Hz (commands sent regardless of Unity simulator state)
-
-### Modules
-
-#### Simulation
-- **Location**: `src/simulation/`
-- **Purpose**: Unity-based autonomous driving simulation environment
-- **Launch**: `roslaunch simulation simulation.launch`
-
-#### Dummy Controller
-- **Location**: `src/dummy_controller/`
-- **Purpose**: Basic vehicle controller for testing
-- **Launch**: `rosrun dummy_controller dummy_controller_node`
-
-#### Pose Logger
-- **Location**: `src/pose_logger/`
-- **Purpose**: Logs vehicle pose data for mapping and analysis
-- **Output**: CSV files in `car_logs/pose/` with format: `timestamp,x,y,z,qx,qy,qz,qw`
-- **Launch**: `rosrun pose_logger pose_logger_node`
-- **Topic**: Subscribes to `/Unity_ROS_message_Rx/OurCar/CoM/pose`
 
 ## Setup
 
