@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- PID Controller Node -->
+    <node pkg="controller" type="pid_controller_node" name="pid_controller" output="screen">
+        <!-- Load PID parameters from config file -->
+        <rosparam file="$(find controller)/config/pid_params.yaml" command="load"/>
+        
+        <!-- Override parameters if needed -->
+        <!-- <param name="lateral_kp" value="1.5"/> -->
+        <!-- <param name="longitudinal_kp" value="0.8"/> -->
+    </node>
+</launch>

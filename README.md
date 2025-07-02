@@ -1,55 +1,223 @@
 # Team23_I2Ros_2025
 
-## Starting the Project
-
-First, build the project using:
+## Quick Start
 
 ```bash
+# Build the project
 catkin build
-```
 
-Next, open four terminals. In each terminal, run:
-
-```bash
+# Start system
 source devel/setup.bash
+roslaunch system autonomous_system.launch
 ```
 
-Then, start the following commands (one per terminal):
+### System Arguments
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `enable_simulation` | `true` | Enable simulation module |
+| `enable_pose_logging` | `false` | Enable pose logging |
+| `enable_trajectory_posting` | `true` | Enable trajectory posting |
+| `enable_controller` | `true` | Enable controller module |
+| `trajectory_file` | `pose_log_20250630_151815/smoothed.csv` | Path to trajectory file |
+
+### Examples
 
 ```bash
-roscore
-roslaunch simulation simulation.launch
-rosrun dummy_controller dummy_controller_node
-```
+# Run without simulation (hardware mode)
+roslaunch system autonomous_system.launch enable_simulation:=false
 
-alternatively:
-```
-roscore
-./src/simulation/unity_sim/Build_Ubuntu/AD_Sim.x86_64
-roslaunch simulation simulation_no_Unity.launch
-rosrun dummy_controller dummy_controller_node
-```
+# Run simulation without controller
+roslaunch system autonomous_system.launch enable_controller:=false
 
-
+# Enable pose logging with custom trajectory
+roslaunch system autonomous_system.launch enable_pose_logging:=true trajectory_file:="$(rospack find system)/../../trajectories/custom_trajectory/my_trajectory.csv"
+```
 
 ## Project Structure
 
 ```mermaid
 stateDiagram-v2
+  state "Simulation" as Simulation {
     Perception: Perception
     DecisionMaking: Decision Making
     PathPlanner: Path Planner
     Control: Control
-    
-    Perception --> PathPlanner: 2d occupancy map
-    Perception --> DecisionMaking: 2d occupancy map <br> traffic light state and distance
-    PathPlanner --> Control: Target states
+    PoseLogger: Pose Logger
+
+    Perception --> PathPlanner: 2d occupancy map, <br> obstacle velocities
+    Perception --> DecisionMaking: 2d occupancy map, <br> obstacle velocities, <br> traffic light state, <br> distance
+    PathPlanner --> Control: Trajectory
     DecisionMaking --> Control: Emergency braking <br> NPC distance keeping
-    DecisionMaking --> PathPlanner: Allowing Overtaking
+    DecisionMaking --> PathPlanner: (Allows overtake)
+  }
+
+  state "External Analysis" as Analysis {
+    PoseAnalysis: Pose log to default trajectory
+  }
+
+  csvlogs: CSV Logs
+  PoseLogger --> csvlogs
 ```
 *To preview Mermaid diagrams in VS Code, you may need the "Markdown Preview Mermaid Support" extension by Matt Bierner.*
 
+```
+src/
+├── system/         # System launch orchestration
+├── simulation/     # Unity-based simulation
+├── pathplanner/    # Path planning and trajectory handling
+├── controller/     # Vehicle control for following trajectory
+└── dummy_controller/ # Reference controller (not used in launch)
+```
+
 ![ROS Graph](docs/rosgraph.png)
+
+
+## Camera Configuration
+
+
+### Modifying Camera Parameters
+
+To change camera resolution and FOV:
+
+1. **Edit the configuration file**:
+   ```bash
+   nano src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json
+   ```
+
+2. **Modify camera parameters**:
+   ```json
+   "RGBCamera": {
+       "enabled": true,
+       "height": 720,    // Change resolution
+       "width": 1280,    // Change resolution  
+       "fov": 60.0       // Change FOV (degrees)
+   }
+   ```
+
+### Camera Information
+
+The simulation provides multiple camera sensors with configurable parameters. Camera intrinsic parameters are automatically calculated based on FOV and resolution settings.
+
+### Available Cameras
+
+#### RGB Cameras
+- **Left RGB Camera**: `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraLeft/image_raw`
+- **Right RGB Camera**: `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/image_raw` (if configured)
+
+#### Depth Camera
+- **Image**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw`
+- **Camera Info**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info`
+
+#### Segmentation Camera
+- **Image**: `/Unity_ROS_message_Rx/OurCar/Sensors/SemanticCamera/image_raw`
+
+### Current Camera Settings
+
+Located in: `src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json`
+
+```json
+"sensorConfig": {
+    "RGBCamera": {
+        "enabled": true,
+        "height": 480,
+        "width": 640,
+        "fov": 90.0
+    },
+    "segCamera": {
+        "enabled": true,
+        "height": 240,
+        "width": 320,
+        "fov": 90.0
+    },
+    "depthCamera": {
+        "enabled": true,
+        "height": 480,
+        "width": 640,
+        "fov": 90.0
+    }
+}
+```
+
+### Camera Intrinsic Parameters
+
+Intrinsic parameters are **automatically calculated** from FOV and resolution:
+
+```cpp
+// Principal point (image center)
+cx = width * 0.5
+cy = height * 0.5
+
+// Focal length calculated from FOV
+fx = 0.5 * height / tan(fov * π/2 / 180.0)
+fy = fx
+
+// Camera matrix K
+K = [fx,  0, cx]
+    [ 0, fy, cy]
+    [ 0,  0,  1]
+```
+
+### Camera Frame Transforms
+
+Camera positions relative to the vehicle (from launch files):
+
+```xml
+<!-- Sensor base position relative to vehicle center -->
+<node pkg="tf2_ros" type="static_transform_publisher"
+      name="tf_sensors" args="0.8199998 0 1.269 0 0 0 OurCar/Center OurCar/Sensors/SensorBase" />
+
+<!-- Camera positions relative to sensor base -->
+<node pkg="tf2_ros" type="static_transform_publisher"
+      name="tf_RGB_camera_left" args="0 0.2 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/RGBCameraLeft" />
+
+<node pkg="tf2_ros" type="static_transform_publisher"
+      name="tf_RGB_camera_right" args="0 -0.2 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/RGBCameraRight" />
+
+<node pkg="tf2_ros" type="static_transform_publisher"
+      name="tf_depth_camera" args="0 0 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/DepthCamera" />
+```
+
+**Translation Values**:
+- Sensor base: `(0.82, 0, 1.269)` meters from vehicle center
+- Left RGB: `(0, 0.2, 0)` meters from sensor base (20cm to the left)
+- Right RGB: `(0, -0.2, 0)` meters from sensor base (20cm to the right)
+- Depth camera: `(0, 0, 0)` meters from sensor base (center)
+
+**Rotation**: `(0.5, -0.5, 0.5, -0.5)` quaternion (90° rotation to align with ROS camera convention)
+
+## Vehicle Control Parameters
+
+From the `VehicleControl.msg` and dummy controller analysis:
+
+```cpp
+// Control ranges
+float32 Throttle    // -1.0 to 1.0 (torque applied to motors)
+float32 Steering    // -1.0 to 1.0 (positive = turning right)
+float32 Brake       //  0.0 to 1.0 (brake torque)
+float32 Reserved    // Not used
+```
+
+**Control Frequency**: 100Hz (commands sent regardless of Unity simulator state)
+
+### Modules
+
+#### Simulation
+- **Location**: `src/simulation/`
+- **Purpose**: Unity-based autonomous driving simulation environment
+- **Launch**: `roslaunch simulation simulation.launch`
+
+#### Dummy Controller
+- **Location**: `src/dummy_controller/`
+- **Purpose**: Basic vehicle controller for testing
+- **Launch**: `rosrun dummy_controller dummy_controller_node`
+
+#### Pose Logger
+- **Location**: `src/pose_logger/`
+- **Purpose**: Logs vehicle pose data for mapping and analysis
+- **Output**: CSV files in `car_logs/pose/` with format: `timestamp,x,y,z,qx,qy,qz,qw`
+- **Launch**: `rosrun pose_logger pose_logger_node`
+- **Topic**: Subscribes to `/Unity_ROS_message_Rx/OurCar/CoM/pose`
 
 ## Setup
 
@@ -110,8 +278,8 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
     sudo apt-get install python3-catkin-tools
     ```
 
-## ROS Information
-### Building and Running Projects
+# ROS Information
+## Building and Running Projects
 
 - Build your workspace:
   ```bash
@@ -126,7 +294,7 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
   - Subscriber: `rosrun tum_tutorial listener`
   - Publisher: `rosrun tum_tutorial talker`
 
-### Useful ROS Commands
+## Useful ROS Commands
 
 - Visualize nodes and topics: `rqt_graph`
 - List topics: `rostopic list`
@@ -134,9 +302,6 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 - List running nodes: `rosnode list`
 - Node info (e.g., `talker`): `rosnode info talker`
 - View raw image streams: `rosrun rqt_image_view rqt_image_view`
-
-
-
 
 
 <!-- 

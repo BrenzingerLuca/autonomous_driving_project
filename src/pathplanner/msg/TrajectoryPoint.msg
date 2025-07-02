@@ -1,0 +1,7 @@
+float32 t         # Time from start of trajectory [s]
+float32 x         # Global x position [m]
+float32 y         # Global y position [m]
+float32 theta     # Heading [rad]
+float32 v         # Linear velocity [m/s]
+float32 a         # Linear acceleration [m/s^2]
+float32 kappa     # Curvature [1/m]
