@@ -1,0 +1,17 @@
+name: i2ros
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.9
+  - pandas>=1.3.0
+  - numpy>=1.20.0
+  - matplotlib>=3.3.0
+  - scipy>=1.7.0
+  - jupyter
+  - ipython
+  - seaborn
+  - plotly
+  - pip
+  - pip:
+    - rospkg
