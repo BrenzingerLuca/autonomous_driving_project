@@ -20,15 +20,11 @@ find_package(catkin REQUIRED COMPONENTS
   cv_bridge
   image_transport
   image_geometry
-  octomap_msgs
-  pcl_ros
   message_filters
   message_generation
 )
 
 find_package(OpenCV REQUIRED)
-find_package(octomap REQUIRED)
-find_package(PCL REQUIRED)
 
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
@@ -133,13 +129,10 @@ catkin_package(
     cv_bridge 
     image_transport 
     image_geometry
-    octomap_msgs 
-    pcl_ros
+    message_filters
     message_runtime
   DEPENDS 
     OpenCV
-    octomap
-    PCL
 )
 
 ###########
@@ -152,12 +145,7 @@ include_directories(
 # include
   ${catkin_INCLUDE_DIRS}
   ${OpenCV_INCLUDE_DIRS}
-  ${OCTOMAP_INCLUDE_DIRS}
-  ${PCL_INCLUDE_DIRS}
 )
-
-## Add PCL definitions
-add_definitions(${PCL_DEFINITIONS})
 
 ## Declare a C++ library
 # add_library(${PROJECT_NAME}
@@ -174,8 +162,8 @@ add_definitions(${PCL_DEFINITIONS})
 ## The recommended prefix ensures that target names across packages don't collide
 add_executable(camera_tf_broadcaster src/camera_tf_broadcaster.cpp)
 
-# Occupancy mapping node
-add_executable(occupancy_mapping_node src/occupancy_mapping_node.cpp)
+# RGB projection node for Step 1
+add_executable(rgb_projection_node src/rgb_projection_node.cpp)
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
 ## target back to the shorter version for ease of user use
@@ -186,7 +174,7 @@ add_executable(occupancy_mapping_node src/occupancy_mapping_node.cpp)
 ## same as for the library above
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 add_dependencies(camera_tf_broadcaster ${catkin_EXPORTED_TARGETS})
-add_dependencies(occupancy_mapping_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+add_dependencies(rgb_projection_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 ## Specify libraries to link a library or executable target against
 # target_link_libraries(${PROJECT_NAME}_node
 #   ${catkin_LIBRARIES}
@@ -196,11 +184,9 @@ target_link_libraries(camera_tf_broadcaster
   ${OpenCV_LIBRARIES}
 )
 
-target_link_libraries(occupancy_mapping_node
+target_link_libraries(rgb_projection_node
   ${catkin_LIBRARIES}
   ${OpenCV_LIBRARIES}
-  ${OCTOMAP_LIBRARIES}
-  ${PCL_LIBRARIES}
 )
 
 #############

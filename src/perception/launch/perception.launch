@@ -13,13 +13,4 @@
         <!-- Load parameters from config file -->
         <rosparam file="$(find perception)/config/camera_projection.yaml" command="load"/>
     </node>
-    
-    <!-- Occupancy mapping node
-    <node pkg="perception" type="occupancy_mapping_node" name="occupancy_mapping_node" output="screen">
-        <!-- Load parameters from config file -->
-        <rosparam file="$(find perception)/config/occupancy_mapping.yaml" command="load"/>
-    </node>
-    -->
-
-    
 </launch>
