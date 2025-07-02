@@ -1,4 +1,0 @@
-# OctoMap parameters
-octomap_resolution: 0.1       # OctoMap voxel resolution (meters)
-occupancy_threshold: 0.65     # Probability threshold for occupied cells
-free_threshold: 0.12          # Probability threshold for free cells
