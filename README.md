@@ -302,6 +302,7 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 - List running nodes: `rosnode list`
 - Node info (e.g., `talker`): `rosnode info talker`
 - View raw image streams: `rosrun rqt_image_view rqt_image_view`
+- View tf (transform) tree: `rosrun rqt_tf_tree rqt_tf_tree`
 
 
 <!-- 
