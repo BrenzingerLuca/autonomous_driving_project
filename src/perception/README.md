@@ -1,124 +1,55 @@
-# Introduction to ROS – Course Project Autonomous Driving
-ALS BEARBEITUNGSVORLAGE
+# Perception Module
 
+## Overview
 
-in team23_i2ros_2025/
+The perception module provides coordinate frame transformations for the autonomous vehicle's sensor system. It establishes the spatial relationships between the world frame, vehicle INS, and camera sensors.
 
--> catkin build
--> source devel/setup.bash
--> simulation starten: roslaunch simulation simulation.launch
--> broadcasten der KOS: rosrun perception INS_to_depth_broaddcaster
+## Components
 
-->  zur visualisierung der KOS einfach rviz verwenden 
--> in rviz unten linksauf add klicken dann tf auswählen dann in fixed frame links unter global position world auswählen
-PS Muss hier noch aufräumen keine sorge
+- **World-to-INS Broadcaster**: Transforms between world and vehicle INS coordinate frames
+- **INS-to-Camera Broadcaster**: Defines camera positions relative to the vehicle INS
 
+## Coordinate Frames
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-## Overview 
-This repository is part of the "Introduction to ROS" course project **Autonomous Driving**. It consists of a Unity-based driving simulation package and a dummy controller to help you understand how to control the vehicle.
-
-## System Requirements
--**Operating System**: Ubuntu 20.04 (either natively installed or via Windows Subsystem for Linux - WSL)
-
--**ROS Version**: ROS Noetic
-
--**Required Tools**:
-  - Standard ROS tools: `catkin`, `roscore`, etc.
-  - Git
-  - *Git LFS* (Large File Storage – required for downloading Unity binaries and large assets)
-    To install Git LFS, run:
-    
-    ```bash
-    sudo apt install git-lfs
-    git lfs install
-    ```
-
-## Repository Structure
-This repository contains two ROS packages:
-
-- `simulation/`
-  - Contains a Unity-based simulation environment that mimics a vehicle's sensing and movement in a virtual city.
-  - Includes launch files, configuration scripts, and integration logic.
-
-- `dummy_controller/`
-  - A basic ROS node used to control the vehicle within the simulation.
-  - Designed to demonstrate publishing control commands.
-
-## Getting Started
-
-### Clone the Repository to `/src` Folder in the Workspace
-
-This's how your workspace should look like...
-
-```text
-your_workspace/
-└── src/
-    ├── simulation/
-    ├── dummy_controller/
-    ├── CMakeList.txt
-    ├── setup_script.sh
-    └── README.md
+```
+world
+└── ins (OurCar/INS)
+    ├── rgb_camera_left   (0.82, -0.2, 0.0)
+    ├── rgb_camera_right  (0.82,  0.2, 0.0)
+    ├── depth_camera      (0.82,  0.0, 0.0)
+    └── semantic_camera   (0.82,  0.0, 0.0)
 ```
 
-### Run the Setup Script
-
-The script ensures that required simulation files and scripts are executable:
+## Usage
 
 ```bash
-bash src/setup_script.sh
-```
-Note that you are free to modify this script file to helps others setup your project.
-
-### Build the Workspace
-
-```bash
+# Build and source workspace
 catkin build
-```
-Upon successful build, `devel`, `build` and `logs` will be automatically generated in your workspace.
-
-### Running the Simulation
-
-To launch the simulation node, run the command **after having ```roscore``` running**:
-
-```bash
 source devel/setup.bash
-roslaunch simulation simulation.launch
+
+# Launch simulation
+roslaunch system autonomous_system.launch enable_controller:=false
+
+# Start coordinate frame broadcaster
+rosrun perception INS_to_depth_broaddcaster
 ```
-You should see a window popping up and you should be able to control the vehicle with arrow keys or WASD.
 
-Note: this is only a minimal launch file to ensure that everything in Unity simulation is accessible by ROS. You could certainly build and run on your own launch file! 
+## Visualization
 
-### Running the Dummy Controller Node
+## Visualization
 
-Having **the roscore and the simulation node running**, run the node in another console:
+1. Launch RViz:  
+  Terminal command: `rviz`
 
-```bash
-source devel/setup.bash
-rosrun dummy_controller dummy_controller_node
-```
-The vehicle should be able to accelerate and steer by itself.
+2. Add TF display:  
+   Click **Add** in the bottom left corner  
+   Select **TF**
 
-## Customize the Simulation
-The simulation node provides a variety of configurable parameters, including the sensor setup, the socket port etc. For details please refer to [the README.md in simulation pacakge](simulation/README.md).
+3. Set Fixed Frame:  
+   In the left panel, under **Global Options**, set **Fixed Frame** to `world`
 
-## The Project Assignment
-The detailed task description and submission requirements are available in the project PDF uploaded to Moodle. Please review that document carefully.
 
-## Support
-If you encounter issues or have questions, please reach me via [my e-mail](mailto:jiaming.zhang@tum.de). I would love to help as much as I could :).
+
+
+
+
