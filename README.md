@@ -1,6 +1,17 @@
 # Team23_I2Ros_2025
 
 
+## Next steps
+
+must:
+- point cloud to from cam coords to world coords
+- octomap
+- 2d slice (test ground and INS height)
+
+optional:
+- world coord point cloud logger? for use in sim, or only for main trajectory generation?
+- rgbxyz and color octomap
+
 
 
 
@@ -20,7 +31,7 @@ roslaunch system autonomous_system.launch
 | Argument | Default | Description |
 |----------|---------|-------------|
 | `enable_simulation` | `true` | Enable simulation module |
-| `enable_perception` | `true` | Enable perception module (camera transforms) |
+| `enable_perception` | `true` | Enable perception module |
 | `enable_pose_logging` | `false` | Enable pose logging |
 | `enable_trajectory_posting` | `true` | Enable trajectory posting |
 | `enable_controller` | `true` | Enable controller module |
@@ -70,6 +81,7 @@ stateDiagram-v2
 src/
 ├── system/         # System launch orchestration
 ├── simulation/     # Unity-based simulation
+├── perception/     # 3D perception pipeline (point clouds, depth processing)
 ├── pathplanner/    # Path planning and trajectory handling
 ├── controller/     # Vehicle control for following trajectory
 └── dummy_controller/ # Reference controller (not used in launch)
@@ -78,33 +90,10 @@ src/
 ![ROS Graph](docs/rosgraph.png)
 
 
-## Camera Configuration
+## Cameras
 
+To change camera resolution and FOV, edit [`simulation_config.json`](src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json).
 
-### Modifying Camera Parameters
-
-To change camera resolution and FOV:
-
-1. **Edit the configuration file**:
-   ```bash
-   nano src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json
-   ```
-
-2. **Modify camera parameters**:
-   ```json
-   "RGBCamera": {
-       "enabled": true,
-       "height": 720,    // Change resolution
-       "width": 1280,    // Change resolution  
-       "fov": 60.0       // Change FOV (degrees)
-   }
-   ```
-
-### Camera Information
-
-The simulation provides multiple camera sensors with configurable parameters. Camera intrinsic parameters are automatically calculated based on FOV and resolution settings.
-
-### Available Cameras
 
 #### RGB Cameras
 - **Left RGB Camera**: `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraLeft/image_raw`
@@ -114,68 +103,10 @@ The simulation provides multiple camera sensors with configurable parameters. Ca
 - **Image**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw`
 - **Camera Info**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info`
 
-```yaml
-header: 
-  seq: 695
-  stamp: 
-    secs: 1751454555
-    nsecs: 871284246
-  frame_id: "OurCar/Sensors/DepthCamera"
-height: 480
-width: 640
-distortion_model: "plumb_bob"
-D: [0.0, 0.0, 0.0, 0.0, 0.0]
-K: [240.00000000000003, 0.0, 320.0, 0.0, 240.00000000000003, 240.0, 0.0, 0.0, 1.0]
-R: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
-P: [240.00000000000003, 0.0, 320.0, 0.0, 0.0, 240.00000000000003, 240.0, 0.0, 0.0, 0.0, 1.0, 0.0]
-binning_x: 0
-binning_y: 0
-roi: 
-  x_offset: 0
-  y_offset: 0
-  height: 0
-  width: 0
-  do_rectify: False
-```
 
 #### Segmentation Camera
 - **Image**: `/Unity_ROS_message_Rx/OurCar/Sensors/SemanticCamera/image_raw`
 
-### Current Camera Settings
-
-Located in: `src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json`
-
-
-### Camera Intrinsic Parameters
-
-Intrinsic parameters are **automatically calculated** from FOV and resolution:
-
-```cpp
-// Principal point (image center)
-cx = width * 0.5
-cy = height * 0.5
-
-// Focal length calculated from FOV
-fx = 0.5 * height / tan(fov * π/2 / 180.0)
-fy = fx
-
-// Camera matrix K
-K = [fx,  0, cx]
-    [ 0, fy, cy]
-    [ 0,  0,  1]
-```
-
-### Camera Frame Transforms
-
-Camera positions relative to the vehicle (from launch files): #!!! link source file here
-
-**Translation Values**:
-- Sensor base: `(0.82, 0, 1.269)` meters from vehicle center
-- Left RGB: `(0, 0.2, 0)` meters from sensor base (20cm to the left)
-- Right RGB: `(0, -0.2, 0)` meters from sensor base (20cm to the right)
-- Depth camera: `(0, 0, 0)` meters from sensor base (center)
-
-**Rotation**: `(0.5, -0.5, 0.5, -0.5)` quaternion (90° rotation to align with ROS camera convention)
 
 ## Vehicle Control Parameters
 

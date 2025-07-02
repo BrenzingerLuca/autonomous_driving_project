@@ -13,4 +13,7 @@
         <!-- Load parameters from config file -->
         <rosparam file="$(find perception)/config/camera_projection.yaml" command="load"/>
     </node>
+
+    <!-- Depth image processing pipeline -->
+    <include file="$(find perception)/launch/depth_image_proc.launch" />
 </launch>

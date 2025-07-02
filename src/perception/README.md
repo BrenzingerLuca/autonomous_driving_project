@@ -8,18 +8,18 @@ The perception module provides step-by-step development of a complete 3D percept
 
 This module follows a progressive development approach:
 
-### **Step 1: Camera Image Projection** 🚧 *Current Step*
+### **Step 1: Camera Image Projection** 
 - Project RGB camera feeds into depth camera coordinate frame
 - Publish transformed RGB images aligned with depth data
 - Verify camera intrinsics and coordinate transformations
 - **Goal**: Synchronized RGB and depth data for further processing
 
-### **Step 2: Basic Point Cloud Generation**
+### **Step 2: Basic Point Cloud Generation** 
 - Use `depth_image_proc` to generate XYZ point clouds from depth data
 - Publish standard `sensor_msgs/PointCloud2` messages
 - **Goal**: Clean 3D point cloud visualization in RViz
 
-### **Step 3: RGB Point Cloud Integration**
+### **Step 3: RGB Point Cloud Integration** 🚧 *Current Step*
 - Combine RGB images with depth using `depth_image_proc`
 - Generate colored RGBXYZ point clouds
 - **Goal**: Full-color 3D point cloud for rich visualization
