@@ -1,0 +1,28 @@
+# Occupancy Mapping Configuration
+
+# Frame configuration
+world_frame: "world"          # World coordinate frame
+camera_frame: "OurCar/Sensors/DepthCamera"  # Camera coordinate frame
+
+# Mapping parameters
+mapping_range: 100.0          # Mapping radius in meters
+cell_resolution: 0.2          # Grid cell size in meters
+vehicle_height: 1.27          # Height for 2D extraction (0.0 = ground, 1.27 = CoM)
+
+# Update rates
+update_rate_static: 5.0       # Static map update frequency (Hz)
+update_rate_dynamic: 15.0     # Dynamic obstacle update frequency (Hz)
+
+# Obstacle detection
+min_obstacle_size: 0.5        # Minimum obstacle size to track (meters)
+max_obstacle_velocity: 20.0   # Maximum reasonable obstacle velocity (m/s)
+
+# OctoMap parameters
+octomap_resolution: 0.1       # OctoMap voxel resolution (meters)
+occupancy_threshold: 0.65     # Probability threshold for occupied cells
+free_threshold: 0.12          # Probability threshold for free cells
+
+# Depth processing
+max_depth_range: 50.0         # Maximum depth value to consider (meters)
+min_depth_range: 0.5          # Minimum depth value to consider (meters)
+sensor_max_range: 50.0        # Maximum sensor range (meters)

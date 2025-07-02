@@ -1,11 +1,11 @@
 digraph G {
-"OurCar/INS" -> "rgb_camera_right"[label="Broadcaster: /static_tf_ins_to_cameras\nAverage rate: 10000.000 Hz\nMost recent transform: 0.000 ( 1751451009.351 sec old)\nBuffer length: 0.000 sec\n"];
-"world" -> "OurCar/INS"[label="Broadcaster: /Unity_ROS_message_Rx\nAverage rate: 49.792 Hz\nMost recent transform: 1751451009.338 ( 0.014 sec old)\nBuffer length: 4.900 sec\n"];
-"OurCar/INS" -> "rgb_camera_left"[label="Broadcaster: /static_tf_ins_to_cameras\nAverage rate: 10000.000 Hz\nMost recent transform: 0.000 ( 1751451009.351 sec old)\nBuffer length: 0.000 sec\n"];
-"OurCar/INS" -> "depth_camera"[label="Broadcaster: /static_tf_ins_to_cameras\nAverage rate: 10000.000 Hz\nMost recent transform: 0.000 ( 1751451009.351 sec old)\nBuffer length: 0.000 sec\n"];
-"OurCar/INS" -> "semantic_camera"[label="Broadcaster: /static_tf_ins_to_cameras\nAverage rate: 10000.000 Hz\nMost recent transform: 0.000 ( 1751451009.351 sec old)\nBuffer length: 0.000 sec\n"];
+"OurCar/INS" -> "rgb_camera_right"[label="Broadcaster: /camera_tf_broadcaster\nAverage rate: 10000.000 Hz\nMost recent transform: 0.000 ( 1751460645.276 sec old)\nBuffer length: 0.000 sec\n"];
+"world" -> "OurCar/INS"[label="Broadcaster: /Unity_ROS_message_Rx\nAverage rate: 50.617 Hz\nMost recent transform: 1751460645.249 ( 0.027 sec old)\nBuffer length: 4.919 sec\n"];
+"OurCar/INS" -> "rgb_camera_left"[label="Broadcaster: /camera_tf_broadcaster\nAverage rate: 10000.000 Hz\nMost recent transform: 0.000 ( 1751460645.276 sec old)\nBuffer length: 0.000 sec\n"];
+"OurCar/INS" -> "depth_camera"[label="Broadcaster: /camera_tf_broadcaster\nAverage rate: 10000.000 Hz\nMost recent transform: 0.000 ( 1751460645.276 sec old)\nBuffer length: 0.000 sec\n"];
+"OurCar/INS" -> "semantic_camera"[label="Broadcaster: /camera_tf_broadcaster\nAverage rate: 10000.000 Hz\nMost recent transform: 0.000 ( 1751460645.276 sec old)\nBuffer length: 0.000 sec\n"];
 edge [style=invis];
  subgraph cluster_legend { style=bold; color=black; label ="view_frames Result";
-"Recorded at time: 1751451009.351"[ shape=plaintext ] ;
+"Recorded at time: 1751460645.276"[ shape=plaintext ] ;
  }->"world";
 }

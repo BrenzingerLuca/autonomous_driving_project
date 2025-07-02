@@ -11,14 +11,23 @@ find_package(catkin REQUIRED COMPONENTS
   roscpp
   rospy
   std_msgs
+  geometry_msgs
+  nav_msgs
+  sensor_msgs
   tf2
   tf2_ros
-  sensor_msgs
+  tf2_geometry_msgs
   cv_bridge
   image_transport
+  image_geometry
+  octomap_msgs
+  pcl_ros
+  message_generation
 )
 
 find_package(OpenCV REQUIRED)
+find_package(octomap REQUIRED)
+find_package(PCL REQUIRED)
 
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
@@ -54,11 +63,11 @@ find_package(OpenCV REQUIRED)
 ##   * add every package in MSG_DEP_SET to generate_messages(DEPENDENCIES ...)
 
 ## Generate messages in the 'msg' folder
-# add_message_files(
-#   FILES
-#   Message1.msg
-#   Message2.msg
-# )
+add_message_files(
+  FILES
+  Obstacle.msg
+  ObstacleArray.msg
+)
 
 ## Generate services in the 'srv' folder
 # add_service_files(
@@ -75,10 +84,11 @@ find_package(OpenCV REQUIRED)
 # )
 
 ## Generate added messages and services with any dependencies listed here
-# generate_messages(
-#   DEPENDENCIES
-#   std_msgs
-# )
+generate_messages(
+  DEPENDENCIES
+  std_msgs
+  geometry_msgs
+)
 
 ################################################
 ## Declare ROS dynamic reconfigure parameters ##
@@ -110,10 +120,25 @@ find_package(OpenCV REQUIRED)
 ## CATKIN_DEPENDS: catkin_packages dependent projects also need
 ## DEPENDS: system dependencies of this project that dependent projects also need
 catkin_package(
-#  INCLUDE_DIRS include
-#  LIBRARIES perception
-#  CATKIN_DEPENDS roscpp rospy std_msgs tf2 tf2_ros
-#  DEPENDS system_lib
+  CATKIN_DEPENDS 
+    roscpp 
+    rospy 
+    std_msgs 
+    geometry_msgs 
+    nav_msgs 
+    sensor_msgs 
+    tf2 
+    tf2_ros 
+    cv_bridge 
+    image_transport 
+    image_geometry
+    octomap_msgs 
+    pcl_ros
+    message_runtime
+  DEPENDS 
+    OpenCV
+    octomap
+    PCL
 )
 
 ###########
@@ -126,7 +151,12 @@ include_directories(
 # include
   ${catkin_INCLUDE_DIRS}
   ${OpenCV_INCLUDE_DIRS}
+  ${OCTOMAP_INCLUDE_DIRS}
+  ${PCL_INCLUDE_DIRS}
 )
+
+## Add PCL definitions
+add_definitions(${PCL_DEFINITIONS})
 
 ## Declare a C++ library
 # add_library(${PROJECT_NAME}
@@ -142,6 +172,9 @@ include_directories(
 ## With catkin_make all packages are built within a single CMake context
 ## The recommended prefix ensures that target names across packages don't collide
 add_executable(camera_tf_broadcaster src/camera_tf_broadcaster.cpp)
+
+# Occupancy mapping node
+add_executable(occupancy_mapping_node src/occupancy_mapping_node.cpp)
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
 ## target back to the shorter version for ease of user use
@@ -152,6 +185,7 @@ add_executable(camera_tf_broadcaster src/camera_tf_broadcaster.cpp)
 ## same as for the library above
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 add_dependencies(camera_tf_broadcaster ${catkin_EXPORTED_TARGETS})
+add_dependencies(occupancy_mapping_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 ## Specify libraries to link a library or executable target against
 # target_link_libraries(${PROJECT_NAME}_node
 #   ${catkin_LIBRARIES}
@@ -159,6 +193,13 @@ add_dependencies(camera_tf_broadcaster ${catkin_EXPORTED_TARGETS})
 target_link_libraries(camera_tf_broadcaster
   ${catkin_LIBRARIES}
   ${OpenCV_LIBRARIES}
+)
+
+target_link_libraries(occupancy_mapping_node
+  ${catkin_LIBRARIES}
+  ${OpenCV_LIBRARIES}
+  ${OCTOMAP_LIBRARIES}
+  ${PCL_LIBRARIES}
 )
 
 #############
@@ -202,6 +243,16 @@ target_link_libraries(camera_tf_broadcaster
 #   # myfile2
 #   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 # )
+
+# Install launch files
+install(DIRECTORY launch/
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/launch
+)
+
+# Install config files
+install(DIRECTORY config/
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/config
+)
 
 #############
 ## Testing ##

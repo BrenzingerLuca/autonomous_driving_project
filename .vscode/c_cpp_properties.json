@@ -8,7 +8,9 @@
       "includePath": [
         "/home/ros/team23_i2ros_2025/devel/include/**",
         "/opt/ros/noetic/include/**",
-        "/usr/include/**"
+        "/usr/include/**",
+        "/home/ros/team23_i2ros_2025/devel/include",
+        "/opt/ros/noetic/include"
       ],
       "name": "ROS",
       "intelliSenseMode": "gcc-x64",

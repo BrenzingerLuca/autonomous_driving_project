@@ -249,6 +249,7 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 3. Install catkin tools:
     ```bash
     sudo apt-get install python3-catkin-tools
+    sudo apt-get install ros-noetic-octomap-ros ros-noetic-octomap-msgs ros-noetic-image-geometry
     ```
 
 # ROS Information

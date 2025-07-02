@@ -2,7 +2,7 @@
 <launch>
   <!-- Arguments -->
   <arg name="enable_simulation" default="true" doc="Enable simulation module"/>
-  <arg name="enable_perception" default="true" doc="Enable perception module (camera transforms)"/>
+  <arg name="enable_perception" default="true" doc="Enable perception module"/>
   <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
   <arg name="enable_trajectory_posting" default="true" doc="Enable trajectory posting"/>
   <arg name="enable_controller" default="true" doc="Enable controller module"/>
