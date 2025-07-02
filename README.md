@@ -63,10 +63,10 @@ stateDiagram-v2
 
 ```
 src/
-├── system/         # System orchestration
+├── system/         # System launch orchestration
 ├── simulation/     # Unity-based simulation
 ├── pathplanner/    # Path planning and trajectory handling
-├── controller/     # Vehicle control
+├── controller/     # Vehicle control for following trajectory
 └── dummy_controller/ # Reference controller (not used in launch)
 ```
 
