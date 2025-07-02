@@ -252,6 +252,18 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
     sudo apt-get install ros-noetic-octomap-ros ros-noetic-octomap-msgs ros-noetic-image-geometry
     ```
 
+4. Fix rqt_graph dot saving issue:
+    ```bash
+    # Edit the ROS graph file to fix UTF-8 encoding issue
+    sudo nano /opt/ros/noetic/lib/python3/dist-packages/rqt_graph/ros_graph.py
+    
+    # On line 414, change:
+    # handle.write(self._current_dotcode)
+    # to:
+    # handle.write(self._current_dotcode.encode('utf-8'))
+    ```
+    **Note**: This fixes the "TypeError: a bytes-like object is required, not 'str'" error when saving dot files from rqt_graph.
+
 # ROS Information
 ## Building and Running Projects
 
