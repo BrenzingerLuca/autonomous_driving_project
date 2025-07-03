@@ -1,37 +1,21 @@
 <?xml version="1.0"?>
 <launch>
-    <!-- OctoMap server launch file -->
-    <!-- Generates 3D occupancy map from point cloud data -->
-    
-    <!-- OctoMap server node -->
+    <!-- OctoMap server launch file for perfect simulation data -->
     <node pkg="octomap_server" type="octomap_server_node" name="octomap_server" output="screen">
-        <!-- Input point cloud topic -->
         <remap from="cloud_in" to="/perception/point_cloud_xyz"/>
+        <param name="resolution" value="0.2"/>
+        <param name="frame_id" value="world"/>
+        <param name="sensor_model/max_range" value="100.0"/>
+        <param name="latch" value="true"/>
+        <param name="publish_free_space" value="true"/>
+        <param name="compress_map" value="true"/>
+        <param name="pointcloud_min_z" value="-1.0"/>
+        <param name="pointcloud_max_z" value="2.0"/>
+        <param name="occupancy_min_z" value="-1.0"/>
+        <param name="occupancy_max_z" value="2.0"/>
         
-        <!-- OctoMap parameters -->
-        <param name="resolution" value="0.2"/>  <!-- 5cm voxel resolution -->
-        <param name="frame_id" value="world"/>  <!-- Fixed frame for the map (global reference) -->
-        <param name="sensor_model/max_range" value="100.0"/>  <!-- Maximum sensor range in meters -->
-        <param name="sensor_model/hit" value="0.7"/>  <!-- Hit probability -->
-        <param name="sensor_model/miss" value="0.4"/>  <!-- Miss probability -->
-        <param name="sensor_model/min" value="0.12"/>  <!-- Minimum probability -->
-        <param name="sensor_model/max" value="0.97"/>  <!-- Maximum probability -->
-        
-        <!-- Publishing parameters -->
-        <param name="latch" value="true"/>  <!-- Latch the map topic -->
-        <param name="publish_free_space" value="true"/>  <!-- Publish free space voxels -->
-        <param name="compress_map" value="true"/>  <!-- Compress the map for efficiency -->
-        
-        <!-- Height filtering (optional) -->
-        <param name="pointcloud_min_z" value="-1.0"/>  <!-- Minimum Z value to consider -->
-        <param name="pointcloud_max_z" value="3.0"/>   <!-- Maximum Z value to consider -->
-        
-        <!-- Occupancy threshold for projection -->
-        <param name="occupancy_min_z" value="-1.0"/>  <!-- Minimum Z for occupancy projection -->
-        <param name="occupancy_max_z" value="3.0"/>   <!-- Maximum Z for occupancy projection -->
-        
-        <!-- Filter ground plane -->
-        <param name="filter_ground" value="false"/>  <!-- Set to true if you want to filter ground -->
+         <!-- Filter ground plane -->
+        <param name="filter_ground" value="false"/>  <!-- Set to true if you want to filter ground. not needed if the depth map already covers this -->
         <param name="ground_filter/distance" value="0.04"/>
         <param name="ground_filter/angle" value="0.15"/>
         <param name="ground_filter/plane_distance" value="0.07"/>
