@@ -1,9 +1,12 @@
 # Team23_I2Ros_2025
 
+## Questions
+- Is the DepthCamera raw value already distance? So it sees to 256m distance in 1m resolution?
+- Do we know vehicle parameters like mass or max steering angle or max acceleration? Useful for control.
 
 ## Next steps
 
-must:
+### perception
 - point cloud to from cam coords to world coords
 - octomap
 - 2d slice (test ground and INS height)
@@ -12,9 +15,20 @@ optional:
 - world coord point cloud logger? for use in sim, or only for main trajectory generation?
 - rgbxyz and color octomap
 
+### controller 
+- different controller (look [here for many example algos](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#path-tracking), e.g. [LQR](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#linearquadratic-regulator-lqr-speed-and-steering-control), have a look at the [trajectory message type](src/pathplanner/msg/FrenetTrajectory.msg) (a list of [target states](src/pathplanner/msg/TrajectoryPoint.msg)) for all parameters you can use) (leave the pid controller intact as fallback for the other members. add another controller node, add it's launch file, and modify the main controller launch file to use the new controller)
+- optional: measure car parameters such as max acceleration or max steering angles from position logs. look [here](scripts/pose_analysis/pose_visualization.ipynb), but please use a new notebook.
+
+### decision making
+- traffic light detection, [e.g. this with python](https://github.com/tunewriter/Traffic-Light-Detection)
+- optional: traffic light distance detection with color and distance posting for trajectory
+
+### trajectory
+- live trajectory updates according to [this paper](https://www.researchgate.net/publication/224156269_Optimal_Trajectory_Generation_for_Dynamic_Street_Scenarios_in_a_Frenet_Frame) and [this implementation](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#optimal-trajectory-in-a-frenet-frame)
 
 
 
+---
 ## Quick Start
 
 ```bash
@@ -34,17 +48,17 @@ roslaunch system autonomous_system.launch
 | `enable_perception` | `true` | Enable perception module |
 | `enable_pose_logging` | `false` | Enable pose logging |
 | `enable_trajectory_posting` | `true` | Enable trajectory posting |
-| `enable_controller` | `true` | Enable controller module |
+| `enable_controller` | `false` | Enable controller module |
 | `trajectory_file` | `pose_log_20250630_151815/smoothed.csv` | Path to trajectory file |
 
 ### Examples
 
 ```bash
+# Run simulation with controller
+roslaunch system autonomous_system.launch enable_controller:=true
+
 # Run without simulation (hardware mode)
 roslaunch system autonomous_system.launch enable_simulation:=false
-
-# Run simulation without controller
-roslaunch system autonomous_system.launch enable_controller:=false
 
 # Enable pose logging with custom trajectory
 roslaunch system autonomous_system.launch enable_pose_logging:=true trajectory_file:="$(rospack find system)/../../trajectories/custom_trajectory/my_trajectory.csv"
@@ -196,8 +210,9 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
     **Note**: This fixes the "TypeError: a bytes-like object is required, not 'str'" error when saving dot files from rqt_graph.
 
 ## Sources
-perception point cloud from https://github.com/ros-perception/image_pipeline/tree/rolling/depth_image_proc/src
-https://gist.github.com/bhaskara/2400165
+
+**perception**
+- point cloud: [depth_image_proc](https://github.com/ros-perception/image_pipeline/tree/rolling/depth_image_proc/src), [gist example](https://gist.github.com/bhaskara/2400165)
 
 # ROS Information
 ## Building and Running Projects
