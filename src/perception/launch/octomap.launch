@@ -9,9 +9,9 @@
         <remap from="cloud_in" to="/perception/point_cloud_xyz"/>
         
         <!-- OctoMap parameters -->
-        <param name="resolution" value="0.05"/>  <!-- 5cm voxel resolution -->
-        <param name="frame_id" value="OurCar/INS"/>  <!-- Fixed frame for the map -->
-        <param name="sensor_model/max_range" value="5.0"/>  <!-- Maximum sensor range in meters -->
+        <param name="resolution" value="0.2"/>  <!-- 5cm voxel resolution -->
+        <param name="frame_id" value="world"/>  <!-- Fixed frame for the map (global reference) -->
+        <param name="sensor_model/max_range" value="100.0"/>  <!-- Maximum sensor range in meters -->
         <param name="sensor_model/hit" value="0.7"/>  <!-- Hit probability -->
         <param name="sensor_model/miss" value="0.4"/>  <!-- Miss probability -->
         <param name="sensor_model/min" value="0.12"/>  <!-- Minimum probability -->

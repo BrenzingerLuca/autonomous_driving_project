@@ -213,6 +213,7 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 
 **perception**
 - point cloud: [depth_image_proc](https://github.com/ros-perception/image_pipeline/tree/rolling/depth_image_proc/src), [gist example](https://gist.github.com/bhaskara/2400165)
+- octomap: [octomap launch file](https://github.com/OctoMap/octomap_mapping/blob/master/octomap_server/launch/octomap_mapping.launch), [add imu transform](https://answers.ros.org/question/289736/)
 
 # ROS Information
 ## Building and Running Projects
