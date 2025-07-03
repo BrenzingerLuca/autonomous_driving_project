@@ -2,6 +2,7 @@
 ## Questions
 - Is the DepthCamera raw value already distance? So it sees to 256m distance in 1m resolution?
 - Do we know vehicle parameters like mass or max steering angle or max acceleration? Useful for control.
+- Do we get points for achieving the tasks, or for achieving them the proper way? If we want to stop at the red light and hardcode the traffic light position instead of using the depth map, is this still full points?
 
 
 ## Next steps
