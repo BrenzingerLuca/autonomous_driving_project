@@ -5,7 +5,7 @@
   <arg name="enable_perception" default="true" doc="Enable perception module (camera transforms and depth processing)"/>
   <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
   <arg name="enable_trajectory_posting" default="true" doc="Enable trajectory posting"/>
-  <arg name="enable_controller" default="true" doc="Enable controller module"/>
+  <arg name="enable_controller" default="false" doc="Enable controller module"/>
   <arg name="trajectory_file" default="$(find system)/../../trajectories/pose_log_20250630_151815/smoothed.csv" doc="Path to trajectory file"/>
 
   <!-- Simulation -->

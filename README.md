@@ -37,17 +37,17 @@ roslaunch system autonomous_system.launch
 | `enable_perception` | `true` | Enable perception module |
 | `enable_pose_logging` | `false` | Enable pose logging |
 | `enable_trajectory_posting` | `true` | Enable trajectory posting |
-| `enable_controller` | `true` | Enable controller module |
+| `enable_controller` | `false` | Enable controller module |
 | `trajectory_file` | `pose_log_20250630_151815/smoothed.csv` | Path to trajectory file |
 
 ### Examples
 
 ```bash
+# Run simulation with controller
+roslaunch system autonomous_system.launch enable_controller:=true
+
 # Run without simulation (hardware mode)
 roslaunch system autonomous_system.launch enable_simulation:=false
-
-# Run simulation without controller
-roslaunch system autonomous_system.launch enable_controller:=false
 
 # Enable pose logging with custom trajectory
 roslaunch system autonomous_system.launch enable_pose_logging:=true trajectory_file:="$(rospack find system)/../../trajectories/custom_trajectory/my_trajectory.csv"
