@@ -4,8 +4,10 @@
 ### saving octomap
 
 ```bash
+# Save OctoMap
 rosrun octomap_server octomap_saver -f src/perception/data/octomap.bt octomap_full:=/octomap_full
 
+# Check saved OctoMap
 octovis src/perception/data/octomap.bt
 ```
 

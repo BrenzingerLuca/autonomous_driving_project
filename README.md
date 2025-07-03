@@ -8,7 +8,7 @@
 ## Next steps
 
 ### perception
-- **HIGHEST PRIORITY:** create one large octomap of the full map without npcs as a static collision map.
+- **HIGHEST PRIORITY:** create one large octomap of the full map without npcs as a static collision map. save it as described [here](src/perception/README.md).
 - process a 2d slice from octomap at ground height, so that it includes curbs. use a jupyter notebook in the `/scripts` dir for this. post the 2d map in every run.
 - traffic light detection, [e.g. this with python](https://github.com/tunewriter/Traffic-Light-Detection)
 - create a rvviz config that nicely displays the octomap and pointcloud info. save it to `/src/rviz.rviz`.
