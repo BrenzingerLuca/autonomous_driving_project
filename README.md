@@ -11,7 +11,7 @@
 - octomap
 - 2d slice (test ground and INS height)
 - optional: world coord point cloud logger? for use in sim, or only for main trajectory generation?
-- optional: rgbxyz and color octomap
+- optional: rgbxyz and color octomap (not really needed, just for fun)
 
 ### controller 
 - different controller (look [here for many example algos](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#path-tracking), e.g. [LQR](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#linearquadratic-regulator-lqr-speed-and-steering-control), have a look at the [trajectory message type](src/pathplanner/msg/FrenetTrajectory.msg) (a list of [target states](src/pathplanner/msg/TrajectoryPoint.msg)) for all parameters you can use) (leave the pid controller intact as fallback for the other members. add another controller node, add it's launch file, and modify the main controller launch file to use the new controller)
