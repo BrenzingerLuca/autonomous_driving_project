@@ -196,7 +196,8 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
     **Note**: This fixes the "TypeError: a bytes-like object is required, not 'str'" error when saving dot files from rqt_graph.
 
 ## Sources
-perception rgb depth map from https://github.com/ros-perception/image_pipeline/tree/rolling/depth_image_proc/src
+perception point cloud from https://github.com/ros-perception/image_pipeline/tree/rolling/depth_image_proc/src
+https://gist.github.com/bhaskara/2400165
 
 # ROS Information
 ## Building and Running Projects
