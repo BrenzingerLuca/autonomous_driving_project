@@ -7,22 +7,29 @@
 ## Next steps
 
 ### perception
-- point cloud to from cam coords to world coords
-- octomap
-- 2d slice (test ground and INS height)
+- **HIGHEST PRIORITY:** create one large octomap of the full map without npcs as a static collision map.
+- process a 2d slice from octomap at ground height, so that it includes curbs. use a jupyter notebook in the `/scripts` dir for this. post the 2d map in every run.
+- traffic light detection, [e.g. this with python](https://github.com/tunewriter/Traffic-Light-Detection)
+- create a rvviz config that nicely displays the octomap and pointcloud info. save it to `/src/rviz.rviz`.
+- live point cloud change analysis to detect moving obstacles only. stream their position, boundary box and velocity vector. 
+- optional: stream npc acceleration too.
+- optional: post static 3d octomap in every run for nicer looking rviz.
 - optional: world coord point cloud logger? for use in sim, or only for main trajectory generation?
-- optional: rgbxyz and color octomap (not really needed, just for fun)
+- optional: rgbxyz depth map
 
 ### controller 
 - different controller (look [here for many example algos](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#path-tracking), e.g. [LQR](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#linearquadratic-regulator-lqr-speed-and-steering-control), have a look at the [trajectory message type](src/pathplanner/msg/FrenetTrajectory.msg) (a list of [target states](src/pathplanner/msg/TrajectoryPoint.msg)) for all parameters you can use) (leave the pid controller intact as fallback for the other members. add another controller node, add it's launch file, and modify the main controller launch file to use the new controller)
 - optional: measure car parameters such as max acceleration or max steering angles from position logs. look [here](scripts/pose_analysis/pose_visualization.ipynb), but please use a new notebook.
 
 ### decision making
-- traffic light detection, [e.g. this with python](https://github.com/tunewriter/Traffic-Light-Detection)
-- optional: traffic light distance detection with color and distance posting for trajectory
+- hardcode traffic light positions
+- if yellow or red traffic light is detected, find the nearest/correct traffic light from the hardcoded parameters. Post a 2d border vector that, when pathplanning overlays it on the static map, will block the road at the traffic light.
+- optional: estimate if a yellow traffic light is still manageable
 
-### trajectory
-- live trajectory updates according to [this paper](https://www.researchgate.net/publication/224156269_Optimal_Trajectory_Generation_for_Dynamic_Street_Scenarios_in_a_Frenet_Frame) and [this implementation](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#optimal-trajectory-in-a-frenet-frame)
+### pathplanner
+- better master trajectory from perception's static octomap
+- overlay traffic light blockades from decision making
+- live obstacle avoidance according to [this paper](https://www.researchgate.net/publication/224156269_Optimal_Trajectory_Generation_for_Dynamic_Street_Scenarios_in_a_Frenet_Frame) and [this implementation](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#optimal-trajectory-in-a-frenet-frame)
 
 
 
