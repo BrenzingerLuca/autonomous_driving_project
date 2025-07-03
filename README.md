@@ -1,8 +1,25 @@
 # Team23_I2Ros_2025
 
+<<<<<<< HEAD
 ## Questions
 - Is the DepthCamera raw value already distance? So it sees to 256m distance in 1m resolution?
 - Do we know vehicle parameters like mass or max steering angle or max acceleration? Useful for control.
+=======
+
+## Next steps
+
+must:
+- point cloud to from cam coords to world coords
+- octomap
+- 2d slice (test ground and INS height)
+
+optional:
+- world coord point cloud logger? for use in sim, or only for main trajectory generation?
+- rgbxyz and color octomap
+
+
+
+>>>>>>> perception
 
 ## Quick Start
 
@@ -20,6 +37,7 @@ roslaunch system autonomous_system.launch
 | Argument | Default | Description |
 |----------|---------|-------------|
 | `enable_simulation` | `true` | Enable simulation module |
+| `enable_perception` | `true` | Enable perception module |
 | `enable_pose_logging` | `false` | Enable pose logging |
 | `enable_trajectory_posting` | `true` | Enable trajectory posting |
 | `enable_controller` | `true` | Enable controller module |
@@ -69,6 +87,7 @@ stateDiagram-v2
 src/
 ├── system/         # System launch orchestration
 ├── simulation/     # Unity-based simulation
+├── perception/     # 3D perception pipeline (point clouds, depth processing)
 ├── pathplanner/    # Path planning and trajectory handling
 ├── controller/     # Vehicle control for following trajectory
 └── dummy_controller/ # Reference controller (not used in launch)
@@ -77,33 +96,10 @@ src/
 ![ROS Graph](docs/rosgraph.png)
 
 
-## Camera Configuration
+## Cameras
 
+To change camera resolution and FOV, edit [`simulation_config.json`](src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json).
 
-### Modifying Camera Parameters
-
-To change camera resolution and FOV:
-
-1. **Edit the configuration file**:
-   ```bash
-   nano src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json
-   ```
-
-2. **Modify camera parameters**:
-   ```json
-   "RGBCamera": {
-       "enabled": true,
-       "height": 720,    // Change resolution
-       "width": 1280,    // Change resolution  
-       "fov": 60.0       // Change FOV (degrees)
-   }
-   ```
-
-### Camera Information
-
-The simulation provides multiple camera sensors with configurable parameters. Camera intrinsic parameters are automatically calculated based on FOV and resolution settings.
-
-### Available Cameras
 
 #### RGB Cameras
 - **Left RGB Camera**: `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraLeft/image_raw`
@@ -113,85 +109,14 @@ The simulation provides multiple camera sensors with configurable parameters. Ca
 - **Image**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw`
 - **Camera Info**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info`
 
+
 #### Segmentation Camera
 - **Image**: `/Unity_ROS_message_Rx/OurCar/Sensors/SemanticCamera/image_raw`
 
-### Current Camera Settings
-
-Located in: `src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json`
-
-```json
-"sensorConfig": {
-    "RGBCamera": {
-        "enabled": true,
-        "height": 480,
-        "width": 640,
-        "fov": 90.0
-    },
-    "segCamera": {
-        "enabled": true,
-        "height": 240,
-        "width": 320,
-        "fov": 90.0
-    },
-    "depthCamera": {
-        "enabled": true,
-        "height": 480,
-        "width": 640,
-        "fov": 90.0
-    }
-}
-```
-
-### Camera Intrinsic Parameters
-
-Intrinsic parameters are **automatically calculated** from FOV and resolution:
-
-```cpp
-// Principal point (image center)
-cx = width * 0.5
-cy = height * 0.5
-
-// Focal length calculated from FOV
-fx = 0.5 * height / tan(fov * π/2 / 180.0)
-fy = fx
-
-// Camera matrix K
-K = [fx,  0, cx]
-    [ 0, fy, cy]
-    [ 0,  0,  1]
-```
-
-### Camera Frame Transforms
-
-Camera positions relative to the vehicle (from launch files):
-
-```xml
-<!-- Sensor base position relative to vehicle center -->
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_sensors" args="0.8199998 0 1.269 0 0 0 OurCar/Center OurCar/Sensors/SensorBase" />
-
-<!-- Camera positions relative to sensor base -->
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_RGB_camera_left" args="0 0.2 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/RGBCameraLeft" />
-
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_RGB_camera_right" args="0 -0.2 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/RGBCameraRight" />
-
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_depth_camera" args="0 0 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/DepthCamera" />
-```
-
-**Translation Values**:
-- Sensor base: `(0.82, 0, 1.269)` meters from vehicle center
-- Left RGB: `(0, 0.2, 0)` meters from sensor base (20cm to the left)
-- Right RGB: `(0, -0.2, 0)` meters from sensor base (20cm to the right)
-- Depth camera: `(0, 0, 0)` meters from sensor base (center)
-
-**Rotation**: `(0.5, -0.5, 0.5, -0.5)` quaternion (90° rotation to align with ROS camera convention)
 
 ## Vehicle Control Parameters
 
+#!!! link soirce file here
 From the `VehicleControl.msg` and dummy controller analysis:
 
 ```cpp
@@ -203,25 +128,6 @@ float32 Reserved    // Not used
 ```
 
 **Control Frequency**: 100Hz (commands sent regardless of Unity simulator state)
-
-### Modules
-
-#### Simulation
-- **Location**: `src/simulation/`
-- **Purpose**: Unity-based autonomous driving simulation environment
-- **Launch**: `roslaunch simulation simulation.launch`
-
-#### Dummy Controller
-- **Location**: `src/dummy_controller/`
-- **Purpose**: Basic vehicle controller for testing
-- **Launch**: `rosrun dummy_controller dummy_controller_node`
-
-#### Pose Logger
-- **Location**: `src/pose_logger/`
-- **Purpose**: Logs vehicle pose data for mapping and analysis
-- **Output**: CSV files in `car_logs/pose/` with format: `timestamp,x,y,z,qx,qy,qz,qw`
-- **Launch**: `rosrun pose_logger pose_logger_node`
-- **Topic**: Subscribes to `/Unity_ROS_message_Rx/OurCar/CoM/pose`
 
 ## Setup
 
@@ -280,7 +186,24 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 3. Install catkin tools:
     ```bash
     sudo apt-get install python3-catkin-tools
+    sudo apt-get install ros-noetic-octomap-ros ros-noetic-octomap-msgs ros-noetic-image-geometry
     ```
+
+4. Fix rqt_graph dot saving issue:
+    ```bash
+    # Edit the ROS graph file to fix UTF-8 encoding issue
+    sudo nano /opt/ros/noetic/lib/python3/dist-packages/rqt_graph/ros_graph.py
+    
+    # On line 414, change:
+    # handle.write(self._current_dotcode)
+    # to:
+    # handle.write(self._current_dotcode.encode('utf-8'))
+    ```
+    **Note**: This fixes the "TypeError: a bytes-like object is required, not 'str'" error when saving dot files from rqt_graph.
+
+## Sources
+perception point cloud from https://github.com/ros-perception/image_pipeline/tree/rolling/depth_image_proc/src
+https://gist.github.com/bhaskara/2400165
 
 # ROS Information
 ## Building and Running Projects
@@ -306,6 +229,7 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 - List running nodes: `rosnode list`
 - Node info (e.g., `talker`): `rosnode info talker`
 - View raw image streams: `rosrun rqt_image_view rqt_image_view`
+- View tf (transform) tree: `rosrun rqt_tf_tree rqt_tf_tree`
 
 
 <!-- 
