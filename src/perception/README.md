@@ -11,6 +11,21 @@ rosrun octomap_server octomap_saver -f src/perception/data/octomap.bt octomap_fu
 octovis src/perception/data/octomap.bt
 ```
 
+### saving the 2d octomap
+How to safe the map?
+
+- Open the Simulation with:
+```bash
+roslaunch system autonomous_system.launch
+```
+
+- Drive the full course (you can track the progress in rviz by selecting add / select by topic / map)
+
+
+- Safe the map:
+```bash
+rosrun map_server map_saver -f src/perception/data/octomap_2d map:=/projected_map
+```
 
 ### **Image Visualization**
 ```bash
