@@ -15,7 +15,7 @@
     </node>
 
     <!-- Depth image processing pipeline -->
-    <include file="$(find perception)/launch/depth_image_proc.launch" />
+    <include file="$(find perception)/launch/pointcloud.launch" />
 
     <!-- OctoMap server for 3D occupancy mapping -->
     <include file="$(find perception)/launch/octomap.launch" />
