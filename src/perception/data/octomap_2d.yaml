@@ -1,0 +1,7 @@
+image: src/perception/data/octomap_2d.pgm
+resolution: 0.200000
+origin: [-87.600000, -106.199998, -nan]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196
+
