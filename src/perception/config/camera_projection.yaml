@@ -1,0 +1,36 @@
+# Camera Projection Configuration for Step 1
+
+# Input topics
+input_topics:
+  depth_camera_info: "/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info"
+  depth_image: "/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw"
+  rgb_left_image: "/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraLeft/image_raw"
+  rgb_right_image: "/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/image_raw"
+  rgb_left_info: "/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraLeft/camera_info"
+  rgb_right_info: "/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info"
+
+# Output topics
+output_topics:
+  rgb_left_aligned: "/perception/rgb_left_aligned"
+  rgb_right_aligned: "/perception/rgb_right_aligned"
+  debug_overlay: "/perception/projection_debug"
+
+# Frame names (from TF tree)
+frames:
+  world: "world"
+  vehicle: "OurCar/INS"
+  depth_camera: "OurCar/Sensors/DepthCamera"
+  rgb_left: "OurCar/Sensors/RGBCameraLeft"
+  rgb_right: "OurCar/Sensors/RGBCameraRight"
+
+# Processing parameters
+processing:
+  interpolation_method: "linear"  # linear, nearest, cubic
+  publish_rate: 30.0             # Hz - limit output rate
+  queue_size: 5                  # Message queue size for synchronization
+  
+# Debug options
+debug:
+  publish_overlay: true          # Publish debug overlay images
+  log_timing: true              # Log processing timing
+  log_transform_info: false     # Log detailed transform information

@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Controller launch file -->
+    <!-- This file launches the main controller for the autonomous vehicle -->
+    
+    <!-- Include the PID controller -->
+    <include file="$(find controller)/launch/pid_controller.launch"/>
+</launch>

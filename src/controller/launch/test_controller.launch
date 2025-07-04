@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Launch the pathplanner (trajectory poster) -->
+    <include file="$(find pathplanner)/launch/trajectory_poster.launch"/>
+    
+    <!-- Launch the PID controller -->
+    <include file="$(find controller)/launch/pid_controller.launch"/>
+    
+    <!-- Optionally launch the pose logger -->
+    <include file="$(find pathplanner)/launch/pose_logger.launch"/>
+</launch>

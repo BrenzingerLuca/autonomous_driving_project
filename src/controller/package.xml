@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>controller</name>
+  <version>0.1.0</version>
+  <description>Vehicle control module with PID and other controllers</description>
+  
+  <!-- Maintainer -->
+  <maintainer email="ros@todo.todo">Team 23</maintainer>
+  
+  <!-- License -->
+  <license>TODO</license>
+  
+  <!-- Build tool dependencies -->
+  <buildtool_depend>catkin</buildtool_depend>
+  
+  <!-- Build dependencies -->
+  <build_depend>geometry_msgs</build_depend>
+  <build_depend>roscpp</build_depend>
+  <build_depend>rospy</build_depend>
+  <build_depend>std_msgs</build_depend>
+  <build_depend>simulation</build_depend>
+  <build_depend>pathplanner</build_depend>
+  
+  <!-- Execution dependencies -->
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>roscpp</exec_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>simulation</exec_depend>
+  <exec_depend>pathplanner</exec_depend>
+  
+  <!-- Export -->
+  <export>
+  </export>
+</package>

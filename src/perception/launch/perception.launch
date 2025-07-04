@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Perception module launch file -->
+    <!-- Broadcasts static transforms for camera sensors and processes occupancy mapping -->
+    
+    <!-- Camera transform broadcaster -->
+    <node pkg="perception" type="camera_tf_broadcaster" name="camera_tf_broadcaster" output="screen">
+        <!-- This node publishes static transforms from OurCar/INS to all camera frames -->
+    </node>
+
+    <!-- RGB projection node -->
+    <node pkg="perception" type="rgb_projection_node" name="rgb_projection_node" output="screen">
+        <!-- Load parameters from config file -->
+        <rosparam file="$(find perception)/config/camera_projection.yaml" command="load"/>
+    </node>
+
+    <!-- Depth image processing pipeline -->
+    <include file="$(find perception)/launch/pointcloud.launch" />
+
+    <!-- OctoMap server for 3D occupancy mapping -->
+    <include file="$(find perception)/launch/octomap.launch" />
+</launch>

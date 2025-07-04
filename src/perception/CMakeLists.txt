@@ -11,10 +11,17 @@ find_package(catkin REQUIRED COMPONENTS
   roscpp
   rospy
   std_msgs
+  geometry_msgs
+  nav_msgs
+  sensor_msgs
   tf2
   tf2_ros
+  tf2_geometry_msgs
   cv_bridge
   image_transport
+  image_geometry
+  message_filters
+  message_generation
 )
 
 find_package(OpenCV REQUIRED)
@@ -55,8 +62,8 @@ find_package(OpenCV REQUIRED)
 ## Generate messages in the 'msg' folder
 # add_message_files(
 #   FILES
-#   Message1.msg
-#   Message2.msg
+#   Obstacle.msg
+#   ObstacleArray.msg
 # )
 
 ## Generate services in the 'srv' folder
@@ -77,6 +84,7 @@ find_package(OpenCV REQUIRED)
 # generate_messages(
 #   DEPENDENCIES
 #   std_msgs
+#   geometry_msgs
 # )
 
 ################################################
@@ -109,10 +117,22 @@ find_package(OpenCV REQUIRED)
 ## CATKIN_DEPENDS: catkin_packages dependent projects also need
 ## DEPENDS: system dependencies of this project that dependent projects also need
 catkin_package(
-#  INCLUDE_DIRS include
-#  LIBRARIES perception
-#  CATKIN_DEPENDS roscpp rospy std_msgs tf2 tf2_ros
-#  DEPENDS system_lib
+  CATKIN_DEPENDS 
+    roscpp 
+    rospy 
+    std_msgs 
+    geometry_msgs 
+    nav_msgs 
+    sensor_msgs 
+    tf2 
+    tf2_ros 
+    cv_bridge 
+    image_transport 
+    image_geometry
+    message_filters
+    message_runtime
+  DEPENDS 
+    OpenCV
 )
 
 ###########
@@ -140,8 +160,10 @@ include_directories(
 ## Declare a C++ executable
 ## With catkin_make all packages are built within a single CMake context
 ## The recommended prefix ensures that target names across packages don't collide
-# add_executable(${PROJECT_NAME}_node src/perception_node.cpp)
-add_executable(traffic_light_detector src/traffic_light_detector.cpp)
+add_executable(camera_tf_broadcaster src/camera_tf_broadcaster.cpp)
+
+# RGB projection node for Step 1
+add_executable(rgb_projection_node src/rgb_projection_node.cpp)
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
 ## target back to the shorter version for ease of user use
@@ -151,18 +173,21 @@ add_executable(traffic_light_detector src/traffic_light_detector.cpp)
 ## Add cmake target dependencies of the executable
 ## same as for the library above
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
-
+add_dependencies(camera_tf_broadcaster ${catkin_EXPORTED_TARGETS})
+add_dependencies(rgb_projection_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 ## Specify libraries to link a library or executable target against
 # target_link_libraries(${PROJECT_NAME}_node
 #   ${catkin_LIBRARIES}
-#   ${OpenCV_LIBRARIES}
 # )
-target_link_libraries(traffic_light_detector
+target_link_libraries(camera_tf_broadcaster
   ${catkin_LIBRARIES}
   ${OpenCV_LIBRARIES}
-  ${cv_bridge_LIBRARIES}
-  ${image_transport_LIBRARIES}
-  )
+)
+
+target_link_libraries(rgb_projection_node
+  ${catkin_LIBRARIES}
+  ${OpenCV_LIBRARIES}
+)
 
 #############
 ## Install ##
@@ -205,6 +230,16 @@ target_link_libraries(traffic_light_detector
 #   # myfile2
 #   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 # )
+
+# Install launch files
+install(DIRECTORY launch/
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/launch
+)
+
+# Install config files
+install(DIRECTORY config/
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/config
+)
 
 #############
 ## Testing ##

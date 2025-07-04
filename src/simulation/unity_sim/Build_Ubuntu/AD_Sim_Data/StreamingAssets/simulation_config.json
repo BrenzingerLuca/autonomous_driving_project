@@ -3,8 +3,8 @@
         "spawnIndex": 3
     },
     "eventEnable": [
-        true,
-        true
+        false,
+        false
     ],
     "controlConfig": {
         "address": "127.0.0.1",
