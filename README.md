@@ -9,10 +9,17 @@
 
 ### perception
 - **HIGHEST PRIORITY:** create one large octomap of the full map without npcs as a static collision map. save it as described [here](src/perception/README.md).
-- process a 2d slice from octomap at ground height, so that it includes curbs. use a jupyter notebook in the `/scripts` dir for this. post the 2d map in every run.
+- process a 2d slice from octomap at ground height, so that it includes curbs. post the 2d map in every run.
 - traffic light detection, [e.g. this with python](https://github.com/tunewriter/Traffic-Light-Detection)
-- create a rvviz config that nicely displays the octomap and pointcloud info. save it to `/src/rviz.rviz`.
+- create a rvviz config that nicely displays the octomap, 2d map and pointcloud info. save it to `/src/rviz.rviz`.
 - live point cloud change analysis to detect moving obstacles only. stream their position, boundary box and velocity vector. 
+  - for every new point cloud:
+    - remove points that are too high or too low to matter
+    - compare point cloud with stored octomap and remove points that are in known static objects
+    - the leftover points should be npc cars only
+    - estimate a 2d bounding box
+    - store the npc point cloud and 2d boundary box
+  - by comparing current and previous npc pointclouds, we can maybe compare points between these frames and average their velocity.
 - optional: stream npc acceleration too.
 - optional: post static 3d octomap in every run for nicer looking rviz.
 - optional: world coord point cloud logger? for use in sim, or only for main trajectory generation?
