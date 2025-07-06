@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<launch>
+  <node pkg="perception" type="traffic_light_detector.py" name="traffic_light_detector" output="screen" />
+</launch>

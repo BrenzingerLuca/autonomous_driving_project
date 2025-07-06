@@ -36,3 +36,11 @@ rosrun rqt_image_view rqt_image_view
 rostopic hz /Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw
 rostopic hz /Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraLeft/image_raw
 ```
+
+# Traffic light detector
+
+The detector uses a ros yolo integration with darknet.
+
+- Link to the repository: M. Bjelonic "YOLO ROS: Real-Time Object Detection for ROS", URL: https://github.com/leggedrobotics/darknet_ros, 2018.
+
+- 
