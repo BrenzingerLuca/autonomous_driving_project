@@ -236,7 +236,7 @@ private:
             tf2::Matrix3x3(q_right).getRPY(r_r, p_r, y_r);
             ROS_INFO_STREAM("  Rotation (RPY in Deg): [" << r_r * 180.0/M_PI << ", " << p_r * 180.0/M_PI << ", " << y_r * 180.0/M_PI << "]");
             ROS_INFO_STREAM_THROTTLE(5.0, "--------------------------------------------------------");
-
+            
 
             // Project RGB images to depth camera frame
             cv::Mat left_aligned = projectImage(rgb_left_cv->image, rgb_left_model_, 
@@ -287,7 +287,7 @@ private:
                 // Transform 3D point to source camera frame
                 tf2::Vector3 dst_point(dst_ray.x, dst_ray.y, dst_ray.z);
                 tf2::Vector3 src_point = tf_transform.inverse() * dst_point;
-                
+                //tf2::Vector3 src_point = tf_transform * dst_point;
                 // Project back to source image
                 cv::Point3d src_point_cv(src_point.x(), src_point.y(), src_point.z());
                 cv::Point2d src_pixel = src_model.project3dToPixel(src_point_cv);
