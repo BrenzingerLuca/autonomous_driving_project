@@ -204,6 +204,40 @@ private:
                 return;
             }
             
+            // =============================================================
+            // ==== UNBEDINGTE AUSGABE (max. alle 5 Sekunden) ===============
+            // =============================================================
+            
+            // WICHTIG: Die Frame-IDs, die hier ausgegeben werden, können abweichen von denen in lookupTransform,
+            // je nachdem, wie TF die Kette auflöst. left_to_depth.header.frame_id ist das Ziel,
+            // left_to_depth.child_frame_id ist die Quelle. Das lookupTransform fragt aber 
+            // Target, Source an. Das ist normal und wird intern korrekt gehandhabt.
+            
+            ROS_INFO_STREAM("--- Left Cam (" << rgb_left_frame_ << ") ---");
+            ROS_INFO_STREAM("  Translation [x, y, z]: [" 
+                                   << left_to_depth.transform.translation.x << ", " 
+                                   << left_to_depth.transform.translation.y << ", " 
+                                   << left_to_depth.transform.translation.z << "]");
+            tf2::Quaternion q_left;
+            tf2::fromMsg(left_to_depth.transform.rotation, q_left);
+            double r_l, p_l, y_l;
+            tf2::Matrix3x3(q_left).getRPY(r_l, p_l, y_l);
+            ROS_INFO_STREAM("  Rotation (RPY in Deg): [" << r_l * 180.0/M_PI << ", " << p_l * 180.0/M_PI << ", " << y_l * 180.0/M_PI << "]");
+            
+            // --- Details für die rechte Kamera ---
+            ROS_INFO_STREAM("--- Right Cam (" << rgb_right_frame_ << ") ---");
+            ROS_INFO_STREAM("  Translation [x, y, z]: [" 
+                                   << right_to_depth.transform.translation.x << ", " 
+                                   << right_to_depth.transform.translation.y << ", " 
+                                   << right_to_depth.transform.translation.z << "]");
+            tf2::Quaternion q_right;
+            tf2::fromMsg(right_to_depth.transform.rotation, q_right);
+            double r_r, p_r, y_r;
+            tf2::Matrix3x3(q_right).getRPY(r_r, p_r, y_r);
+            ROS_INFO_STREAM("  Rotation (RPY in Deg): [" << r_r * 180.0/M_PI << ", " << p_r * 180.0/M_PI << ", " << y_r * 180.0/M_PI << "]");
+            ROS_INFO_STREAM_THROTTLE(5.0, "--------------------------------------------------------");
+
+
             // Project RGB images to depth camera frame
             cv::Mat left_aligned = projectImage(rgb_left_cv->image, rgb_left_model_, 
                                               depth_camera_model_, left_to_depth);

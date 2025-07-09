@@ -32,8 +32,8 @@ private:
     void publishStaticTransforms()
     {
         std::vector<CameraTransform> cameras = {
-            {"OurCar/INS", "OurCar/Sensors/RGBCameraRight", 0.82, -0.2, 0.56},
-            {"OurCar/INS", "OurCar/Sensors/RGBCameraLeft", 0.82, 0.2, 0.56},
+            {"OurCar/INS", "OurCar/Sensors/RGBCameraRight", 0.82, 0.2, 0.56},
+            {"OurCar/INS", "OurCar/Sensors/RGBCameraLeft", 0.82, -0.2, 0.56},
             {"OurCar/INS", "OurCar/Sensors/DepthCamera", 0.82, 0.0, 0.56},
             {"OurCar/INS", "OurCar/Sensors/SemanticCamera", 0.82, 0.0, 0.56}
         };
