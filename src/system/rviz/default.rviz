@@ -7,7 +7,7 @@ Panels:
         - /Global Options1
         - /Status1
         - /Map1
-        - /Map1/Status1
+        - /TF1
       Splitter Ratio: 0.5
     Tree Height: 719
   - Class: rviz/Selection
@@ -100,6 +100,47 @@ Visualization Manager:
       Update Interval: 0
       Value: true
       Visual Enabled: true
+    - Class: rviz/TF
+      Enabled: true
+      Filter (blacklist): ""
+      Filter (whitelist): ""
+      Frame Timeout: 15
+      Frames:
+        All Enabled: true
+        OurCar/INS:
+          Value: true
+        OurCar/Sensors/DepthCamera:
+          Value: true
+        OurCar/Sensors/RGBCameraLeft:
+          Value: true
+        OurCar/Sensors/RGBCameraRight:
+          Value: true
+        OurCar/Sensors/SemanticCamera:
+          Value: true
+        map:
+          Value: true
+        world:
+          Value: true
+      Marker Alpha: 1
+      Marker Scale: 1
+      Name: TF
+      Show Arrows: true
+      Show Axes: true
+      Show Names: true
+      Tree:
+        map:
+          world:
+            OurCar/INS:
+              OurCar/Sensors/DepthCamera:
+                {}
+              OurCar/Sensors/RGBCameraLeft:
+                {}
+              OurCar/Sensors/RGBCameraRight:
+                {}
+              OurCar/Sensors/SemanticCamera:
+                {}
+      Update Interval: 0
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -128,7 +169,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 148.93527221679688
+      Distance: 43.20616912841797
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -136,17 +177,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 148.38619995117188
-        Y: -0.4236481785774231
-        Z: -14.390728950500488
+        X: 169.09779357910156
+        Y: 36.468589782714844
+        Z: -20.57581901550293
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.005397915840149
+      Pitch: 0.6053982973098755
       Target Frame: <Fixed Frame>
-      Yaw: 1.5235555171966553
+      Yaw: 2.608564853668213
     Saved: ~
 Window Geometry:
   Displays:

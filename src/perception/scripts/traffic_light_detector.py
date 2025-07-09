@@ -135,9 +135,9 @@ class YoloTrafficAndCarNode:
                     marker.pose.position.y = mean_y
                     marker.pose.position.z = 0.5
                     marker.pose.orientation.w = 1.0
-                    marker.scale.x = 4.0
-                    marker.scale.y = 4.0
-                    marker.scale.z = 4.0
+                    marker.scale.x = 3.0
+                    marker.scale.y = 3.0
+                    marker.scale.z = 3.0
                     color_palette = [
                         (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0),
                         (1.0, 1.0, 0.0), (1.0, 0.0, 1.0), (0.0, 1.0, 1.0),
