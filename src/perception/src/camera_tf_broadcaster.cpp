@@ -23,10 +23,12 @@ private:
 
     tf2::Quaternion getCameraRotation()
     {
-        tf2::Quaternion q_z, q_x;
-        q_z.setRPY(0.0, 0.0, -M_PI / 2);     // +90° um Z
-        q_x.setRPY(-M_PI / 2, 0.0, 0.0);     // -90° um X
-        return q_z * q_x;
+        tf2::Quaternion q;
+        //tf2::Quaternion q_z, q_x;
+        //q_z.setRPY(0.0, 0.0, -M_PI / 2);     // -90° um Z
+        //q_x.setRPY(-M_PI / 2, 0.0, 0.0);     // -90° um X
+        q.setRPY(-M_PI / 2.0, 0.0, -M_PI / 2.0);
+        return q;
     }
 
     void publishStaticTransforms()
