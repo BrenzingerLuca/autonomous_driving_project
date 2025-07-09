@@ -18,7 +18,7 @@ class YoloTrafficAndCarNode:
     def __init__(self):
         rospy.loginfo("YOLO Traffic Light & Car Detector initializing...")
         self.bridge = CvBridge()
-        self.model = YOLO('yolov8n.pt')
+        self.model = YOLO('/home/maxi/team23_i2ros_2025/scripts/traffic_light_detector/runs/detect/train2/weights/best.pt')
 
         self.depth_width = 640
         self.depth_height = 480
