@@ -66,13 +66,19 @@ class YoloTrafficAndCarNode:
                 x1, y1 = max(0, x1), max(0, y1)
                 x2, y2 = min(self.depth_width - 1, x2), min(self.depth_height - 1, y2)
 
-                # Nur die unteren 30 % der BBox nutzen
-                bottom_y_start = int(y1 + 0.7 * (y2 - y1))
+                # Untere 50% der BBox, von den Seiten je 10% abziehen
+                width = x2 - x1
+                height = y2 - y1
+                u_start = int(x1 + 0.1 * width)
+                u_end = int(x2 - 0.1 * width)
+                v_start = int(y1 + 0.5 * height)
+                v_end = y2
+
                 points_3d = []
-                for v in range(bottom_y_start, y2, 4):
-                    for u in range(x1, x2, 4):
+                for v in range(v_start, v_end, 2):
+                    for u in range(u_start, u_end, 2):
                         z = float(cv_depth[v, u])
-                        if np.isnan(z) or z <= 0.1:
+                        if np.isnan(z) or z <= 0.1 or z == 0.0:
                             continue
                         x = (u - self.cx) * z / self.fx
                         y = (v - self.cy) * z / self.fy
@@ -101,11 +107,8 @@ class YoloTrafficAndCarNode:
                         continue
 
                     car_id = idx % 8
-                    pos_tuple = (world_point.point.x, world_point.point.y, world_point.point.z)
-                    self.position_buffers[car_id].append(pos_tuple)
-                    buf = self.position_buffers[car_id]
-                    mean_pos = np.mean(buf, axis=0)
-                    mean_x, mean_y, mean_z = mean_pos
+                    # Keine Mittelung/Smoothing mehr, nur aktuelle Position
+                    mean_x, mean_y, mean_z = world_point.point.x, world_point.point.y, world_point.point.z
                     distance = np.linalg.norm([mean_x, mean_y, mean_z])
                     car_data.extend([distance, conf, mean_x, mean_y, mean_z])
 
@@ -145,8 +148,6 @@ class YoloTrafficAndCarNode:
                     marker.lifetime = rospy.Duration(1)
                     self.marker_pub.publish(marker)
 
-                    
-
             if car_data:
                 msg = Float32MultiArray()
                 msg.data = car_data
@@ -155,9 +156,7 @@ class YoloTrafficAndCarNode:
         img_msg = self.bridge.cv2_to_imgmsg(annotated, 'bgr8')
         self.pub_image.publish(img_msg)
 
-
-'''
-        # ---------- DEBUG: Alignment RGB + Depth ----------
+        # ---------- Publish RGB + Depth Overlay ----------
         depth_display = np.nan_to_num(cv_depth, nan=0.0, posinf=0.0, neginf=0.0)
         depth_display = cv2.normalize(depth_display, None, 0, 255, cv2.NORM_MINMAX)
         depth_display = depth_display.astype(np.uint8)
@@ -168,9 +167,14 @@ class YoloTrafficAndCarNode:
             depth_color = cv2.resize(depth_color, (cv_rgb.shape[1], cv_rgb.shape[0]))
 
         overlay = cv2.addWeighted(cv_rgb, 0.6, depth_color, 0.4, 0)
-        cv2.imshow("RGB + Depth Overlay", overlay)
-        cv2.waitKey(1)
-'''
+        overlay_msg = self.bridge.cv2_to_imgmsg(overlay, 'bgr8')
+        if not hasattr(self, 'pub_overlay'):
+            self.pub_overlay = rospy.Publisher('/yolo/rgb_depth_overlay', Image, queue_size=1)
+        self.pub_overlay.publish(overlay_msg)
+
+        # Optional: still show with OpenCV for debug
+        # cv2.imshow("RGB + Depth Overlay", overlay)
+        # cv2.waitKey(1)
 
 
 if __name__ == '__main__':
