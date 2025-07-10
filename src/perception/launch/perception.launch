@@ -33,8 +33,11 @@
     </group>
 
     <!-- Optional traffic light detector -->
+    <arg name="yolo_model_path" default="runs/detect/train/weights/best.pt"/>
     <group if="$(arg enable_traffic_light_detector)">
-        <include file="$(find perception)/launch/traffic_light_detector.launch"/>
+        <include file="$(find perception)/launch/traffic_light_detector.launch">
+            <arg name="yolo_model_path" value="$(arg yolo_model_path)"/>
+        </include>
     </group>
 </launch>
 
