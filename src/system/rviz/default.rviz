@@ -76,7 +76,9 @@ Visualization Manager:
       Marker Topic: /yolo/npc_markers
       Name: Marker
       Namespaces:
-        {}
+        yolo_car_1: true
+        yolo_traffic_light_0: true
+        yolo_traffic_light_2: true
       Queue Size: 100
       Value: true
     - Alpha: 1
@@ -121,6 +123,8 @@ Visualization Manager:
           Value: true
         world:
           Value: true
+        yolo_car_1:
+          Value: true
       Marker Alpha: 1
       Marker Scale: 1
       Name: TF
@@ -139,6 +143,8 @@ Visualization Manager:
                 {}
               OurCar/Sensors/SemanticCamera:
                 {}
+            yolo_car_1:
+              {}
       Update Interval: 0
       Value: true
   Enabled: true
@@ -169,7 +175,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 43.20616912841797
+      Distance: 236.49176025390625
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -177,17 +183,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 169.09779357910156
-        Y: 36.468589782714844
-        Z: -20.57581901550293
+        X: 83.06554412841797
+        Y: 21.368059158325195
+        Z: 5.347961902618408
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.6053982973098755
+      Pitch: 1.5697963237762451
       Target Frame: <Fixed Frame>
-      Yaw: 2.608564853668213
+      Yaw: 1.558564305305481
     Saved: ~
 Window Geometry:
   Displays:
