@@ -49,7 +49,7 @@ class YoloTrafficAndCarNode:
         # Bridge for ROS <-> OpenCV images
         self.bridge = CvBridge()
         # Load YOLOv8 model (finetuned for traffic lights and cars)
-        self.model = YOLO('/home/lucab/ros_project/team23_i2ros_2025/scripts/traffic_light_detector/runs/detect/train/weights/best.pt')
+        self.model = YOLO('/home/maxi/team23_i2ros_2025/scripts/traffic_light_detector/runs/detect/train/weights/best.pt')
 
         # Camera intrinsics (assume pinhole model, will be overwritten by CameraInfo if available)
         self.depth_width = 640
