@@ -26,6 +26,8 @@ import tf2_geometry_msgs
 from collections import defaultdict, deque
 import time
 from scipy.spatial import distance
+import rospkg 
+import os
 
 
 from sensor_msgs.msg import CameraInfo
@@ -48,8 +50,28 @@ class YoloTrafficAndCarNode:
 
         # Bridge for ROS <-> OpenCV images
         self.bridge = CvBridge()
-        # Load YOLOv8 model (finetuned for traffic lights and cars)
-        self.model = YOLO('/home/maxi/team23_i2ros_2025/scripts/traffic_light_detector/runs/detect/train/weights/best.pt')
+
+        #Dynamically locate the model file to avoid hardcoded paths
+        # Use rospkg to find the path to our ROS package
+        rospack = rospkg.RosPack()
+        try:
+            package_path = rospack.get_path('perception')
+        except rospkg.ResourceNotFound:
+            rospy.logerr("ROS package 'perception' not found. Make sure the workspace is sourced.")
+            return
+        
+         # Construct the full path to the model file using the package path
+        model_filename = "best.pt"
+        model_path = os.path.join(package_path, 'data', 'models', model_filename)
+        
+        # Load the YOLOv8 model and handle potential errors
+        if os.path.exists(model_path):
+            self.model = YOLO(model_path)
+        else:
+            rospy.logerr(f"Model file not found at: {model_path}")
+            # The node cannot function without the model, so we might want to shut down or handle it
+            return
+
 
         # Camera intrinsics (assume pinhole model, will be overwritten by CameraInfo if available)
         self.depth_width = 640

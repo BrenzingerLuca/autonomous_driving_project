@@ -174,7 +174,6 @@ add_executable(camera_tf_broadcaster src/camera_tf_broadcaster.cpp)
 ## same as for the library above
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 add_dependencies(camera_tf_broadcaster ${catkin_EXPORTED_TARGETS})
-#add_dependencies(rgb_projection_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 ## Specify libraries to link a library or executable target against
 # target_link_libraries(${PROJECT_NAME}_node
 #   ${catkin_LIBRARIES}
@@ -183,11 +182,6 @@ target_link_libraries(camera_tf_broadcaster
   ${catkin_LIBRARIES}
   ${OpenCV_LIBRARIES}
 )
-
-#target_link_libraries(rgb_projection_node
-#  ${catkin_LIBRARIES}
-#  ${OpenCV_LIBRARIES}
-#)
 
 #############
 ## Install ##
