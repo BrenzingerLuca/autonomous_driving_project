@@ -14,6 +14,7 @@ from sensor_msgs.msg import Image
 from perception.msg import BoundingBoxes
 from std_msgs.msg import Float32MultiArray
 from std_msgs.msg import ColorRGBA
+from sensor_msgs.msg import CameraInfo
 from cv_bridge import CvBridge
 import numpy as np
 import math
@@ -28,14 +29,18 @@ class TrafficLightEstimatorNode:
     def __init__(self):
         rospy.loginfo("Initializing Traffic Light Estimator Node...")
         # Camera intrinsics (default, can be updated from CameraInfo if needed)
-        self.depth_width = 640
-        self.depth_height = 480
-        self.fov = math.radians(90.0)
-        self.fx = self.depth_width / (2 * math.tan(self.fov / 2))
-        self.fy = self.fx
-        self.cx = self.depth_width / 2
-        self.cy = self.depth_height / 2
+        self.cam_info_received = False
+        rospy.Subscriber("/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info", 
+                         CameraInfo, self.camera_info_callback)
+        
+        # Placeholder values until CameraInfo is received
+        self.fx = self.fy = self.cx = self.cy = None
+        self.depth_width = self.depth_height = None
+        self.fov = None
+        self.cam_info_received = False
+        rospy.Subscriber("/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info", CameraInfo, self.camera_info_callback)
         self.bridge = CvBridge()
+
         # TF2 tools
         self.tf_broadcaster = tf2_ros.TransformBroadcaster()
         self.tf_buffer = tf2_ros.Buffer()
@@ -49,6 +54,26 @@ class TrafficLightEstimatorNode:
         rgb_sub = message_filters.Subscriber('/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/image_raw', Image)
         ts = message_filters.ApproximateTimeSynchronizer([det_sub, depth_sub, rgb_sub], queue_size=10, slop=15)
         ts.registerCallback(self.synced_callback)
+
+    def camera_info_callback(self, msg):
+        if self.cam_info_received:
+            return  # Use only the first valid camera info
+
+        self.fx = msg.K[0]
+        self.fy = msg.K[4]
+        self.cx = msg.K[2]
+        self.cy = msg.K[5]
+        self.depth_width = msg.width
+        self.depth_height = msg.height
+
+        # Estimate horizontal FOV from fx and image width
+        self.fov = 2 * math.atan2(self.depth_width, 2 * self.fx)
+        self.cam_info_received = True
+
+        rospy.loginfo(f"Camera parameters updated from CameraInfo:")
+        rospy.loginfo(f"  Resolution: {self.depth_width}x{self.depth_height}")
+        rospy.loginfo(f"  fx={self.fx:.2f}, fy={self.fy:.2f}, cx={self.cx:.2f}, cy={self.cy:.2f}")
+        rospy.loginfo(f"  Estimated HFOV: {math.degrees(self.fov):.2f} degrees")
 
     def synced_callback(self, det_msg, depth_msg, rgb_msg):
         try:

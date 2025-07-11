@@ -13,6 +13,7 @@ import rospy
 from perception.msg import BoundingBoxes
 from sensor_msgs.msg import Image
 from std_msgs.msg import Float32MultiArray, ColorRGBA
+from sensor_msgs.msg import CameraInfo
 from cv_bridge import CvBridge
 import numpy as np
 import math
@@ -22,35 +23,73 @@ from visualization_msgs.msg import Marker
 import tf2_ros
 import tf2_geometry_msgs
 import time
+from geometry_msgs.msg import Point
 
 class CarPositionEstimatorNode:
     def __init__(self):
         rospy.loginfo("Initializing Car Position Estimator Node...")
         # Camera intrinsics (default, can be updated from CameraInfo if needed)
-        self.depth_width = 640
-        self.depth_height = 480
-        self.fov = math.radians(90.0)
-        self.fx = self.depth_width / (2 * math.tan(self.fov / 2))
-        self.fy = self.fx
-        self.cx = self.depth_width / 2
-        self.cy = self.depth_height / 2
+        self.cam_info_received = False
+        rospy.Subscriber("/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info", 
+                         CameraInfo, self.camera_info_callback)
+        
+        # Placeholder values until CameraInfo is received
+        self.fx = self.fy = self.cx = self.cy = None
+        self.depth_width = self.depth_height = None
+        self.fov = None
+        self.cam_info_received = False
+        rospy.Subscriber("/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info",
+                         CameraInfo, self.camera_info_callback)
         self.bridge = CvBridge()
+
+
         # TF2 tools
         self.tf_broadcaster = tf2_ros.TransformBroadcaster()
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
         # Publishers
-        self.marker_pub = rospy.Publisher('/perception/car_position_detector/car_markers', Marker, queue_size=10)
-        self.pub_car_positions = rospy.Publisher('/perception/car_position_detector/yolo/car_positions', Float32MultiArray, queue_size=10)
+        self.marker_pub = rospy.Publisher('/perception/car_position_detector/car_markers', 
+                                          Marker, queue_size=10)
+        self.pub_car_positions = rospy.Publisher('/perception/car_position_detector/yolo/car_positions', 
+                                                Float32MultiArray, queue_size=10)
         # Subscribe to detection and depth topics, synchronize
-        det_sub = message_filters.Subscriber('/perception/object_detector/detections', BoundingBoxes)
+        det_sub = message_filters.Subscriber('/perception/object_detector/detections',
+                                             BoundingBoxes)
         depth_sub = message_filters.Subscriber('/perception/depth_image_float', Image)
-        ts = message_filters.ApproximateTimeSynchronizer([det_sub, depth_sub], queue_size=10, slop=0.1)
+        ts = message_filters.ApproximateTimeSynchronizer([det_sub, depth_sub], queue_size=10,
+                                                         slop=0.1)
         ts.registerCallback(self.synced_callback)
          # Tracking cars over time for direction/speed
         self.tracked_cars = {}
+        self.min_speed_threshold = rospy.get_param("~min_speed_threshold", 1)  # default: 0.3 m/s
+        self.max_track_distance = rospy.get_param("~max_track_distance", 2)
+
+    def camera_info_callback(self, msg):
+        if self.cam_info_received:
+            return  # Use only the first valid camera info
+
+        self.fx = msg.K[0]
+        self.fy = msg.K[4]
+        self.cx = msg.K[2]
+        self.cy = msg.K[5]
+        self.depth_width = msg.width
+        self.depth_height = msg.height
+
+        # Estimate horizontal FOV from fx and image width
+        self.fov = 2 * math.atan2(self.depth_width, 2 * self.fx)
+        self.cam_info_received = True
+
+        rospy.loginfo(f"Camera parameters updated from CameraInfo:")
+        rospy.loginfo(f"  Resolution: {self.depth_width}x{self.depth_height}")
+        rospy.loginfo(f"  fx={self.fx:.2f}, fy={self.fy:.2f}, cx={self.cx:.2f}, cy={self.cy:.2f}")
+        rospy.loginfo(f"  Estimated HFOV: {math.degrees(self.fov):.2f} degrees")
 
     def synced_callback(self, det_msg, depth_msg):
+        
+        if not self.cam_info_received:
+            rospy.logwarn_throttle(5.0, "Waiting for CameraInfo to initialize camera intrinsics...")
+            return
+
         try:
             cv_depth = self.bridge.imgmsg_to_cv2(depth_msg, '32FC1')
         except Exception as e:
@@ -78,7 +117,7 @@ class CarPositionEstimatorNode:
                     x = (u - self.cx) * z / self.fx
                     y = (v - self.cy) * z / self.fy
                     points_3d.append((x, y, z))
-            if len(points_3d) < 4:
+            if len(points_3d) < 10:
                 rospy.logwarn("Insufficient valid depth points for 3D estimation.")
                 continue
             X, Y, Z = np.median(points_3d, axis=0)
@@ -103,7 +142,7 @@ class CarPositionEstimatorNode:
         wx, wy, wz = world_point.point.x, world_point.point.y, world_point.point.z
         now = time.time()
         position = (wx, wy, wz)
-        car_id = idx % 8
+        car_id = self.match_or_create_track_id(wx, wy, wz)
 
         if car_id not in self.tracked_cars:
             from collections import deque
@@ -126,29 +165,14 @@ class CarPositionEstimatorNode:
 
         # Richtungspfeil (Arrow)
         arrow_length = min(speed * 1.5, 10.0)
-        arrow_end_x = med_x + direction[0] * arrow_length
-        arrow_end_y = med_y + direction[1] * arrow_length
-        arrow_end_z = med_z + direction[2] * arrow_length
-
-        from geometry_msgs.msg import Point
-        arrow_marker = Marker()
-        arrow_marker.header.frame_id = "world"
-        arrow_marker.header.stamp = rospy.Time.now()
-        arrow_marker.ns = "car_arrows"
-        arrow_marker.id = car_id
-        arrow_marker.type = Marker.ARROW
-        arrow_marker.action = Marker.ADD
-        arrow_marker.scale.x = 0.3
-        arrow_marker.scale.y = 0.5
-        arrow_marker.scale.z = 0.5
-        arrow_marker.color = self.get_color_by_id(car_id)
-        arrow_marker.color.a = 1.0
-        arrow_marker.points = [
-            Point(x=med_x, y=med_y, z=med_z + 1.0),
-            Point(x=arrow_end_x, y=arrow_end_y, z=arrow_end_z + 1.0)
-        ]
-        arrow_marker.pose.orientation.w = 1.0
-        self.marker_pub.publish(arrow_marker)
+        arrow_start = Point(x=med_x, y=med_y, z=med_z + 1.0)
+        arrow_end = Point(
+            x=med_x + direction[0] * arrow_length,
+            y=med_y + direction[1] * arrow_length,
+            z=med_z + direction[2] * arrow_length + 1.0
+        )
+        self.publish_arrow_marker(car_id, arrow_start, arrow_end,
+                                  self.get_color_by_id(car_id))
 
 
     def broadcast_transform(self, child_frame, x, y):
@@ -180,6 +204,37 @@ class CarPositionEstimatorNode:
         marker.color = color
         marker.lifetime = rospy.Duration(1)
         self.marker_pub.publish(marker)
+
+    def publish_arrow_marker(self, car_id, start_point, end_point, color):
+        marker = Marker()
+        marker.header.frame_id = "world"
+        marker.header.stamp = rospy.Time.now()
+        marker.ns = "car_arrows"
+        marker.id = car_id
+        marker.type = Marker.ARROW
+        marker.action = Marker.ADD
+        marker.pose.orientation.w = 1.0
+        marker.scale.x = 0.3
+        marker.scale.y = 0.5
+        marker.scale.z = 0.5
+        marker.color = color
+        marker.lifetime = rospy.Duration(1.0)
+        marker.points = [start_point, end_point]
+        self.marker_pub.publish(marker)
+
+    def match_or_create_track_id(self, x, y, z, max_distance=1.5):
+        for track_id, positions in self.tracked_cars.items():
+            _, tx, ty, tz = positions[-1]
+            dist = math.sqrt((x - tx)**2 + (y - ty)**2 + (z - tz)**2)
+            if dist < max_distance:
+                return track_id
+
+        # Neue ID vergeben
+        new_id = max(self.tracked_cars.keys(), default=-1) + 1
+        from collections import deque
+        self.tracked_cars[new_id] = deque(maxlen=10)
+        return new_id
+
 
     def get_color_by_id(self, idx):
         palette = [
