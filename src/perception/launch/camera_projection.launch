@@ -22,7 +22,7 @@
         
         <!-- Das rohe Tiefenbild, das transformiert werden soll -->
         <!-- HINWEIS: Passe den Topic-Namen ggf. an. Manchmal heißt er /image_raw -->
-        <remap from="depth/image_rect"  to="/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw" />
+        <remap from="depth/image_rect"  to="/perception/depth_image_float" />
 
         <!-- === Output-Topic Konfiguration === -->
         <!-- Das ist der Name des neu erzeugten, ausgerichteten Tiefenbildes. -->
