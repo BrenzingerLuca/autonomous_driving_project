@@ -50,7 +50,7 @@ class CarPositionEstimatorNode:
         # Publishers
         self.marker_pub = rospy.Publisher('/perception/car_position_detector/car_markers', 
                                           Marker, queue_size=10)
-        self.pub_car_positions = rospy.Publisher('/perception/car_position_detector/yolo/car_positions', 
+        self.pub_car_positions = rospy.Publisher('/perception/car_position_detector/car_positions', 
                                                 Float32MultiArray, queue_size=10)
         # Subscribe to detection and depth topics, synchronize
         det_sub = message_filters.Subscriber('/perception/object_detector/detections',
@@ -157,7 +157,11 @@ class CarPositionEstimatorNode:
         # Geschwindigkeit und Richtung
         speed, direction = self.compute_direction_and_speed(car_id)
         distance_from_origin = np.linalg.norm([med_x, med_y, med_z])
-        car_data.extend([distance_from_origin, conf, med_x, med_y, med_z, speed])
+        distance_from_ego_car = Z
+        lateral_offset = X
+        car_data.extend([conf, distance_from_ego_car, lateral_offset, med_y, med_z, speed])
+        
+
 
         self.broadcast_transform("yolo_car_" + str(car_id), med_x, med_y)
         self.publish_marker("yolo_car_" + str(car_id), med_x, med_y, 0.5, 3.0, 3.0, 3.0,
