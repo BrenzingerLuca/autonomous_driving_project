@@ -192,7 +192,9 @@ target_link_libraries(camera_tf_broadcaster
 ## Mark executable scripts (Python etc.) for installation
 ## in contrast to setup.py, you can choose the destination
 catkin_install_python(PROGRAMS
-  scripts/traffic_light_detector.py
+  scripts/traffic_light_estimator.py
+  scripts/car_position_estimator.py
+  scripts/object_detector.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
