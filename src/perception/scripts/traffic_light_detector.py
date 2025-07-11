@@ -49,7 +49,7 @@ class YoloTrafficAndCarNode:
         # Bridge for ROS <-> OpenCV images
         self.bridge = CvBridge()
         # Load YOLOv8 model (finetuned for traffic lights and cars)
-        self.model = YOLO('/home/maxi/team23_i2ros_2025/scripts/traffic_light_detector/runs/detect/train/weights/best.pt')
+        self.model = YOLO('/home/lucab/ros_project/team23_i2ros_2025/scripts/traffic_light_detector/runs/detect/train/weights/best.pt')
 
         # Camera intrinsics (assume pinhole model, will be overwritten by CameraInfo if available)
         self.depth_width = 640
@@ -73,8 +73,8 @@ class YoloTrafficAndCarNode:
         self.car_id_counter = 0
 
         # Subscribe to RGB and depth images, synchronize them
-        rgb_sub = message_filters.Subscriber('/perception/rgb_right_aligned', Image)
-        depth_sub = message_filters.Subscriber('/perception/depth_image_float', Image)
+        rgb_sub = message_filters.Subscriber('/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/image_raw', Image)
+        depth_sub = message_filters.Subscriber('/perception/depth_image_aligned', Image)
         ts = message_filters.ApproximateTimeSynchronizer([rgb_sub, depth_sub], queue_size=10, slop=0.1)
         ts.registerCallback(self.image_callback)
 

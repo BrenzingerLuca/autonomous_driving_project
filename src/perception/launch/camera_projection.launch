@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<launch>
+
+    <!-- ========= TEIL 2: Der depth_image_proc Nodelet Manager ========= -->
+    <!-- Nodelets brauchen einen Manager, in dem sie laufen. Wir starten einen. -->
+    <node pkg="nodelet" type="nodelet" name="depth_proc_manager" args="manager" output="screen" />
+
+
+    <!-- ========= TEIL 3: Starte den Registration-Nodelet ========= -->
+    <!-- Das ist der eigentliche "Zauber". Wir laden den register-Nodelet in den Manager. -->
+    <node pkg="nodelet" type="nodelet" name="depth_register"
+          args="load depth_image_proc/register depth_proc_manager" output="screen">
+        
+        <!-- === Remapping der Input-Topics === -->
+        <!-- Hier sagen wir dem Nodelet, wo er seine Eingangsdaten findet. -->
+        
+        <!-- Das 'camera_info' der Zielkamera (die RGB-Kamera) -->
+        <remap from="rgb/camera_info"   to="/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info" />
+        
+        <!-- Das 'camera_info' der Quellkamera (die Tiefenkamera) -->
+        <remap from="depth/camera_info" to="/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info" />
+        
+        <!-- Das rohe Tiefenbild, das transformiert werden soll -->
+        <!-- HINWEIS: Passe den Topic-Namen ggf. an. Manchmal heißt er /image_raw -->
+        <remap from="depth/image_rect"  to="/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw" />
+
+        <!-- === Output-Topic Konfiguration === -->
+        <!-- Das ist der Name des neu erzeugten, ausgerichteten Tiefenbildes. -->
+        <!-- Standardmäßig wäre das 'depth_registered/image_rect', aber wir können es umbenennen, um es klarer zu machen. -->
+        <remap from="depth_registered/image_rect" to="/perception/depth_image_aligned" />
+    </node>
+
+</launch>
