@@ -199,7 +199,9 @@ target_link_libraries(rgb_projection_node
 ## Mark executable scripts (Python etc.) for installation
 ## in contrast to setup.py, you can choose the destination
 catkin_install_python(PROGRAMS
-  scripts/traffic_light_detector.py
+  scripts/object_detector.py
+  scripts/car_position_estimator.py
+  scripts/traffic_light_estimator.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
