@@ -3,6 +3,8 @@
 
     <arg name="enable_map" default="true"/>
     <arg name="enable_traffic_light_detector" default="true"/>
+    <arg name="enable_car_position_estimator" default="true"/>
+
     <!-- Perception module launch file -->
     <!-- Broadcasts static transforms for camera sensors and processes occupancy mapping -->
     
@@ -29,14 +31,30 @@
             args="0 0 0 0 0 0 map world 100" />
     </group>
 
-    <!-- Optional traffic light detector -->
     
-    <arg name="yolo_model_path" default="runs/detect/train/weights/best.pt"/>
+
+    <!-- Object detector node (YOLOv8) -->
+    <arg name="object_detector_model_path" default="$(find perception)/data/models/best.pt"/>
+    <node pkg="perception" type="object_detector.py" name="object_detector_node" output="screen">
+        <param name="image_topic" value="/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/image_raw"/>
+        <param name="class1" value="2"/>
+        <param name="class2" value="9"/>
+        <param name="model_path" value="$(arg object_detector_model_path)"/>
+    </node>
+
+    <!-- Traffic Light Estimator -->
     <group if="$(arg enable_traffic_light_detector)">
-        <include file="$(find perception)/launch/traffic_light_detector.launch">
-            <arg name="yolo_model_path" value="$(arg yolo_model_path)"/>
-        </include>
+        <node pkg="perception" type="traffic_light_estimator.py" name="traffic_light_estimator_node" output="screen">
+        </node>
     </group>
+
+    <!-- Car Position Estimator -->
+    <group if="$(arg enable_car_position_estimator)">
+        <node pkg="perception" type="car_position_estimator.py" name="car_position_estimator_node" output="screen">
+        </node>
+    </group>
+
+    
 
 </launch>
 
