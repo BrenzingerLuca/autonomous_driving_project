@@ -92,27 +92,64 @@ class CarPositionEstimatorNode:
         cam_point = PointStamped()
         cam_point.header.frame_id = "OurCar/Sensors/RGBCameraRight"
         cam_point.header.stamp = rospy.Time(0)
-        cam_point.point.x = X
-        cam_point.point.y = Y
-        cam_point.point.z = Z
+        cam_point.point.x, cam_point.point.y, cam_point.point.z = X, Y, Z
 
         try:
-            tf2_point = tf2_geometry_msgs.PointStamped()
-            tf2_point.header = cam_point.header
-            tf2_point.point = cam_point.point
-            world_point = self.tf_buffer.transform(tf2_point, "world", rospy.Duration(0.1))
+            world_point = self.tf_buffer.transform(cam_point, "world", rospy.Duration(0.1))
         except Exception as e:
             rospy.logwarn(f"TF transform failed: {e}")
             return
 
         wx, wy, wz = world_point.point.x, world_point.point.y, world_point.point.z
-        distance_from_origin = np.linalg.norm([wx, wy, wz])
-        car_data.extend([distance_from_origin, conf, wx, wy, wz])
-
+        now = time.time()
+        position = (wx, wy, wz)
         car_id = idx % 8
-        self.broadcast_transform("yolo_car_" + str(idx), wx, wy)
-        self.publish_marker("yolo_car_" + str(idx), wx, wy, 0.5, 3.0, 3.0, 3.0,
+
+        if car_id not in self.tracked_cars:
+            from collections import deque
+            self.tracked_cars[car_id] = deque(maxlen=10)
+        self.tracked_cars[car_id].append((now, wx, wy, wz))
+
+        # Glättung der Position
+        N = min(5, len(self.tracked_cars[car_id]))
+        pos_array = np.array([[x, y, z] for (_, x, y, z) in list(self.tracked_cars[car_id])[-N:]])
+        med_x, med_y, med_z = np.median(pos_array, axis=0)
+
+        # Geschwindigkeit und Richtung
+        speed, direction = self.compute_direction_and_speed(car_id)
+        distance_from_origin = np.linalg.norm([med_x, med_y, med_z])
+        car_data.extend([distance_from_origin, conf, med_x, med_y, med_z, speed])
+
+        self.broadcast_transform("yolo_car_" + str(car_id), med_x, med_y)
+        self.publish_marker("yolo_car_" + str(car_id), med_x, med_y, 0.5, 3.0, 3.0, 3.0,
                             self.get_color_by_id(car_id), Marker.CUBE)
+
+        # Richtungspfeil (Arrow)
+        arrow_length = min(speed * 1.5, 10.0)
+        arrow_end_x = med_x + direction[0] * arrow_length
+        arrow_end_y = med_y + direction[1] * arrow_length
+        arrow_end_z = med_z + direction[2] * arrow_length
+
+        from geometry_msgs.msg import Point
+        arrow_marker = Marker()
+        arrow_marker.header.frame_id = "world"
+        arrow_marker.header.stamp = rospy.Time.now()
+        arrow_marker.ns = "car_arrows"
+        arrow_marker.id = car_id
+        arrow_marker.type = Marker.ARROW
+        arrow_marker.action = Marker.ADD
+        arrow_marker.scale.x = 0.3
+        arrow_marker.scale.y = 0.5
+        arrow_marker.scale.z = 0.5
+        arrow_marker.color = self.get_color_by_id(car_id)
+        arrow_marker.color.a = 1.0
+        arrow_marker.points = [
+            Point(x=med_x, y=med_y, z=med_z + 1.0),
+            Point(x=arrow_end_x, y=arrow_end_y, z=arrow_end_z + 1.0)
+        ]
+        arrow_marker.pose.orientation.w = 1.0
+        self.marker_pub.publish(arrow_marker)
+
 
     def broadcast_transform(self, child_frame, x, y):
         t = TransformStamped()
@@ -152,6 +189,26 @@ class CarPositionEstimatorNode:
         ]
         r, g, b = palette[idx % len(palette)]
         return ColorRGBA(r, g, b, 0.8)
+    
+    def compute_direction_and_speed(self, car_id):
+        data = self.tracked_cars.get(car_id, [])
+        if len(data) < 2:
+            return 0.0, (0.0, 0.0, 0.0)
+
+        (t0, x0, y0, z0), (t1, x1, y1, z1) = data[0], data[-1]
+        dt = t1 - t0
+        if dt <= 0.01:
+            return 0.0, (0.0, 0.0, 0.0)
+
+        dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
+        distance = math.sqrt(dx ** 2 + dy ** 2 + dz ** 2)
+        speed = distance / dt
+        norm = math.sqrt(dx ** 2 + dy ** 2 + dz ** 2)
+        if norm == 0:
+            return speed, (0.0, 0.0, 0.0)
+        direction = (dx / norm, dy / norm, dz / norm)
+        return speed, direction
+
 
 if __name__ == '__main__':
     rospy.init_node('car_position_estimator_node')

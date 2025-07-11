@@ -150,13 +150,6 @@ class TrafficLightEstimatorNode:
                 entry['world_y'],
                 entry['world_z']
             ])
-
-            rospy.loginfo(
-                f"Traffic light idx={int(entry['index'])} | "
-                f"Status={'red' if entry['status']==0 else 'green'} | "
-                f"rel_x={entry['rel_x_percent']:.1f}% | "
-                f"red={int(entry['red_pixels'])} | green={int(entry['green_pixels'])}"
-            )
         self.pub_traffic_light_status.publish(msg)
 
     def publish_marker(self, namespace, x, y, z, sx, sy, sz, color, marker_type):
