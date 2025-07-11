@@ -29,23 +29,14 @@
             args="0 0 0 0 0 0 map world 100" />
     </group>
 
-    <!-- Optional traffic light detector (auskommentiert) -->
-    <!--
+    <!-- Optional traffic light detector -->
+    
     <arg name="yolo_model_path" default="runs/detect/train/weights/best.pt"/>
     <group if="$(arg enable_traffic_light_detector)">
         <include file="$(find perception)/launch/traffic_light_detector.launch">
             <arg name="yolo_model_path" value="$(arg yolo_model_path)"/>
         </include>
     </group>
-    -->
 
-    <!-- Object detector node (YOLOv8) -->
-    <arg name="object_detector_model_path" default="$(find perception)/data/models/best.pt"/>
-    <node pkg="perception" type="object_detector.py" name="object_detector_node" output="screen">
-        <param name="image_topic" value="/perception/rgb_right_aligned"/>
-        <param name="class1" value="2"/>
-        <param name="class2" value="9"/>
-        <param name="model_path" value="$(arg object_detector_model_path)"/>
-    </node>
 </launch>
 
