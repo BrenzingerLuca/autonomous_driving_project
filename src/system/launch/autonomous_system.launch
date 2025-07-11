@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Arguments -->
+  <arg name="enable_simulation" default="true" doc="Enable simulation module"/>
+  <arg name="enable_decisionmaker" default="true" doc="Enable decision maker"/>
+  <arg name="enable_perception" default="true" doc="Enable perception module (camera transforms and depth processing)"/>
+  <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
+  <arg name="enable_trajectory_posting" default="true" doc="Enable trajectory posting"/>
+  <arg name="enable_controller" default="false" doc="Enable controller module"/>
+  <arg name="trajectory_file" default="$(find system)/../../trajectories/pose_log_20250630_151815/smoothed.csv" doc="Path to trajectory file"/>
+  <arg name="enable_rviz" default="true" doc="Start RViz with default config" />
+  <arg name="robot_model" default="$(find system)/urdf/ourcar.urdf" />
+  <arg name="enable_model_display" default="true" doc="Enable robot model and TF publishing"/>
+
+  <!-- Simulation -->
+  <group if="$(arg enable_simulation)">
+    <include file="$(find simulation)/launch/simulation.launch"/>
+  </group>
+
+  <!-- decisionmaker -->
+  <group if="$(arg enable_decisionmaker)">
+    <include file="$(find decisionmaker)/launch/decisionmaker.launch"/>
+  </group>
+
+  <!-- Perception -->
+  <group if="$(arg enable_perception)">
+    <include file="$(find perception)/launch/perception.launch"/>
+  </group>
+
+  <!-- Pathplanner -->
+  <include file="$(find pathplanner)/launch/pathplanner.launch">
+    <arg name="enable_pose_logging" value="$(arg enable_pose_logging)"/>
+    <arg name="enable_trajectory_posting" value="$(arg enable_trajectory_posting)"/>
+    <arg name="trajectory_file" value="$(arg trajectory_file)"/>
+  </include>
+
+  <!-- Controller -->
+  <group if="$(arg enable_controller)">
+    <include file="$(find controller)/launch/controller.launch"/>
+  </group>
+
+  <!-- Conditionally load URDF model into robot_description -->
+  <group if="$(arg enable_model_display)">
+    <param name="robot_description" command="$(find xacro)/xacro --inorder $(arg robot_model)" />
+
+    <!-- Robot model publisher -->
+    <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"
+          output="screen">
+      <param name="publish_frequency" type="double" value="10.0"/>
+    </node>
+  </group>
+
+  <!-- RViz with predefined config -->
+  <group if="$(arg enable_rviz)">
+    <node name="rviz" pkg="rviz" type="rviz"
+          args="-d $(find system)/rviz/default.rviz"
+          output="screen" />
+  </group>
+
+</launch>

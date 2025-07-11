@@ -1,4 +1,87 @@
 # Team23_I2Ros_2025
+## Questions for Markus Ryll
+- Is the DepthCamera raw value already distance? So it sees to 256m distance in 1m resolution?
+- Do we know vehicle parameters like mass or max steering angle or max acceleration? Useful for control.
+- Do we get points for achieving the tasks, or for achieving them the proper way? If we want to stop at the red light and hardcode the traffic light position instead of using the depth map, is this still full points?
+
+
+## Next steps
+
+### perception
+<<<<<<< HEAD
+- **HIGHEST PRIORITY:** create one large octomap of the full map without npcs as a static collision map. save it as described [here](src/perception/README.md). (done)
+- process a 2d slice from octomap at ground height, so that it includes curbs. use a jupyter notebook in the `/scripts` dir for this. post the 2d map in every run. (done)
+- traffic light detection, [e.g. this with python](https://github.com/tunewriter/Traffic-Light-Detection) (in progress)
+- create a rvviz config that nicely displays the octomap and pointcloud info. save it to `/src/rviz.rviz`.
+- live point cloud change analysis to detect moving obstacles only. stream their position, boundary box and velocity vector in world coords.
+  - for every new point cloud:
+    - remove points that are too high or too low to matter
+    - compare point cloud with stored octomap and remove points that are in known static objects
+    - the leftover points should be npc cars only
+    - estimate a 2d bounding box
+    - store the npc point cloud and 2d boundary box
+  - by comparing current and previous npc pointclouds, we can maybe compare points between these frames and average their velocity.
+- optional: stream npc acceleration too.
+- optional: post static 3d octomap in every run for nicer looking rviz.
+- optional: world coord point cloud logger? for use in sim, or only for main trajectory generation?
+- optional: rgbxyz depth map
+
+### controller 
+- different controller (look [here for many example algos](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#path-tracking), e.g. [LQR](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#linearquadratic-regulator-lqr-speed-and-steering-control), have a look at the [trajectory message type](src/pathplanner/msg/FrenetTrajectory.msg) (a list of [target states](src/pathplanner/msg/TrajectoryPoint.msg)) for all parameters you can use) (leave the pid controller intact as fallback for the other members. add another controller node, add it's launch file, and modify the main controller launch file to use the new controller)
+- optional: measure car parameters such as max acceleration or max steering angles from position logs. look [here](scripts/pose_analysis/pose_visualization.ipynb), but please use a new notebook.
+
+### decision making
+- hardcode traffic light positions
+- if yellow or red traffic light is detected, find the nearest/correct traffic light from the hardcoded parameters. Post a 2d border vector that, when pathplanning overlays it on the static map, will block the road at the traffic light.
+- optional: estimate if a yellow traffic light is still manageable
+
+### pathplanner
+- better master trajectory from perception's static octomap
+- overlay traffic light blockades from decision making
+- live obstacle avoidance according to [this paper](https://www.researchgate.net/publication/224156269_Optimal_Trajectory_Generation_for_Dynamic_Street_Scenarios_in_a_Frenet_Frame) and [this implementation](https://github.com/AtsushiSakai/PythonRobotics?tab=readme-ov-file#optimal-trajectory-in-a-frenet-frame)
+
+
+
+---
+
+
+
+
+
+## Quick Start
+
+```bash
+# Build the project
+catkin build
+
+# Start system
+source devel/setup.bash
+roslaunch system autonomous_system.launch
+```
+
+### System Arguments
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `enable_simulation` | `true` | Enable simulation module |
+| `enable_perception` | `true` | Enable perception module |
+| `enable_pose_logging` | `false` | Enable pose logging |
+| `enable_trajectory_posting` | `true` | Enable trajectory posting |
+| `enable_controller` | `false` | Enable controller module |
+| `trajectory_file` | `pose_log_20250630_151815/smoothed.csv` | Path to trajectory file |
+
+### Examples
+
+```bash
+# Run simulation with controller
+roslaunch system autonomous_system.launch enable_controller:=true
+
+# Run without simulation (hardware mode)
+roslaunch system autonomous_system.launch enable_simulation:=false
+
+# Enable pose logging with custom trajectory
+roslaunch system autonomous_system.launch enable_pose_logging:=true trajectory_file:="$(rospack find system)/../../trajectories/custom_trajectory/my_trajectory.csv"
+```
 
 ## Project Structure
 
@@ -14,12 +97,11 @@ stateDiagram-v2
     Perception --> PathPlanner: 2d occupancy map, <br> obstacle velocities
     Perception --> DecisionMaking: 2d occupancy map, <br> obstacle velocities, <br> traffic light state, <br> distance
     PathPlanner --> Control: Trajectory
-    DecisionMaking --> Control: Emergency braking <br> NPC distance keeping
-    DecisionMaking --> PathPlanner: (Allows overtake)
+    DecisionMaking --> PathPlanner: blockade as a map overlay to stop at traffic light
   }
 
   state "External Analysis" as Analysis {
-    PoseAnalysis: Pose Analysis
+    PoseAnalysis: Pose log to default trajectory
   }
 
   csvlogs: CSV Logs
@@ -27,86 +109,23 @@ stateDiagram-v2
 ```
 *To preview Mermaid diagrams in VS Code, you may need the "Markdown Preview Mermaid Support" extension by Matt Bierner.*
 
+```
+src/
+├── system/         # System launch orchestration
+├── simulation/     # Unity-based simulation
+├── perception/     # 3D perception pipeline (point clouds, depth processing)
+├── pathplanner/    # Path planning and trajectory handling
+├── controller/     # Vehicle control for following trajectory
+└── dummy_controller/ # Reference controller (not used in launch)
+```
+
 ![ROS Graph](docs/rosgraph.png)
 
 
-## Starting the Project
-## Quick Start (Recommended)
+## Cameras
 
-For a simplified startup, use the comprehensive launch file:
+To change camera resolution and FOV, edit [`simulation_config.json`](src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json).
 
-```bash
-# Terminal 1
-roscore
-
-# Terminal 2
-source devel/setup.bash
-roslaunch simulation full_simulation.launch
-```
-
-This will start:
-- Simulation environment
-- Dummy controller
-- Pose data logger
-
-## Starting the Project (Not Recomended)
-
-First, build the project using:
-
-```bash
-catkin build
-```
-
-Next, open four terminals. In each terminal, run:
-
-```bash
-source devel/setup.bash
-```
-
-Then, start the following commands (one per terminal):
-
-```bash
-roscore
-roslaunch simulation simulation.launch
-rosrun dummy_controller dummy_controller_node
-```
-
-alternatively:
-```
-roscore
-./src/simulation/unity_sim/Build_Ubuntu/AD_Sim.x86_64
-roslaunch simulation simulation_no_Unity.launch
-rosrun dummy_controller dummy_controller_nodeWW
-```
-
-
-## Camera Configuration
-
-
-### Modifying Camera Parameters
-
-To change camera resolution and FOV:
-
-1. **Edit the configuration file**:
-   ```bash
-   nano src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json
-   ```
-
-2. **Modify camera parameters**:
-   ```json
-   "RGBCamera": {
-       "enabled": true,
-       "height": 720,    // Change resolution
-       "width": 1280,    // Change resolution  
-       "fov": 60.0       // Change FOV (degrees)
-   }
-   ```
-
-### Camera Information
-
-The simulation provides multiple camera sensors with configurable parameters. Camera intrinsic parameters are automatically calculated based on FOV and resolution settings.
-
-### Available Cameras
 
 #### RGB Cameras
 - **Left RGB Camera**: `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraLeft/image_raw`
@@ -116,85 +135,14 @@ The simulation provides multiple camera sensors with configurable parameters. Ca
 - **Image**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw`
 - **Camera Info**: `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info`
 
+
 #### Segmentation Camera
 - **Image**: `/Unity_ROS_message_Rx/OurCar/Sensors/SemanticCamera/image_raw`
 
-### Current Camera Settings
-
-Located in: `src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/StreamingAssets/simulation_config.json`
-
-```json
-"sensorConfig": {
-    "RGBCamera": {
-        "enabled": true,
-        "height": 480,
-        "width": 640,
-        "fov": 90.0
-    },
-    "segCamera": {
-        "enabled": true,
-        "height": 240,
-        "width": 320,
-        "fov": 90.0
-    },
-    "depthCamera": {
-        "enabled": true,
-        "height": 480,
-        "width": 640,
-        "fov": 90.0
-    }
-}
-```
-
-### Camera Intrinsic Parameters
-
-Intrinsic parameters are **automatically calculated** from FOV and resolution:
-
-```cpp
-// Principal point (image center)
-cx = width * 0.5
-cy = height * 0.5
-
-// Focal length calculated from FOV
-fx = 0.5 * height / tan(fov * π/2 / 180.0)
-fy = fx
-
-// Camera matrix K
-K = [fx,  0, cx]
-    [ 0, fy, cy]
-    [ 0,  0,  1]
-```
-
-### Camera Frame Transforms
-
-Camera positions relative to the vehicle (from launch files):
-
-```xml
-<!-- Sensor base position relative to vehicle center -->
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_sensors" args="0.8199998 0 1.269 0 0 0 OurCar/Center OurCar/Sensors/SensorBase" />
-
-<!-- Camera positions relative to sensor base -->
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_RGB_camera_left" args="0 0.2 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/RGBCameraLeft" />
-
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_RGB_camera_right" args="0 -0.2 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/RGBCameraRight" />
-
-<node pkg="tf2_ros" type="static_transform_publisher"
-      name="tf_depth_camera" args="0 0 0 0.5 -0.5 0.5 -0.5 OurCar/Sensors/SensorBase OurCar/Sensors/DepthCamera" />
-```
-
-**Translation Values**:
-- Sensor base: `(0.82, 0, 1.269)` meters from vehicle center
-- Left RGB: `(0, 0.2, 0)` meters from sensor base (20cm to the left)
-- Right RGB: `(0, -0.2, 0)` meters from sensor base (20cm to the right)
-- Depth camera: `(0, 0, 0)` meters from sensor base (center)
-
-**Rotation**: `(0.5, -0.5, 0.5, -0.5)` quaternion (90° rotation to align with ROS camera convention)
 
 ## Vehicle Control Parameters
 
+#!!! link soirce file here
 From the `VehicleControl.msg` and dummy controller analysis:
 
 ```cpp
@@ -206,25 +154,6 @@ float32 Reserved    // Not used
 ```
 
 **Control Frequency**: 100Hz (commands sent regardless of Unity simulator state)
-
-### Modules
-
-#### Simulation
-- **Location**: `src/simulation/`
-- **Purpose**: Unity-based autonomous driving simulation environment
-- **Launch**: `roslaunch simulation simulation.launch`
-
-#### Dummy Controller
-- **Location**: `src/dummy_controller/`
-- **Purpose**: Basic vehicle controller for testing
-- **Launch**: `rosrun dummy_controller dummy_controller_node`
-
-#### Pose Logger
-- **Location**: `src/pose_logger/`
-- **Purpose**: Logs vehicle pose data for mapping and analysis
-- **Output**: CSV files in `car_logs/pose/` with format: `timestamp,x,y,z,qx,qy,qz,qw`
-- **Launch**: `rosrun pose_logger pose_logger_node`
-- **Topic**: Subscribes to `/Unity_ROS_message_Rx/OurCar/CoM/pose`
 
 ## Setup
 
@@ -283,7 +212,27 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 3. Install catkin tools:
     ```bash
     sudo apt-get install python3-catkin-tools
+    sudo apt-get install ros-noetic-octomap-ros ros-noetic-octomap-msgs ros-noetic-image-geometry ros-noetic-octomap-server ros-noetic-octomap-rviz-plugins
     ```
+
+4. Fix rqt_graph dot saving issue:
+    ```bash
+    # Edit the ROS graph file to fix UTF-8 encoding issue
+    sudo nano /opt/ros/noetic/lib/python3/dist-packages/rqt_graph/ros_graph.py
+    
+    # On line 414, change:
+    # handle.write(self._current_dotcode)
+    # to:
+    # handle.write(self._current_dotcode.encode('utf-8'))
+    ```
+    **Note**: This fixes the "TypeError: a bytes-like object is required, not 'str'" error when saving dot files from rqt_graph.
+
+## Sources
+
+**perception**
+- point cloud: [depth_image_proc](https://github.com/ros-perception/image_pipeline/tree/rolling/depth_image_proc/src), [gist example](https://gist.github.com/bhaskara/2400165)
+- octomap: [octomap launch file](https://github.com/OctoMap/octomap_mapping/blob/master/octomap_server/launch/octomap_mapping.launch), [add imu transform](https://answers.ros.org/question/289736/)
+
 
 # ROS Information
 ## Building and Running Projects
@@ -309,6 +258,7 @@ WSL provides better performance than VirtualBox (approx. 10fps) and can integrat
 - List running nodes: `rosnode list`
 - Node info (e.g., `talker`): `rosnode info talker`
 - View raw image streams: `rosrun rqt_image_view rqt_image_view`
+- View tf (transform) tree: `rosrun rqt_tf_tree rqt_tf_tree`
 
 
 <!-- 

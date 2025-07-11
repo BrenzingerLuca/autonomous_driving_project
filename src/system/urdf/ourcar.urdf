@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<robot name="ourcar">
+
+  <link name="OurCar/INS">
+    <visual>
+      <geometry>
+        <box size="4 1.6 1.0"/> <!-- Länge x Breite x Höhe -->
+      </geometry>
+      <material name="pink">
+        <color rgba="1 0 1 1"/>
+      </material>
+    </visual>
+  </link>
+
+</robot>
