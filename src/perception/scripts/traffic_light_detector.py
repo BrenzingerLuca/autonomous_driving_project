@@ -73,8 +73,8 @@ class YoloTrafficAndCarNode:
         self.car_id_counter = 0
 
         # Subscribe to RGB and depth images, synchronize them
-        rgb_sub = message_filters.Subscriber('/perception/rgb_right_aligned', Image)
-        depth_sub = message_filters.Subscriber('/perception/depth_image_float', Image)
+        rgb_sub = message_filters.Subscriber('/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/image_raw', Image)
+        depth_sub = message_filters.Subscriber('/perception/depth_image_aligned', Image)
         ts = message_filters.ApproximateTimeSynchronizer([rgb_sub, depth_sub], queue_size=10, slop=0.1)
         ts.registerCallback(self.image_callback)
 

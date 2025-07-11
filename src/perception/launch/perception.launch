@@ -12,10 +12,7 @@
     </node>
 
     <!-- RGB projection node -->
-    <node pkg="perception" type="rgb_projection_node" name="rgb_projection_node" output="screen">
-        <!-- Load parameters from config file -->
-        <rosparam file="$(find perception)/config/camera_projection.yaml" command="load"/>
-    </node>
+    <include file="$(find perception)/launch/camera_projection.launch" />
 
     <!-- Depth image processing pipeline -->
     <include file="$(find perception)/launch/pointcloud.launch" />
