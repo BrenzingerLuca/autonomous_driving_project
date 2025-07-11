@@ -25,7 +25,9 @@ class ObjectDetectorNode:
         self.image_topic = rospy.get_param('~image_topic', '/perception/rgb_right_aligned')
         self.class1 = rospy.get_param('~class1', 2)  # Default: car
         self.class2 = rospy.get_param('~class2', 9)  # Default: traffic light
-        self.model_path = rospy.get_param('~model_path', '/home/maxi/team23_i2ros_2025/scripts/traffic_light_detector/runs/detect/train/weights/best.pt')
+        # Always use relative path from the launchfile (current working directory)
+        rel_model_path = rospy.get_param('~model_path', 'scripts/traffic_light_detector/runs/detect/train/weights/best.pt')
+        self.model_path = os.path.join(os.getcwd(), rel_model_path)
         # Load model
         self.model = YOLO(self.model_path)
         self.bridge = CvBridge()
