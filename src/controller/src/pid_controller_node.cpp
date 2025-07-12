@@ -3,26 +3,27 @@
 #include <geometry_msgs/TwistStamped.h>
 #include <simulation/VehicleControl.h>
 #include <pathplanner/FrenetTrajectory.h>
+#include <std_msgs/Bool.h>  // include for Bool message
 #include "pid_controller.h"
 
 class PIDControllerNode {
 public:
-    PIDControllerNode() : nh_("~"), trajectory_received_(false) {
+    PIDControllerNode() : nh_("~"), trajectory_received_(false), external_brake_(false) {
         // Parameters
         double lateral_kp, lateral_ki, lateral_kd;
         double longitudinal_kp, longitudinal_ki, longitudinal_kd;
         double lookahead_distance, wheelbase;
         double max_steering_output, max_throttle_output, max_brake_output;
         
-        nh_.param("lateral_kp", lateral_kp, 1.2);
-        nh_.param("lateral_ki", lateral_ki, 0.0);
-        nh_.param("lateral_kd", lateral_kd, 0.15);
+        nh_.param("lateral_kp", lateral_kp, 1.7);
+        nh_.param("lateral_ki", lateral_ki, 0.01);
+        nh_.param("lateral_kd", lateral_kd, 0.3);
         
         nh_.param("longitudinal_kp", longitudinal_kp, 0.6);
         nh_.param("longitudinal_ki", longitudinal_ki, 0.02);
         nh_.param("longitudinal_kd", longitudinal_kd, 0.08);
         
-        nh_.param("lookahead_distance", lookahead_distance, 6.0);
+        nh_.param("lookahead_distance", lookahead_distance, 5);
         nh_.param("wheelbase", wheelbase, 2.63);
         
         nh_.param("max_steering_output", max_steering_output, 1.0);
@@ -46,6 +47,10 @@ public:
         trajectory_sub_ = nh_.subscribe("/trajectory", 1, 
                                        &PIDControllerNode::trajectoryCallback, this);
         
+        // Subscribe to external brake command
+        brake_sub_ = nh_.subscribe("/decisionmaker/brake_command", 1,
+                                  &PIDControllerNode::brakeCommandCallback, this);
+        
         // Control timer
         control_timer_ = nh_.createTimer(ros::Duration(0.05), // 20Hz
                                         &PIDControllerNode::controlLoop, this);
@@ -66,6 +71,7 @@ private:
     ros::Subscriber pose_sub_;
     ros::Subscriber velocity_sub_;
     ros::Subscriber trajectory_sub_;
+    ros::Subscriber brake_sub_;   // new subscriber
     ros::Timer control_timer_;
     
     // Controller
@@ -76,6 +82,7 @@ private:
     geometry_msgs::TwistStamped current_velocity_;
     pathplanner::FrenetTrajectory current_trajectory_;
     bool trajectory_received_;
+    bool external_brake_;  // store external brake command
     
     void poseCallback(const geometry_msgs::PoseStamped::ConstPtr& msg) {
         current_pose_ = *msg;
@@ -91,6 +98,11 @@ private:
         ROS_INFO_ONCE("Trajectory received with %zu points", msg->points.size());
     }
     
+    void brakeCommandCallback(const std_msgs::Bool::ConstPtr& msg) {
+        external_brake_ = msg->data;
+        ROS_INFO("[PIDController] External brake command: %s", external_brake_ ? "TRUE" : "FALSE");
+    }
+    
     void controlLoop(const ros::TimerEvent& event) {
         if (!trajectory_received_) {
             ROS_WARN_THROTTLE(5.0, "No trajectory received yet");
@@ -102,11 +114,16 @@ private:
             return;
         }
         
-        // Calculate control
         simulation::VehicleControl control_msg = controller_.calculateControl(
             current_pose_, current_velocity_, current_trajectory_);
         
-        // Publish control command
+        // Override control command to brake if external_brake_ is true
+        if (external_brake_) {
+            control_msg.Throttle = 0.0;
+            control_msg.Brake = 1.0;  // full brake
+            ROS_INFO_THROTTLE(1.0, "[PIDController] Overriding control: BRAKE ACTIVE");
+        }
+        
         control_pub_.publish(control_msg);
         
         ROS_DEBUG("Control output - Steering: %.3f, Throttle: %.3f, Brake: %.3f",
