@@ -27,46 +27,50 @@ from geometry_msgs.msg import Point
 
 class CarPositionEstimatorNode:
     def __init__(self):
+        """Initializes node, publishers, subscribers, TF tools and parameters."""
         rospy.loginfo("Initializing Car Position Estimator Node...")
-        # Camera intrinsics (default, can be updated from CameraInfo if needed)
+
+        # Initialize camera intrinsics variables
         self.cam_info_received = False
-        rospy.Subscriber("/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info", 
-                         CameraInfo, self.camera_info_callback)
-        
-        # Placeholder values until CameraInfo is received
         self.fx = self.fy = self.cx = self.cy = None
         self.depth_width = self.depth_height = None
         self.fov = None
-        self.cam_info_received = False
-        rospy.Subscriber("/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info",
-                         CameraInfo, self.camera_info_callback)
         self.bridge = CvBridge()
 
+        # Subscribe to camera info to get intrinsics
+        rospy.Subscriber("/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info", 
+                         CameraInfo, self.camera_info_callback)
 
         # TF2 tools
         self.tf_broadcaster = tf2_ros.TransformBroadcaster()
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
+
         # Publishers
-        self.marker_pub = rospy.Publisher('/perception/car_position_detector/car_markers', 
-                                          Marker, queue_size=10)
-        self.pub_car_positions = rospy.Publisher('/perception/car_position_detector/car_positions', 
-                                                Float32MultiArray, queue_size=10)
-        # Subscribe to detection and depth topics, synchronize
-        det_sub = message_filters.Subscriber('/perception/object_detector/detections',
-                                             BoundingBoxes)
-        depth_sub = message_filters.Subscriber('/perception/depth_image_float', Image)
-        ts = message_filters.ApproximateTimeSynchronizer([det_sub, depth_sub], queue_size=10,
-                                                         slop=0.1)
+        self.marker_pub = rospy.Publisher(
+            '/perception/car_position_detector/car_markers', Marker, queue_size=10)
+        self.pub_car_positions = rospy.Publisher(
+            '/perception/car_position_detector/yolo/car_positions', 
+            Float32MultiArray, queue_size=10)
+
+        # Subscribe to detection and depth topics with synchronization
+        det_sub = message_filters.Subscriber(
+            '/perception/object_detector/detections', BoundingBoxes)
+        depth_sub = message_filters.Subscriber(
+            '/perception/depth_image_float', Image)
+        ts = message_filters.ApproximateTimeSynchronizer([det_sub, depth_sub], 
+                                                         queue_size=10, slop=0.1)
         ts.registerCallback(self.synced_callback)
-         # Tracking cars over time for direction/speed
+
+        # Car tracking parameters
         self.tracked_cars = {}
-        self.min_speed_threshold = rospy.get_param("~min_speed_threshold", 1)  # default: 0.3 m/s
+        self.min_speed_threshold = rospy.get_param("~min_speed_threshold", 1)
         self.max_track_distance = rospy.get_param("~max_track_distance", 2)
 
     def camera_info_callback(self, msg):
+        """Callback to set camera intrinsic parameters from CameraInfo message."""
         if self.cam_info_received:
-            return  # Use only the first valid camera info
+            return
 
         self.fx = msg.K[0]
         self.fy = msg.K[4]
@@ -75,7 +79,6 @@ class CarPositionEstimatorNode:
         self.depth_width = msg.width
         self.depth_height = msg.height
 
-        # Estimate horizontal FOV from fx and image width
         self.fov = 2 * math.atan2(self.depth_width, 2 * self.fx)
         self.cam_info_received = True
 
@@ -85,7 +88,7 @@ class CarPositionEstimatorNode:
         rospy.loginfo(f"  Estimated HFOV: {math.degrees(self.fov):.2f} degrees")
 
     def synced_callback(self, det_msg, depth_msg):
-        
+        """Processes synchronized detection and depth messages to estimate 3D positions."""
         if not self.cam_info_received:
             rospy.logwarn_throttle(5.0, "Waiting for CameraInfo to initialize camera intrinsics...")
             return
@@ -102,12 +105,14 @@ class CarPositionEstimatorNode:
             x1, y1, x2, y2, cls, conf = dets[i:i+6]
             if cls != 2:
                 continue
+
             width = x2 - x1
             height = y2 - y1
             u_start = int(x1 + 0.1 * width)
             u_end = int(x2 - 0.1 * width)
             v_start = int(y1 + 0.5 * height)
             v_end = y2
+
             points_3d = []
             for v in range(v_start, v_end, 2):
                 for u in range(u_start, u_end, 2):
@@ -117,9 +122,11 @@ class CarPositionEstimatorNode:
                     x = (u - self.cx) * z / self.fx
                     y = (v - self.cy) * z / self.fy
                     points_3d.append((x, y, z))
+
             if len(points_3d) < 10:
                 rospy.logwarn("Insufficient valid depth points for 3D estimation.")
                 continue
+
             X, Y, Z = np.median(points_3d, axis=0)
             self.process_car(i // 6, X, Y, Z, conf / 1000.0, car_data)
 
@@ -128,6 +135,7 @@ class CarPositionEstimatorNode:
         self.pub_car_positions.publish(msg)
 
     def process_car(self, idx, X, Y, Z, conf, car_data):
+        """Transforms and tracks car position, publishes markers and car data."""
         cam_point = PointStamped()
         cam_point.header.frame_id = "OurCar/Sensors/RGBCameraRight"
         cam_point.header.stamp = rospy.Time(0)
@@ -149,25 +157,20 @@ class CarPositionEstimatorNode:
             self.tracked_cars[car_id] = deque(maxlen=10)
         self.tracked_cars[car_id].append((now, wx, wy, wz))
 
-        # Glättung der Position
         N = min(5, len(self.tracked_cars[car_id]))
         pos_array = np.array([[x, y, z] for (_, x, y, z) in list(self.tracked_cars[car_id])[-N:]])
         med_x, med_y, med_z = np.median(pos_array, axis=0)
 
-        # Geschwindigkeit und Richtung
         speed, direction = self.compute_direction_and_speed(car_id)
         distance_from_origin = np.linalg.norm([med_x, med_y, med_z])
         distance_from_ego_car = Z
         lateral_offset = X
         car_data.extend([conf, distance_from_ego_car, lateral_offset, med_y, med_z, speed])
-        
-
 
         self.broadcast_transform("yolo_car_" + str(car_id), med_x, med_y)
         self.publish_marker("yolo_car_" + str(car_id), med_x, med_y, 0.5, 3.0, 3.0, 3.0,
                             self.get_color_by_id(car_id), Marker.CUBE)
 
-        # Richtungspfeil (Arrow)
         arrow_length = min(speed * 1.5, 10.0)
         arrow_start = Point(x=med_x, y=med_y, z=med_z + 1.0)
         arrow_end = Point(
@@ -178,8 +181,8 @@ class CarPositionEstimatorNode:
         self.publish_arrow_marker(car_id, arrow_start, arrow_end,
                                   self.get_color_by_id(car_id))
 
-
     def broadcast_transform(self, child_frame, x, y):
+        """Broadcasts a TF transform from world to car position."""
         t = TransformStamped()
         t.header.stamp = rospy.Time.now()
         t.header.frame_id = "world"
@@ -191,6 +194,7 @@ class CarPositionEstimatorNode:
         self.tf_broadcaster.sendTransform(t)
 
     def publish_marker(self, namespace, x, y, z, sx, sy, sz, color, marker_type):
+        """Publishes a visualization marker at a 3D position."""
         marker = Marker()
         marker.header.frame_id = "world"
         marker.header.stamp = rospy.Time.now()
@@ -210,6 +214,7 @@ class CarPositionEstimatorNode:
         self.marker_pub.publish(marker)
 
     def publish_arrow_marker(self, car_id, start_point, end_point, color):
+        """Publishes an arrow marker showing car movement direction."""
         marker = Marker()
         marker.header.frame_id = "world"
         marker.header.stamp = rospy.Time.now()
@@ -227,20 +232,20 @@ class CarPositionEstimatorNode:
         self.marker_pub.publish(marker)
 
     def match_or_create_track_id(self, x, y, z, max_distance=1.5):
+        """Finds a matching track ID or assigns a new one based on proximity."""
         for track_id, positions in self.tracked_cars.items():
             _, tx, ty, tz = positions[-1]
             dist = math.sqrt((x - tx)**2 + (y - ty)**2 + (z - tz)**2)
             if dist < max_distance:
                 return track_id
 
-        # Neue ID vergeben
         new_id = max(self.tracked_cars.keys(), default=-1) + 1
         from collections import deque
         self.tracked_cars[new_id] = deque(maxlen=10)
         return new_id
 
-
     def get_color_by_id(self, idx):
+        """Returns a unique color from a palette based on the car ID."""
         palette = [
             (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0),
             (1.0, 1.0, 0.0), (1.0, 0.0, 1.0), (0.0, 1.0, 1.0),
@@ -248,8 +253,9 @@ class CarPositionEstimatorNode:
         ]
         r, g, b = palette[idx % len(palette)]
         return ColorRGBA(r, g, b, 0.8)
-    
+
     def compute_direction_and_speed(self, car_id):
+        """Computes speed and movement direction from tracked positions."""
         data = self.tracked_cars.get(car_id, [])
         if len(data) < 2:
             return 0.0, (0.0, 0.0, 0.0)
@@ -265,6 +271,7 @@ class CarPositionEstimatorNode:
         norm = math.sqrt(dx ** 2 + dy ** 2 + dz ** 2)
         if norm == 0:
             return speed, (0.0, 0.0, 0.0)
+
         direction = (dx / norm, dy / norm, dz / norm)
         return speed, direction
 
