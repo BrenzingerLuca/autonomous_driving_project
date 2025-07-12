@@ -8,12 +8,11 @@
 ## Next steps
 
 ### perception
-<<<<<<< HEAD
 - **HIGHEST PRIORITY:** create one large octomap of the full map without npcs as a static collision map. save it as described [here](src/perception/README.md). (done)
-- process a 2d slice from octomap at ground height, so that it includes curbs. use a jupyter notebook in the `/scripts` dir for this. post the 2d map in every run. (done)
+- process a 2d slice from octomap at ground height, so that it includes curbs. post the 2d map in every run.
 - traffic light detection, [e.g. this with python](https://github.com/tunewriter/Traffic-Light-Detection) (in progress)
-- create a rvviz config that nicely displays the octomap and pointcloud info. save it to `/src/rviz.rviz`.
-- live point cloud change analysis to detect moving obstacles only. stream their position, boundary box and velocity vector in world coords.
+- create a rvviz config that nicely displays the octomap, 2d map and pointcloud info. save it to `/src/rviz.rviz`. (done)
+- live point cloud change analysis to detect moving obstacles only. stream their 2d boundary box and velocity vector in world coords.
   - for every new point cloud:
     - remove points that are too high or too low to matter
     - compare point cloud with stored octomap and remove points that are in known static objects
