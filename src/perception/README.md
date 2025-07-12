@@ -1,4 +1,3 @@
-````
 # Perception Package README
 
 ---
@@ -105,36 +104,3 @@ rosrun octomap_server octomap_saver -f src/perception/data/octomap.bt octomap_fu
 
 # Check saved OctoMap
 octovis src/perception/data/octomap.bt
-````
-
-### Saving the 2D OctoMap
-
-To save the 2D map:
-
-  - Open the Simulation with:
-
-<!-- end list -->
-
-```bash
-roslaunch system autonomous_system.launch
-```
-
-  - Drive the full course (you can track the progress in rviz by selecting add / select by topic / map)
-
-  - Save the map:
-
-<!-- end list -->
-
-```bash
-rosrun map_server map_saver -f src/perception/data/octomap_2d map:=/projected_map
-```
-
-### Image Visualization
-
-```bash
-# View all camera feeds simultaneously
-rosrun rqt_image_view
-```
-
-```
-```
