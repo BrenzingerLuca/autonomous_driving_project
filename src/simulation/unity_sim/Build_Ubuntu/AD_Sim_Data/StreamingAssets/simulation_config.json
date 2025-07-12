@@ -1,10 +1,10 @@
 {
     "spawnIndexData": {
-        "spawnIndex": 3
+        "spawnIndex": 0
     },
     "eventEnable": [
-        false,
-        false
+        true,
+        true
     ],
     "controlConfig": {
         "address": "127.0.0.1",
@@ -20,7 +20,7 @@
             "enabled": true,
             "height": 480,
             "width": 640,
-            "fov" : 90.0
+            "fov" : 60.0
         },
         "segCamera": {
             "enabled": true,
@@ -33,7 +33,7 @@
             "enabled": true,
             "height": 480,
             "width": 640,
-            "fov" : 90.0
+            "fov" : 60.0
         },
         "groundRemoval" : true,
         "truePose": true

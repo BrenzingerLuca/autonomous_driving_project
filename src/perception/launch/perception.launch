@@ -1,5 +1,10 @@
 <?xml version="1.0"?>
 <launch>
+
+    <arg name="enable_map" default="true"/>
+    <arg name="enable_traffic_light_detector" default="true"/>
+    <arg name="enable_car_position_estimator" default="true"/>
+
     <!-- Perception module launch file -->
     <!-- Broadcasts static transforms for camera sensors and processes occupancy mapping -->
     
@@ -9,14 +14,47 @@
     </node>
 
     <!-- RGB projection node -->
-    <node pkg="perception" type="rgb_projection_node" name="rgb_projection_node" output="screen">
-        <!-- Load parameters from config file -->
-        <rosparam file="$(find perception)/config/camera_projection.yaml" command="load"/>
-    </node>
+    <include file="$(find perception)/launch/camera_projection.launch" />
 
     <!-- Depth image processing pipeline -->
     <include file="$(find perception)/launch/pointcloud.launch" />
 
     <!-- OctoMap server for 3D occupancy mapping -->
     <include file="$(find perception)/launch/octomap.launch" />
+
+    <!-- Optional map server + static tf -->
+    <group if="$(arg enable_map)">
+        <node name="map_server" pkg="map_server" type="map_server"
+            args="$(find perception)/data/octomap_2d.yaml"
+            output="screen" />
+        <node pkg="tf" type="static_transform_publisher" name="map_to_world_broadcaster"
+            args="0 0 0 0 0 0 map world 100" />
+    </group>
+
+    
+
+    <!-- Object detector node (YOLOv8) -->
+    <arg name="object_detector_model_path" default="$(find perception)/data/models/best.pt"/>
+    <node pkg="perception" type="object_detector.py" name="object_detector_node" output="screen">
+        <param name="image_topic" value="/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/image_raw"/>
+        <param name="class1" value="2"/>
+        <param name="class2" value="9"/>
+        <param name="model_path" value="$(arg object_detector_model_path)"/>
+    </node>
+
+    <!-- Traffic Light Estimator -->
+    <group if="$(arg enable_traffic_light_detector)">
+        <node pkg="perception" type="traffic_light_estimator.py" name="traffic_light_estimator_node" output="screen">
+        </node>
+    </group>
+
+    <!-- Car Position Estimator -->
+    <group if="$(arg enable_car_position_estimator)">
+        <node pkg="perception" type="car_position_estimator.py" name="car_position_estimator_node" output="screen">
+        </node>
+    </group>
+
+    
+
 </launch>
+

@@ -1,3 +1,4 @@
+<?xml version="1.0"?>
 <launch>
   <!-- Load the nodelet manager -->
   <node name="nodelet_manager" pkg="nodelet" type="nodelet" args="manager" output="screen" />

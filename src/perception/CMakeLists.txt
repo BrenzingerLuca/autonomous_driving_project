@@ -33,7 +33,7 @@ find_package(OpenCV REQUIRED)
 ## Uncomment this if the package has a setup.py. This macro ensures
 ## modules and global scripts declared therein get installed
 ## See http://ros.org/doc/api/catkin/html/user_guide/setup_dot_py.html
-# catkin_python_setup()
+#catkin_python_setup()
 
 ################################################
 ## Declare ROS messages, services and actions ##
@@ -60,11 +60,10 @@ find_package(OpenCV REQUIRED)
 ##   * add every package in MSG_DEP_SET to generate_messages(DEPENDENCIES ...)
 
 ## Generate messages in the 'msg' folder
-# add_message_files(
-#   FILES
-#   Obstacle.msg
-#   ObstacleArray.msg
-# )
+add_message_files(
+  FILES
+  BoundingBoxes.msg
+)
 
 ## Generate services in the 'srv' folder
 # add_service_files(
@@ -81,11 +80,10 @@ find_package(OpenCV REQUIRED)
 # )
 
 ## Generate added messages and services with any dependencies listed here
-# generate_messages(
-#   DEPENDENCIES
-#   std_msgs
-#   geometry_msgs
-# )
+generate_messages(
+  DEPENDENCIES
+  std_msgs
+)
 
 ################################################
 ## Declare ROS dynamic reconfigure parameters ##
@@ -131,6 +129,7 @@ catkin_package(
     image_geometry
     message_filters
     message_runtime
+    message_generation
   DEPENDS 
     OpenCV
 )
@@ -163,7 +162,7 @@ include_directories(
 add_executable(camera_tf_broadcaster src/camera_tf_broadcaster.cpp)
 
 # RGB projection node for Step 1
-add_executable(rgb_projection_node src/rgb_projection_node.cpp)
+#add_executable(rgb_projection_node src/rgb_projection_node.cpp)
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
 ## target back to the shorter version for ease of user use
@@ -174,17 +173,11 @@ add_executable(rgb_projection_node src/rgb_projection_node.cpp)
 ## same as for the library above
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 add_dependencies(camera_tf_broadcaster ${catkin_EXPORTED_TARGETS})
-add_dependencies(rgb_projection_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 ## Specify libraries to link a library or executable target against
 # target_link_libraries(${PROJECT_NAME}_node
 #   ${catkin_LIBRARIES}
 # )
 target_link_libraries(camera_tf_broadcaster
-  ${catkin_LIBRARIES}
-  ${OpenCV_LIBRARIES}
-)
-
-target_link_libraries(rgb_projection_node
   ${catkin_LIBRARIES}
   ${OpenCV_LIBRARIES}
 )
@@ -198,10 +191,12 @@ target_link_libraries(rgb_projection_node
 
 ## Mark executable scripts (Python etc.) for installation
 ## in contrast to setup.py, you can choose the destination
-# catkin_install_python(PROGRAMS
-#   scripts/my_python_script
-#   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
-# )
+catkin_install_python(PROGRAMS
+  scripts/traffic_light_estimator.py
+  scripts/car_position_estimator.py
+  scripts/object_detector.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
 
 ## Mark executables for installation
 ## See http://docs.ros.org/melodic/api/catkin/html/howto/format1/building_executables.html
