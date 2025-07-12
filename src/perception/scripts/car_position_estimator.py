@@ -163,7 +163,9 @@ class CarPositionEstimatorNode:
 
         speed, direction = self.compute_direction_and_speed(car_id)
         distance_from_origin = np.linalg.norm([med_x, med_y, med_z])
-        car_data.extend([distance_from_origin, conf, med_x, med_y, med_z, speed])
+        distance_from_ego_car = Z
+        lateral_offset = X
+        car_data.extend([conf, distance_from_ego_car, lateral_offset, med_y, med_z, speed])
 
         self.broadcast_transform("yolo_car_" + str(car_id), med_x, med_y)
         self.publish_marker("yolo_car_" + str(car_id), med_x, med_y, 0.5, 3.0, 3.0, 3.0,
