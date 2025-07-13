@@ -23,7 +23,7 @@ public:
         nh_.param("longitudinal_ki", longitudinal_ki, 0.02);
         nh_.param("longitudinal_kd", longitudinal_kd, 0.08);
         
-        nh_.param("lookahead_distance", lookahead_distance, 5.0);
+        nh_.param("lookahead_distance", lookahead_distance, 20.0);
         nh_.param("wheelbase", wheelbase, 2.63);
         
         nh_.param("max_steering_output", max_steering_output, 1.0);
