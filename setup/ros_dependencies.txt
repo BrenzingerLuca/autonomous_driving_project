@@ -1,0 +1,23 @@
+# ROS Noetic core packages
+ros-noetic-desktop-full
+ros-noetic-xacro
+
+# Image packages
+ros-noetic-image-geometry 
+
+# Map packages
+ros-noetic-map-server
+ros-noetic-robot-state-publisher
+
+# Octomap packages
+ros-noetic-octomap-ros 
+ros-noetic-octomap-msgs 
+ros-noetic-octomap-server 
+ros-noetic-octomap-rviz-plugins
+
+# Depth image processing
+ros-noetic-depth-image-proc
+ros-noetic-image-pipeline
+
+# Build tools
+python3-catkin-tools

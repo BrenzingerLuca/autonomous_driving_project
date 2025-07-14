@@ -2,6 +2,7 @@
 <launch>
   <!-- Arguments -->
   <arg name="enable_simulation" default="true" doc="Enable simulation module"/>
+  <arg name="enable_decisionmaker" default="true" doc="Enable decision maker"/>
   <arg name="enable_perception" default="true" doc="Enable perception module (camera transforms and depth processing)"/>
   <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
   <arg name="enable_trajectory_posting" default="true" doc="Enable trajectory posting"/>
@@ -14,6 +15,11 @@
   <!-- Simulation -->
   <group if="$(arg enable_simulation)">
     <include file="$(find simulation)/launch/simulation.launch"/>
+  </group>
+
+  <!-- decisionmaker -->
+  <group if="$(arg enable_decisionmaker)">
+    <include file="$(find decisionmaker)/launch/decisionmaker.launch"/>
   </group>
 
   <!-- Perception -->

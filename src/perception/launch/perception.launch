@@ -2,7 +2,7 @@
 <launch>
 
     <arg name="enable_map" default="true"/>
-    <arg name="enable_traffic_light_detector" default="true"/>
+    <arg name="enable_traffic_light_estimator" default="true"/>
     <arg name="enable_car_position_estimator" default="true"/>
 
     <!-- Perception module launch file -->
@@ -43,7 +43,7 @@
     </node>
 
     <!-- Traffic Light Estimator -->
-    <group if="$(arg enable_traffic_light_detector)">
+    <group if="$(arg enable_traffic_light_estimator)">
         <node pkg="perception" type="traffic_light_estimator.py" name="traffic_light_estimator_node" output="screen">
         </node>
     </group>
@@ -51,6 +51,7 @@
     <!-- Car Position Estimator -->
     <group if="$(arg enable_car_position_estimator)">
         <node pkg="perception" type="car_position_estimator.py" name="car_position_estimator_node" output="screen">
+        <param name="min_speed_threshold" value="0.25"/>
         </node>
     </group>
 
