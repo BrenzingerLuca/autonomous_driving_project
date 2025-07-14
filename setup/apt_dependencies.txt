@@ -1,0 +1,4 @@
+gedit
+curl
+terminator
+python3-pip
