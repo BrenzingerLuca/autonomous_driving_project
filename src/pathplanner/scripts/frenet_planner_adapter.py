@@ -13,10 +13,11 @@ import tf2_ros
 import tf2_geometry_msgs
 import numpy as np
 from nav_msgs.msg import Odometry, Path
-from geometry_msgs.msg import PoseStamped, Twist, Point
-from autoware_msgs.msg import DetectedObjectArray, DetectedObject
+from geometry_msgs.msg import PoseStamped, Twist, TwistStamped, Point
+from autoware_msgs.msg import DetectedObjectArray, DetectedObject, VehicleCmd
 from perception.msg import BoundingBoxes
 from std_msgs.msg import Float32MultiArray
+from simulation.msg import VehicleControl
 import math
 import pandas as pd
 import os
@@ -43,17 +44,17 @@ class FrenetPlannerAdapter:
         self.global_path_pub = rospy.Publisher('/planning/mission_planning/global_path', Path, queue_size=10)
         
         # Publishers for your system outputs
-        self.car_cmd_pub = rospy.Publisher('/car_command', Twist, queue_size=10)
+        self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
         
         # Subscribers to your system
         self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
-        self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', Twist, self.twist_callback)
+        self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
         self.objects_sub = rospy.Subscriber('/perception/object_detector/detections', BoundingBoxes, self.objects_callback)
         self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', Float32MultiArray, self.car_positions_callback)
         self.global_path_sub = rospy.Subscriber('/planning/global_path', Path, self.global_path_callback)
         
         # Subscribers from frenet planner outputs
-        self.frenet_cmd_sub = rospy.Subscriber('/auto_vehicle_cmd', Twist, self.frenet_cmd_callback)
+        self.frenet_cmd_sub = rospy.Subscriber('/auto_vehicle_cmd', VehicleCmd, self.frenet_cmd_callback)
         
         # State variables
         self.current_pose = None
@@ -84,7 +85,7 @@ class FrenetPlannerAdapter:
 
     def twist_callback(self, msg):
         """Store current twist for odometry publishing."""
-        self.current_twist = msg
+        self.current_twist = msg.twist  # Extract twist from TwistStamped
 
     def publish_odometry(self, event):
         """Publish odometry message from current pose and twist."""
@@ -188,12 +189,35 @@ class FrenetPlannerAdapter:
         self.obstacles_pub.publish(detected_objects)
 
     def frenet_cmd_callback(self, msg):
-        """Forward frenet planner commands to your car command topic."""
-        # The frenet planner publishes Twist messages
-        # Forward directly to your car command topic
-        self.car_cmd_pub.publish(msg)
+        """Convert frenet planner VehicleCmd to VehicleControl for your car."""
+        # Convert autoware_msgs/VehicleCmd to simulation/VehicleControl
+        car_cmd = VehicleControl()
         
-        rospy.logdebug(f"Forwarded frenet command: linear.x={msg.linear.x:.2f}, angular.z={msg.angular.z:.2f}")
+        # Extract velocity and steering from VehicleCmd
+        # VehicleCmd has ctrl_cmd field with linear_velocity and steering_angle
+        if hasattr(msg, 'ctrl_cmd'):
+            # Convert velocity to throttle (simplified)
+            velocity = msg.ctrl_cmd.linear_velocity
+            if velocity > 0:
+                car_cmd.Throttle = min(velocity / 10.0, 1.0)  # Normalize to [0,1]
+                car_cmd.Brake = 0.0
+            else:
+                car_cmd.Throttle = 0.0
+                car_cmd.Brake = min(abs(velocity) / 10.0, 1.0)  # Normalize to [0,1]
+            
+            # Convert steering angle (already in radians, normalize if needed)
+            car_cmd.Steering = max(-1.0, min(1.0, msg.ctrl_cmd.steering_angle / 0.5))  # Normalize to [-1,1]
+        else:
+            # Fallback if structure is different
+            car_cmd.Throttle = 0.0
+            car_cmd.Steering = 0.0
+            car_cmd.Brake = 0.0
+        
+        car_cmd.Reserved = 0.0
+        
+        self.car_cmd_pub.publish(car_cmd)
+        
+        rospy.logdebug(f"Forwarded frenet command: throttle={car_cmd.Throttle:.2f}, steering={car_cmd.Steering:.2f}")
 
 
 if __name__ == '__main__':
