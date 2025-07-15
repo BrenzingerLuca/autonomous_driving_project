@@ -109,6 +109,13 @@ Visualization Manager:
       Update Interval: 0
       Value: true
       Visual Enabled: true
+    - Class: rviz/Path
+      Enabled: true
+      Name: TrajectoryPath
+      Topic: /trajectory_path
+      Color: 255; 0; 0
+      Alpha: 1
+      Buffer Length: 100
     - Class: rviz/TF
       Enabled: true
       Filter (blacklist): ""

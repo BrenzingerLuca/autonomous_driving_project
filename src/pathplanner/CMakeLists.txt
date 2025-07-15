@@ -57,6 +57,11 @@ add_executable(pose_logger_node src/pose_logger_node.cpp)
 target_link_libraries(pose_logger_node ${catkin_LIBRARIES})
 add_dependencies(pose_logger_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
+#Build Path msg converter node
+add_executable(trajectory_to_path src/trajectory_to_path.cpp)
+target_link_libraries(trajectory_to_path ${catkin_LIBRARIES})
+add_dependencies(trajectory_to_path ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+
 # Install Python scripts
 catkin_install_python(PROGRAMS
   scripts/trajectory_poster_python.py
