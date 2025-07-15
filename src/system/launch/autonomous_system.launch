@@ -7,7 +7,7 @@
   <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
   <arg name="enable_path_posting" default="true" doc="Enable path posting"/>
   <arg name="enable_controller" default="false" doc="Enable controller module"/>
-  <arg name="path_file" default="$(find system)/../../trajectories/pose_log_20250630_151815/smoothed.csv" doc="Path to path file"/>
+  <arg name="path_file" default="$(find pathplanner)/paths/octo_based/smoothed_v1.csv" doc="Path to path file"/>
   <arg name="enable_rviz" default="true" doc="Start RViz with default config" />
   <arg name="robot_model" default="$(find system)/urdf/ourcar.urdf" />
   <arg name="enable_model_display" default="true" doc="Enable robot model and TF publishing"/>

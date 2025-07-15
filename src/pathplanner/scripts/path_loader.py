@@ -102,7 +102,7 @@ class PathLoader:
         line_marker.color.r = 0.0
         line_marker.color.g = 1.0
         line_marker.color.b = 0.0
-        line_marker.color.a = 0.8
+        line_marker.color.a = 1.0
         
         # Add all points to the line
         line_marker.points = self.path_points
