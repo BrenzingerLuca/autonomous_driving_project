@@ -27,6 +27,13 @@ add_message_files(
   FILES
   FrenetTrajectory.msg
   TrajectoryPoint.msg
+  PathPoint.msg
+)
+
+# Service files
+add_service_files(
+  FILES
+  GetPath.srv
 )
 
 # Generate messages
@@ -59,7 +66,9 @@ add_dependencies(pose_logger_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_E
 
 # Install Python scripts
 catkin_install_python(PROGRAMS
-  scripts/trajectory_poster_python.py
+  scripts/path_poster_python.py
+  scripts/path_loader.py
+  scripts/path_service.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

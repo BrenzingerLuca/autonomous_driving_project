@@ -15,13 +15,14 @@
         </node>
     </group>
     
-    <!-- Launch the path poster -->
+    <!-- Launch the path loader (loads path once as MarkerArray) -->
     <group if="$(arg enable_path_posting)">
-        <node pkg="pathplanner" type="path_poster_python.py" name="path_poster_python" output="screen">
+        <node pkg="pathplanner" type="path_loader.py" name="path_loader" output="screen">
             <param name="path_file" value="$(arg path_file)"/>
-            <param name="publish_rate" value="1.0"/>
-            <param name="target_velocity" value="5.0"/>
             <param name="frame_id" value="world"/>
+            <param name="publish_rate" value="1.0"/>
+            <param name="marker_scale" value="0.2"/>
+            <param name="line_width" value="0.1"/>
         </node>
     </group>
 </launch>
