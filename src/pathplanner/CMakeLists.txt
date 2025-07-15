@@ -66,7 +66,6 @@ add_dependencies(pose_logger_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_E
 
 # Install Python scripts
 catkin_install_python(PROGRAMS
-  scripts/path_poster_python.py
   scripts/path_loader.py
   scripts/path_service.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
