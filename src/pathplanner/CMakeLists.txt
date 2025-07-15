@@ -15,11 +15,17 @@ endif()
 # Find catkin and dependencies
 find_package(catkin REQUIRED COMPONENTS
   geometry_msgs
+  nav_msgs
   roscpp
   rospy
   std_msgs
   message_generation
   roslib
+  frenet_optimal_planner
+  autoware_msgs
+  tf2_ros
+  tf2_geometry_msgs
+  perception
 )
 
 # Message files
@@ -41,17 +47,24 @@ generate_messages(
   DEPENDENCIES
   std_msgs
   geometry_msgs
+  nav_msgs
 )
 
 # Catkin package
 catkin_package(
   CATKIN_DEPENDS
     geometry_msgs
+    nav_msgs
     roscpp
     rospy
     std_msgs
     message_runtime
     roslib
+    frenet_optimal_planner
+    autoware_msgs
+    tf2_ros
+    tf2_geometry_msgs
+    perception
 )
 
 # Include directories
@@ -68,6 +81,7 @@ add_dependencies(pose_logger_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_E
 catkin_install_python(PROGRAMS
   scripts/path_loader.py
   scripts/path_service.py
+  scripts/frenet_planner_adapter.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

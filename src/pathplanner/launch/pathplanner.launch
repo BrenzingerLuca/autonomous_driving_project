@@ -3,6 +3,7 @@
     <!-- Arguments -->
     <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
     <arg name="enable_path_posting" default="true" doc="Enable path posting"/>
+    <arg name="enable_frenet_planner" default="false" doc="Enable frenet optimal planner for trajectory planning"/>
     <arg name="path_file" default="$(find pathplanner)/paths/octo_based/smoothed_v1.csv" doc="Path to path file"/>
 
     <!-- Launch the pose logger -->
@@ -24,5 +25,13 @@
             <param name="marker_scale" value="0.3"/>
             <param name="line_width" value="0.2"/>
         </node>
+    </group>
+    
+    <!-- Frenet Optimal Planner -->
+    <group if="$(arg enable_frenet_planner)">
+        <include file="$(find pathplanner)/launch/frenet_planner.launch">
+            <arg name="path_file" value="$(arg path_file)"/>
+            <arg name="enable_frenet_planner" value="true"/>
+        </include>
     </group>
 </launch>

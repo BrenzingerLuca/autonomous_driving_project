@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""
+Frenet Planner Adapter Node
+Adapts Team23 system to work with frenet_optimal_planner by:
+1. Converting car position to odometry 
+2. Converting detected objects to Autoware format
+3. Providing reference path to frenet planner
+4. Converting frenet output to car commands
+"""
+
+import rospy
+import tf2_ros
+import tf2_geometry_msgs
+import numpy as np
+from nav_msgs.msg import Odometry, Path
+from geometry_msgs.msg import PoseStamped, Twist, Point
+from autoware_msgs.msg import DetectedObjectArray, DetectedObject
+from perception.msg import BoundingBoxes
+from std_msgs.msg import Float32MultiArray
+import math
+import pandas as pd
+import os
+
+
+class FrenetPlannerAdapter:
+    def __init__(self):
+        rospy.init_node('frenet_planner_adapter', anonymous=True)
+        
+        # TF2 tools
+        self.tf_buffer = tf2_ros.Buffer()
+        self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
+        
+        # Parameters
+        self.path_file = rospy.get_param('~path_file', 
+                                        '$(find pathplanner)/paths/octo_based/smoothed_v1.csv')
+        self.frame_id = rospy.get_param('~frame_id', 'world')
+        self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
+        self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
+        
+        # Publishers for frenet planner inputs
+        self.odom_pub = rospy.Publisher('/simulator/ground_truth/odom', Odometry, queue_size=10)
+        self.obstacles_pub = rospy.Publisher('/lgsvl_utils/ground_truth/objects', DetectedObjectArray, queue_size=10)
+        self.global_path_pub = rospy.Publisher('/planning/mission_planning/global_path', Path, queue_size=10)
+        
+        # Publishers for your system outputs
+        self.car_cmd_pub = rospy.Publisher('/car_command', Twist, queue_size=10)
+        
+        # Subscribers to your system
+        self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
+        self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', Twist, self.twist_callback)
+        self.objects_sub = rospy.Subscriber('/perception/object_detector/detections', BoundingBoxes, self.objects_callback)
+        self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', Float32MultiArray, self.car_positions_callback)
+        self.global_path_sub = rospy.Subscriber('/planning/global_path', Path, self.global_path_callback)
+        
+        # Subscribers from frenet planner outputs
+        self.frenet_cmd_sub = rospy.Subscriber('/auto_vehicle_cmd', Twist, self.frenet_cmd_callback)
+        
+        # State variables
+        self.current_pose = None
+        self.current_twist = None
+        self.reference_path = None
+        
+        # Timer for publishing odometry
+        self.timer = rospy.Timer(rospy.Duration(0.1), self.publish_odometry)
+        
+        rospy.loginfo("Frenet Planner Adapter initialized")
+        rospy.loginfo("Waiting for reference path from path_loader...")
+
+    def global_path_callback(self, msg):
+        """Receive reference path from path_loader."""
+        self.reference_path = msg
+        rospy.loginfo(f"Received reference path with {len(msg.poses)} poses")
+
+    def load_reference_path(self):
+        """Load reference path from CSV and convert to nav_msgs/Path format."""
+        # This method is now deprecated - we get the path from path_loader
+        # Keep it for backward compatibility but it won't be used
+        rospy.loginfo("Reference path will be received from path_loader on /planning/global_path")
+        return
+
+    def pose_callback(self, msg):
+        """Store current pose for odometry publishing."""
+        self.current_pose = msg
+
+    def twist_callback(self, msg):
+        """Store current twist for odometry publishing."""
+        self.current_twist = msg
+
+    def publish_odometry(self, event):
+        """Publish odometry message from current pose and twist."""
+        if self.current_pose is None or self.current_twist is None:
+            return
+            
+        odom = Odometry()
+        odom.header.frame_id = self.frame_id
+        odom.header.stamp = rospy.Time.now()
+        odom.child_frame_id = "base_link"
+        
+        # Copy pose
+        odom.pose.pose = self.current_pose.pose
+        
+        # Copy twist
+        odom.twist.twist = self.current_twist
+        
+        self.odom_pub.publish(odom)
+        
+        # Also publish reference path periodically
+        if self.reference_path is not None:
+            self.reference_path.header.stamp = rospy.Time.now()
+            self.global_path_pub.publish(self.reference_path)
+
+    def objects_callback(self, msg):
+        """Convert BoundingBoxes to DetectedObjectArray for frenet planner."""
+        detected_objects = DetectedObjectArray()
+        detected_objects.header.frame_id = self.frame_id
+        detected_objects.header.stamp = rospy.Time.now()
+        
+        # The BoundingBoxes message contains int32[] data
+        # For now, create a simple object representation
+        # TODO: Update when actual BoundingBox structure is known
+        if len(msg.data) > 0:
+            detected_obj = DetectedObject()
+            detected_obj.header.frame_id = self.frame_id
+            detected_obj.header.stamp = rospy.Time.now()
+            detected_obj.id = 0
+            detected_obj.label = "obstacle"
+            detected_obj.score = 1.0
+            
+            # Simple position (will need to be updated based on actual data structure)
+            detected_obj.pose.position.x = 10.0  # Placeholder
+            detected_obj.pose.position.y = 0.0
+            detected_obj.pose.position.z = 0.0
+            detected_obj.pose.orientation.w = 1.0
+            
+            # Set dimensions
+            detected_obj.dimensions.x = self.vehicle_length
+            detected_obj.dimensions.y = self.vehicle_width
+            detected_obj.dimensions.z = 1.5
+            
+            # Set velocity (assume stationary for now)
+            detected_obj.velocity.linear.x = 0.0
+            detected_obj.velocity.linear.y = 0.0
+            detected_obj.velocity.linear.z = 0.0
+            
+            detected_objects.objects.append(detected_obj)
+        
+        self.obstacles_pub.publish(detected_objects)
+
+    def car_positions_callback(self, msg):
+        """Convert car positions to DetectedObjectArray for frenet planner."""
+        if len(msg.data) == 0:
+            return
+            
+        detected_objects = DetectedObjectArray()
+        detected_objects.header.frame_id = self.frame_id
+        detected_objects.header.stamp = rospy.Time.now()
+        
+        # Assume data format: [x1, y1, x2, y2, ...]
+        for i in range(0, len(msg.data), 2):
+            if i + 1 >= len(msg.data):
+                break
+                
+            detected_obj = DetectedObject()
+            detected_obj.header.frame_id = self.frame_id
+            detected_obj.header.stamp = rospy.Time.now()
+            detected_obj.id = i // 2
+            detected_obj.label = "car"
+            detected_obj.score = 1.0
+            
+            # Set position
+            detected_obj.pose.position.x = msg.data[i]
+            detected_obj.pose.position.y = msg.data[i + 1]
+            detected_obj.pose.position.z = 0.0
+            detected_obj.pose.orientation.w = 1.0
+            
+            # Set dimensions
+            detected_obj.dimensions.x = self.vehicle_length
+            detected_obj.dimensions.y = self.vehicle_width
+            detected_obj.dimensions.z = 1.5
+            
+            # Set velocity (assume stationary for now)
+            detected_obj.velocity.linear.x = 0.0
+            detected_obj.velocity.linear.y = 0.0
+            detected_obj.velocity.linear.z = 0.0
+            
+            detected_objects.objects.append(detected_obj)
+        
+        self.obstacles_pub.publish(detected_objects)
+
+    def frenet_cmd_callback(self, msg):
+        """Forward frenet planner commands to your car command topic."""
+        # The frenet planner publishes Twist messages
+        # Forward directly to your car command topic
+        self.car_cmd_pub.publish(msg)
+        
+        rospy.logdebug(f"Forwarded frenet command: linear.x={msg.linear.x:.2f}, angular.z={msg.angular.z:.2f}")
+
+
+if __name__ == '__main__':
+    try:
+        adapter = FrenetPlannerAdapter()
+        rospy.spin()
+    except rospy.ROSInterruptException:
+        rospy.loginfo("Frenet Planner Adapter shutting down")

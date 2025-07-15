@@ -10,7 +10,8 @@ import pandas as pd
 import numpy as np
 from std_msgs.msg import Header
 from visualization_msgs.msg import MarkerArray, Marker
-from geometry_msgs.msg import Point
+from nav_msgs.msg import Path
+from geometry_msgs.msg import Point, PoseStamped
 import os
 import math
 
@@ -29,12 +30,14 @@ class PathLoader:
         
         # Publishers
         self.marker_pub = rospy.Publisher('/path_markers', MarkerArray, queue_size=1, latch=True)
+        self.path_pub = rospy.Publisher('/planning/global_path', Path, queue_size=1, latch=True)
         
         # Load path data
         self.path_points = self.load_path()
         
-        # Create MarkerArray
+        # Create MarkerArray and Path messages
         self.marker_array = self.create_marker_array()
+        self.path_msg = self.create_path_message()
         
         # Timer for publishing MarkerArray (for RViz visualization)
         self.timer = rospy.Timer(rospy.Duration(1.0 / self.publish_rate), self.publish_markers)
@@ -42,6 +45,7 @@ class PathLoader:
         rospy.loginfo("Path Loader initialized")
         rospy.loginfo(f"Loaded {len(self.path_points)} path points")
         rospy.loginfo(f"Publishing MarkerArray on topic: /path_markers")
+        rospy.loginfo(f"Publishing Path on topic: /planning/global_path")
 
     def load_path(self):
         """Load path from CSV file."""
@@ -189,16 +193,67 @@ class PathLoader:
         
         return marker_array
 
+    def create_path_message(self):
+        """Create nav_msgs/Path message from path points for frenet planner."""
+        path_msg = Path()
+        path_msg.header.frame_id = self.frame_id
+        path_msg.header.stamp = rospy.Time.now()
+        
+        if len(self.path_points) == 0:
+            return path_msg
+        
+        # Convert path points to PoseStamped messages
+        for i, point in enumerate(self.path_points):
+            pose_stamped = PoseStamped()
+            pose_stamped.header.frame_id = self.frame_id
+            pose_stamped.header.stamp = rospy.Time.now()
+            pose_stamped.pose.position.x = point.x
+            pose_stamped.pose.position.y = point.y
+            pose_stamped.pose.position.z = 0.0  # Keep z at 0 for 2D planning
+            
+            # Calculate orientation based on path direction
+            if i < len(self.path_points) - 1:
+                next_point = self.path_points[i + 1]
+                dx = next_point.x - point.x
+                dy = next_point.y - point.y
+                yaw = math.atan2(dy, dx)
+                
+                # Convert yaw to quaternion
+                pose_stamped.pose.orientation.z = math.sin(yaw / 2.0)
+                pose_stamped.pose.orientation.w = math.cos(yaw / 2.0)
+            else:
+                # For the last point, use the previous point's orientation
+                if len(path_msg.poses) > 0:
+                    pose_stamped.pose.orientation = path_msg.poses[-1].pose.orientation
+                else:
+                    pose_stamped.pose.orientation.w = 1.0
+            
+            path_msg.poses.append(pose_stamped)
+        
+        return path_msg
+
     def publish_markers(self, event):
-        """Publish the MarkerArray."""
+        """Publish the MarkerArray and Path messages."""
         if len(self.marker_array.markers) > 0:
             # Update timestamps
             current_time = rospy.Time.now()
             for marker in self.marker_array.markers:
                 marker.header.stamp = current_time
             
+            # Publish MarkerArray for visualization
             self.marker_pub.publish(self.marker_array)
             rospy.logdebug(f"Published MarkerArray with {len(self.marker_array.markers)} markers")
+        
+        if len(self.path_msg.poses) > 0:
+            # Update timestamp for path message
+            current_time = rospy.Time.now()
+            self.path_msg.header.stamp = current_time
+            for pose in self.path_msg.poses:
+                pose.header.stamp = current_time
+            
+            # Publish Path message for frenet planner
+            self.path_pub.publish(self.path_msg)
+            rospy.logdebug(f"Published Path with {len(self.path_msg.poses)} poses")
 
     def get_path_points(self):
         """Get the loaded path points (for future use by other nodes)."""
