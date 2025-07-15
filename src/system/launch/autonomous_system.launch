@@ -32,6 +32,7 @@
     <arg name="enable_pose_logging" value="$(arg enable_pose_logging)"/>
     <arg name="enable_trajectory_posting" value="$(arg enable_trajectory_posting)"/>
     <arg name="trajectory_file" value="$(arg trajectory_file)"/>
+    <arg name="visualize_trajectory" value = "$(arg enable_trajectory_posting)"/>
   </include>
 
   <!-- Controller -->

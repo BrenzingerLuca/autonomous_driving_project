@@ -24,7 +24,7 @@
 
     <!-- Optional map server + static tf -->
     <group if="$(arg enable_map)">
-        <node name="map_server" pkg="map_server" type="map_server"
+        <node pkg="map_server" type="map_server" name="map_server"
             args="$(find perception)/data/octomap_2d.yaml"
             output="screen" />
         <node pkg="tf" type="static_transform_publisher" name="map_to_world_broadcaster"

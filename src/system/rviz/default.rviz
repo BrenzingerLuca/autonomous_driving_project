@@ -113,7 +113,7 @@ Visualization Manager:
       Enabled: true
       Name: TrajectoryPath
       Topic: /trajectory_path
-      Color: 255; 0; 0
+      Color: 0; 0; 255
       Alpha: 1
       Buffer Length: 100
     - Class: rviz/TF
