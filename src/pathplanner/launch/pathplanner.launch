@@ -4,6 +4,7 @@
     <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
     <arg name="enable_trajectory_posting" default="true" doc="Enable trajectory posting"/>
     <arg name="trajectory_file" default="$(find pathplanner)/../../trajectories/custom_trajectory/original.csv" doc="Path to trajectory file"/>
+    <arg name="visualize_trajectory" default="true" doc="Visualize trajectory in RViz"/>
 
     <!-- Launch the pose logger -->
     <group if="$(arg enable_pose_logging)">
@@ -24,4 +25,11 @@
             <param name="frame_id" value="world"/>
         </node>
     </group>
+
+    <group if="$(arg visualize_trajectory)">
+    <!-- Launch the trajectory_to_path node -->
+        <node pkg="pathplanner" type="trajectory_to_path" name="trajectory_to_path" output="screen"/>
+    </group>
+
+    
 </launch>

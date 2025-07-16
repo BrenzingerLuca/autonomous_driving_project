@@ -7,7 +7,7 @@
   <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
   <arg name="enable_trajectory_posting" default="true" doc="Enable trajectory posting"/>
   <arg name="enable_controller" default="false" doc="Enable controller module"/>
-  <arg name="trajectory_file" default="$(find system)/../../trajectories/pose_log_20250630_151815/smoothed.csv" doc="Path to trajectory file"/>
+  <arg name="trajectory_file" default="$(find system)/../../trajectories/custom_trajectory/original.csv" doc="Path to trajectory file"/>
   <arg name="enable_rviz" default="true" doc="Start RViz with default config" />
   <arg name="robot_model" default="$(find system)/urdf/ourcar.urdf" />
   <arg name="enable_model_display" default="true" doc="Enable robot model and TF publishing"/>
@@ -32,6 +32,7 @@
     <arg name="enable_pose_logging" value="$(arg enable_pose_logging)"/>
     <arg name="enable_trajectory_posting" value="$(arg enable_trajectory_posting)"/>
     <arg name="trajectory_file" value="$(arg trajectory_file)"/>
+    <arg name="visualize_trajectory" value = "$(arg enable_trajectory_posting)"/>
   </include>
 
   <!-- Controller -->
