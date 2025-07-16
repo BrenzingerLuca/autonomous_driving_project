@@ -37,6 +37,12 @@ add_executable(pid_controller_node src/pid_controller_node.cpp src/pid_controlle
 target_link_libraries(pid_controller_node ${catkin_LIBRARIES})
 add_dependencies(pid_controller_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
+# Install Python scripts
+catkin_install_python(PROGRAMS
+  scripts/stanley_controller_node.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
+
 # Install launch files
 install(DIRECTORY launch/
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/launch
