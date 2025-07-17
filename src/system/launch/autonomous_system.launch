@@ -9,6 +9,7 @@
   <arg name="enable_frenet_planner" default="false" doc="Enable frenet optimal planner for trajectory planning"/>
   <arg name="enable_controller" default="false" doc="Enable controller module"/>
   <arg name="path_file" default="$(find pathplanner)/paths/octo_based/smoothed_v1.csv" doc="Path to path file"/>
+  <arg name="filter_distance" default="0.1" doc="Minimum distance between path points (meters)"/>
   <arg name="enable_rviz" default="true" doc="Start RViz with default config" />
   <arg name="robot_model" default="$(find system)/urdf/ourcar.urdf" />
   <arg name="enable_model_display" default="true" doc="Enable robot model and TF publishing"/>
@@ -34,6 +35,7 @@
     <arg name="enable_path_posting" value="$(arg enable_path_posting)"/>
     <arg name="enable_frenet_planner" value="$(arg enable_frenet_planner)"/>
     <arg name="path_file" value="$(arg path_file)"/>
+    <arg name="filter_distance" value="$(arg filter_distance)"/>
   </include>
 
   <!-- Controller -->

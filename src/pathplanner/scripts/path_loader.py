@@ -23,12 +23,16 @@ class PathLoader:
         self.path_file = rospy.get_param('~path_file', 
                                         '$(find pathplanner)/paths/octo_based/smoothed_v1.csv')
         self.frame_id = rospy.get_param('~frame_id', 'world')
+        self.filter_distance = rospy.get_param('~filter_distance', 0.1)  # Minimum distance between points
         
         # Publishers (using latch=True to ensure late subscribers receive the message)
         self.path_pub = rospy.Publisher('/planner_adapter/path/global_full_path', Path, queue_size=1, latch=True)
         
         # Load path data
         self.path_points = self.load_path()
+        
+        # Filter path points to reduce density
+        self.path_points = self.filter_path_points(self.path_points)
         
         # Create Path message
         self.path_msg = self.create_path_message()
@@ -37,7 +41,7 @@ class PathLoader:
         self.publish_path_once()
         
         rospy.loginfo("Path Loader initialized")
-        rospy.loginfo(f"Loaded {len(self.path_points)} path points")
+        rospy.loginfo(f"Loaded and filtered to {len(self.path_points)} path points")
         rospy.loginfo(f"Published Path once on topic: /planner_adapter/path/global_full_path")
 
     def load_path(self):
@@ -77,6 +81,35 @@ class PathLoader:
         except Exception as e:
             rospy.logerr(f"Failed to load path: {e}")
             return []
+
+    def filter_path_points(self, path_points):
+        """Filter path points to maintain minimum distance between consecutive points."""
+        if len(path_points) <= 2:
+            return path_points  # Keep as is if too few points
+        
+        filtered_points = []
+        filtered_points.append(path_points[0])  # Always keep first point
+        
+        last_kept_point = path_points[0]
+        
+        for i in range(1, len(path_points) - 1):  # Skip first and last point
+            current_point = path_points[i]
+            
+            # Calculate distance from last kept point
+            dx = current_point.x - last_kept_point.x
+            dy = current_point.y - last_kept_point.y
+            distance = math.sqrt(dx*dx + dy*dy)
+            
+            # Keep point if it's far enough from the last kept point
+            if distance >= self.filter_distance:
+                filtered_points.append(current_point)
+                last_kept_point = current_point
+        
+        # Always keep the last point
+        filtered_points.append(path_points[-1])
+        
+        rospy.loginfo(f"Filtered path from {len(path_points)} to {len(filtered_points)} points (min distance: {self.filter_distance}m)")
+        return filtered_points
 
     def create_path_message(self):
         """Create nav_msgs/Path message from path points for frenet planner."""
