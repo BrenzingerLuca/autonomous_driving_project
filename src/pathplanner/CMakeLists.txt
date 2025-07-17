@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 2.8.3)
-project(pathplanner)
+
+# Set policy to use NEW behavior for project() VERSION
+cmake_policy(SET CMP0048 NEW)
+
+project(pathplanner VERSION 1.0.0)
 
 # Compiler flags for C++11
 include(CheckCXXCompilerFlag)
