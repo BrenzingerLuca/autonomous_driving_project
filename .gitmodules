@@ -1,3 +1,6 @@
 [submodule "src/frenet_optimal_planner"]
 	path = src/frenet_optimal_planner
 	url = https://github.com/SS47816/frenet_optimal_planner.git
+[submodule "src/autoware_ai_messages"]
+	path = src/autoware_ai_messages
+	url = https://github.com/autowarefoundation/autoware_ai_messages.git
