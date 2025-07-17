@@ -37,6 +37,8 @@ class FrenetPlannerAdapter:
         self.frame_id = rospy.get_param('~frame_id', 'world')
         self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
         self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
+        self.path_segment_length = rospy.get_param('~path_segment_length', 100)
+        self.path_lookahead_distance = rospy.get_param('~path_lookahead_distance', 200.0)
         
         # Publishers for frenet planner inputs
         self.odom_pub = rospy.Publisher('/simulator/ground_truth/odom', Odometry, queue_size=10)
@@ -105,10 +107,48 @@ class FrenetPlannerAdapter:
         
         self.odom_pub.publish(odom)
         
-        # Also publish reference path periodically
-        if self.reference_path is not None:
-            self.reference_path.header.stamp = rospy.Time.now()
-            self.global_path_pub.publish(self.reference_path)
+        # Publish path segment instead of full path
+        self.publish_path_segment()
+
+    def publish_path_segment(self):
+        """Publish a segment of the reference path ahead of current position."""
+        if self.reference_path is None or self.current_pose is None:
+            return
+            
+        current_x = self.current_pose.pose.position.x
+        current_y = self.current_pose.pose.position.y
+        
+        # Find closest point on path
+        min_distance = float('inf')
+        closest_idx = 0
+        
+        for i, pose in enumerate(self.reference_path.poses):
+            dx = pose.pose.position.x - current_x
+            dy = pose.pose.position.y - current_y
+            distance = math.sqrt(dx*dx + dy*dy)
+            
+            if distance < min_distance:
+                min_distance = distance
+                closest_idx = i
+        
+        # Create path segment (next points ahead)
+        segment_length = self.path_segment_length
+        start_idx = closest_idx
+        end_idx = min(start_idx + segment_length, len(self.reference_path.poses))
+        
+        # Ensure we have enough points ahead
+        if end_idx - start_idx < 10:
+            rospy.logwarn_throttle(5, "Approaching end of reference path")
+            return
+        
+        path_segment = Path()
+        path_segment.header = self.reference_path.header
+        path_segment.header.stamp = rospy.Time.now()
+        path_segment.poses = self.reference_path.poses[start_idx:end_idx]
+        
+        if len(path_segment.poses) > 0:
+            self.global_path_pub.publish(path_segment)
+            rospy.logdebug(f"Published path segment: {len(path_segment.poses)} points from index {start_idx}, distance to closest: {min_distance:.2f}m")
 
     def objects_callback(self, msg):
         """Convert BoundingBoxes to DetectedObjectArray for frenet planner."""
