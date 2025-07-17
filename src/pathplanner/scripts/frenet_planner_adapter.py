@@ -41,20 +41,21 @@ class FrenetPlannerAdapter:
         self.path_lookahead_distance = rospy.get_param('~path_lookahead_distance', 200.0)
         
         # Publishers for frenet planner inputs
-        self.odom_pub = rospy.Publisher('/simulator/ground_truth/odom', Odometry, queue_size=10)
-        self.obstacles_pub = rospy.Publisher('/lgsvl_utils/ground_truth/objects', DetectedObjectArray, queue_size=10)
-        self.global_path_pub = rospy.Publisher('/planning/mission_planning/global_path', Path, queue_size=10)
+        self.odom_pub = rospy.Publisher('/planner_adapter/true_odom', Odometry, queue_size=10)
+        self.obstacles_pub = rospy.Publisher('/planner_adapter/obstacles/objects', DetectedObjectArray, queue_size=10)
+        self.global_segment_path_pub = rospy.Publisher('/planner_adapter/path/global_segment_path', Path, queue_size=10)
         
             
         # Subscribers to your system
+        self.global_path_sub = rospy.Subscriber('/planner_adapter/path/global_full_path', Path, self.global_path_callback)
         self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
         self.objects_sub = rospy.Subscriber('/perception/object_detector/detections', BoundingBoxes, self.objects_callback)
         self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', Float32MultiArray, self.car_positions_callback)
-        self.global_path_sub = rospy.Subscriber('/planning/global_path', Path, self.global_path_callback)
         
         # Subscribers from frenet planner outputs
-        self.frenet_cmd_sub = rospy.Subscriber('/auto_vehicle_cmd', VehicleCmd, self.frenet_cmd_callback)
+        self.frenet_cmd_sub = rospy.Subscriber('/planner_frenet/vehicle_command', VehicleCmd, self.frenet_cmd_callback)
+
         # Publishers for your system outputs
         self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
         
@@ -78,7 +79,7 @@ class FrenetPlannerAdapter:
         """Load reference path from CSV and convert to nav_msgs/Path format."""
         # This method is now deprecated - we get the path from path_loader
         # Keep it for backward compatibility but it won't be used
-        rospy.loginfo("Reference path will be received from path_loader on /planning/global_path")
+        rospy.loginfo("Reference path will be received from path_loader on /planner_adapter/global_path")
         return
 
     def pose_callback(self, msg):
@@ -147,7 +148,7 @@ class FrenetPlannerAdapter:
         path_segment.poses = self.reference_path.poses[start_idx:end_idx]
         
         if len(path_segment.poses) > 0:
-            self.global_path_pub.publish(path_segment)
+            self.global_segment_path_pub.publish(path_segment)
             rospy.logdebug(f"Published path segment: {len(path_segment.poses)} points from index {start_idx}, distance to closest: {min_distance:.2f}m")
 
     def objects_callback(self, msg):

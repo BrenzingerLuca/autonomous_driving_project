@@ -9,6 +9,8 @@ Panels:
         - /Map1
         - /Marker1
         - /Marker2
+        - /Path1
+        - /Path2
       Splitter Ratio: 0.5
     Tree Height: 521
   - Class: rviz/Selection
@@ -78,6 +80,7 @@ Visualization Manager:
       Name: Marker
       Namespaces:
         yolo_traffic_light_0: true
+        yolo_traffic_light_1: true
         yolo_traffic_light_2: true
       Queue Size: 100
       Value: true
@@ -151,15 +154,53 @@ Visualization Manager:
                 {}
       Update Interval: 0
       Value: true
-    - Class: rviz/MarkerArray
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz/Path
+      Color: 0; 170; 255
       Enabled: true
-      Marker Topic: /path_markers
-      Name: MarkerArray
-      Namespaces:
-        path_labels: true
-        path_line: true
-        waypoints: true
-      Queue Size: 100
+      Head Diameter: 0.30000001192092896
+      Head Length: 0.20000000298023224
+      Length: 0.30000001192092896
+      Line Style: Lines
+      Line Width: 0.029999999329447746
+      Name: Path
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Queue Size: 10
+      Radius: 0.029999999329447746
+      Shaft Diameter: 0.10000000149011612
+      Shaft Length: 1
+      Topic: /planning/path/global/full_path
+      Unreliable: false
+      Value: true
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz/Path
+      Color: 0; 255; 0
+      Enabled: true
+      Head Diameter: 0.30000001192092896
+      Head Length: 0.20000000298023224
+      Length: 0.30000001192092896
+      Line Style: Lines
+      Line Width: 0.029999999329447746
+      Name: Path
+      Offset:
+        X: 0.10000000149011612
+        Y: 0.10000000149011612
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Queue Size: 10
+      Radius: 0.029999999329447746
+      Shaft Diameter: 0.10000000149011612
+      Shaft Length: 0.10000000149011612
+      Topic: /planning/path/global/segment_path
+      Unreliable: false
       Value: true
   Enabled: true
   Global Options:
@@ -189,7 +230,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 138.5594024658203
+      Distance: 61.99219512939453
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -197,17 +238,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 13.473793029785156
-        Y: 20.74609375
-        Z: -3.709933042526245
+        X: -44.75389862060547
+        Y: 2.9568986892700195
+        Z: -7.499074459075928
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.304796576499939
+      Pitch: 1.1047965288162231
       Target Frame: <Fixed Frame>
-      Yaw: 4.723569869995117
+      Yaw: 4.333568096160889
     Saved: ~
 Window Geometry:
   Displays:
@@ -225,5 +266,5 @@ Window Geometry:
   Views:
     collapsed: true
   Width: 1848
-  X: 2200
-  Y: 212
+  X: 2168
+  Y: 180

@@ -26,7 +26,7 @@ class PathLoader:
         self.publish_rate = rospy.get_param('~publish_rate', 1.0)  # Hz for Path publishing
         
         # Publishers
-        self.path_pub = rospy.Publisher('/planning/global_path', Path, queue_size=1, latch=True)
+        self.path_pub = rospy.Publisher('/planner_adapter/path/global_full_path', Path, queue_size=1, latch=True)
         
         # Load path data
         self.path_points = self.load_path()
@@ -39,7 +39,7 @@ class PathLoader:
         
         rospy.loginfo("Path Loader initialized")
         rospy.loginfo(f"Loaded {len(self.path_points)} path points")
-        rospy.loginfo(f"Publishing Path on topic: /planning/global_path")
+        rospy.loginfo(f"Publishing Path on topic: /planner_adapter/path/global_full_path")
 
     def load_path(self):
         """Load path from CSV file."""
