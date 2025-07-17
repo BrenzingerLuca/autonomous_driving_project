@@ -19,5 +19,8 @@ ros-noetic-octomap-rviz-plugins
 ros-noetic-depth-image-proc
 ros-noetic-image-pipeline
 
+# JSK packages
+ros-noetic-jsk-recognition-msgs
+
 # Build tools
 python3-catkin-tools
