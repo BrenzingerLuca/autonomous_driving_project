@@ -37,7 +37,7 @@ class FrenetPlannerAdapter:
         self.frame_id = rospy.get_param('~frame_id', 'world')
         self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
         self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
-        self.path_segment_length = rospy.get_param('~path_segment_length', 100)
+        self.path_segment_length = rospy.get_param('~path_segment_length', 500)
         self.path_lookahead_distance = rospy.get_param('~path_lookahead_distance', 200.0)
         
         # Publishers for frenet planner inputs
@@ -76,13 +76,6 @@ class FrenetPlannerAdapter:
         self.reference_path = msg
         self.current_path_idx = 0  # Reset path index when new path is received
         rospy.loginfo(f"Received reference path with {len(msg.poses)} poses")
-
-    def load_reference_path(self):
-        """Load reference path from CSV and convert to nav_msgs/Path format."""
-        # This method is now deprecated - we get the path from path_loader
-        # Keep it for backward compatibility but it won't be used
-        rospy.loginfo("Reference path will be received from path_loader on /planner_adapter/global_path")
-        return
 
     def pose_callback(self, msg):
         """Store current pose for odometry publishing."""
