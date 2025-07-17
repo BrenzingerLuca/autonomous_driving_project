@@ -27,7 +27,7 @@
             <param name="next_traj_topic"               value="/local_planner/next_trajectory"/>
             <param name="ref_path_topic"                value="/local_planner/ref_path"/>
             <param name="vehicle_cmd_topic"             value="/planner_frenet/vehicle_command"/>
-<!--             
+            
             <!-- Planning Parameters -->
             <param name="max_speed" value="10.0"/>
             <param name="max_accel" value="2.0"/>
@@ -47,7 +47,7 @@
             <param name="kt" value="0.1"/>
             <param name="kd" value="1.0"/>
             <param name="klat" value="1.0"/>
-            <param name="klon" value="1.0"/> -->
+            <param name="klon" value="1.0"/>
         </node>
     </group>
     
