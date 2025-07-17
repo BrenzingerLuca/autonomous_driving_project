@@ -18,36 +18,25 @@
 
 
         <node name="frenet_optimal_planner_node" pkg="frenet_optimal_planner" type="frenet_optimal_planner_node" output="screen">
-            <!-- Input Topic Names -->
-            <param name="odom_topic"                    value="/planner_adapter/true_odom"/>
-            <param name="obstacles_topic"               value="/planner_adapter/obstacles/objects"/>
-            <param name="lane_info_topic"               value="/planner_adapter/path/global_segment_path"/>
-            <!-- Output Topic Names -->
-            <param name="curr_traj_topic"               value="/local_planner/current_trajectory"/>
-            <param name="next_traj_topic"               value="/local_planner/next_trajectory"/>
-            <param name="ref_path_topic"                value="/local_planner/ref_path"/>
-            <param name="vehicle_cmd_topic"             value="/planner_frenet/vehicle_command"/>
+            <!-- Load all parameters from YAML configuration file -->
+            <rosparam file="$(find pathplanner)/config/frenet_planner_params.yaml" command="load" />
             
-            <!-- Planning Parameters -->
-            <param name="max_speed" value="10.0"/>
-            <param name="max_accel" value="2.0"/>
-            <param name="max_curvature" value="1.0"/>
-            <param name="max_road_width" value="3.0"/>
+            <!-- Topic Configuration (node-specific, not in YAML) -->
+            <param name="odom_topic" value="/planner_adapter/true_odom"/>
+            <param name="obstacles_topic" value="/planner_adapter/obstacles/objects"/>
+            <param name="lane_info_topic" value="/planner_adapter/path/global_segment_path"/>
+            <param name="curr_traj_topic" value="/local_planner/current_trajectory"/>
+            <param name="next_traj_topic" value="/local_planner/next_trajectory"/>
+            <param name="ref_path_topic" value="/local_planner/ref_path"/>
+            <param name="vehicle_cmd_topic" value="/planner_frenet/vehicle_command"/>
+            
+            <!-- Legacy parameters (can be overridden by YAML) -->
+            <param name="target_speed" value="5.0"/>
             <param name="d_road_w" value="0.5"/>
             <param name="dt" value="0.2"/>
-            <param name="maxt" value="5.0"/>
-            <param name="mint" value="4.0"/>
-            <param name="target_speed" value="5.0"/>
             <param name="d_t_s" value="0.5"/>
             <param name="n_s_sample" value="1"/>
             <param name="robot_radius" value="1.0"/>
-            
-            <!-- Cost weights -->
-            <param name="kj" value="0.1"/>
-            <param name="kt" value="0.1"/>
-            <param name="kd" value="1.0"/>
-            <param name="klat" value="1.0"/>
-            <param name="klon" value="1.0"/>
         </node>
     </group>
     
