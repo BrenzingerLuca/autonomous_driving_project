@@ -23,9 +23,8 @@ class PathLoader:
         self.path_file = rospy.get_param('~path_file', 
                                         '$(find pathplanner)/paths/octo_based/smoothed_v1.csv')
         self.frame_id = rospy.get_param('~frame_id', 'world')
-        self.publish_rate = rospy.get_param('~publish_rate', 1.0)  # Hz for Path publishing
         
-        # Publishers
+        # Publishers (using latch=True to ensure late subscribers receive the message)
         self.path_pub = rospy.Publisher('/planner_adapter/path/global_full_path', Path, queue_size=1, latch=True)
         
         # Load path data
@@ -34,12 +33,12 @@ class PathLoader:
         # Create Path message
         self.path_msg = self.create_path_message()
         
-        # Timer for publishing Path message
-        self.timer = rospy.Timer(rospy.Duration(1.0 / self.publish_rate), self.publish_path)
+        # Publish path once immediately
+        self.publish_path_once()
         
         rospy.loginfo("Path Loader initialized")
         rospy.loginfo(f"Loaded {len(self.path_points)} path points")
-        rospy.loginfo(f"Publishing Path on topic: /planner_adapter/path/global_full_path")
+        rospy.loginfo(f"Published Path once on topic: /planner_adapter/path/global_full_path")
 
     def load_path(self):
         """Load path from CSV file."""
@@ -118,8 +117,8 @@ class PathLoader:
         
         return path_msg
 
-    def publish_path(self, event):
-        """Publish the Path message."""
+    def publish_path_once(self):
+        """Publish the Path message once."""
         if len(self.path_msg.poses) > 0:
             # Update timestamp for path message
             current_time = rospy.Time.now()
@@ -129,7 +128,13 @@ class PathLoader:
             
             # Publish Path message for frenet planner
             self.path_pub.publish(self.path_msg)
-            rospy.logdebug(f"Published Path with {len(self.path_msg.poses)} poses")
+            rospy.loginfo(f"Published Path with {len(self.path_msg.poses)} poses")
+        else:
+            rospy.logwarn("No path poses to publish")
+
+    def publish_path(self, event):
+        """Publish the Path message (deprecated - kept for compatibility)."""
+        self.publish_path_once()
 
     def get_path_points(self):
         """Get the loaded path points (for future use by other nodes)."""
