@@ -48,3 +48,8 @@ use_async: true
 # Trajectory Buffer
 traj_max_size: 10
 traj_min_size: 5
+
+# Grid Obstacle Processing (for frenet_planner_adapter)
+grid_obstacle_threshold: 30    # Occupancy probability threshold (0-100) - higher = more obstacles
+grid_sample_rate: 1           # Sample every N pixels (1 = every pixel for 0.2m resolution)
+grid_search_radius: 100.0     # Process obstacles within this radius of vehicle (meters)

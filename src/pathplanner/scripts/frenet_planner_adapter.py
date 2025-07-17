@@ -12,7 +12,7 @@ import rospy
 import tf2_ros
 import tf2_geometry_msgs
 import numpy as np
-from nav_msgs.msg import Odometry, Path
+from nav_msgs.msg import Odometry, Path, OccupancyGrid
 from geometry_msgs.msg import PoseStamped, Twist, TwistStamped, Point
 from autoware_msgs.msg import DetectedObjectArray, DetectedObject, VehicleCmd
 from perception.msg import BoundingBoxes
@@ -51,6 +51,7 @@ class FrenetPlannerAdapter:
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
         self.objects_sub = rospy.Subscriber('/perception/object_detector/detections', BoundingBoxes, self.objects_callback)
         self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', Float32MultiArray, self.car_positions_callback)
+        self.map_sub = rospy.Subscriber('/map', OccupancyGrid, self.map_callback)
         
         # Subscribers from frenet planner outputs
         self.frenet_cmd_sub = rospy.Subscriber('/planner_frenet/vehicle_command', VehicleCmd, self.frenet_cmd_callback)
@@ -63,9 +64,20 @@ class FrenetPlannerAdapter:
         self.current_twist = None
         self.reference_path = None
         self.current_path_idx = 0  # Track current position along path
+        self.occupancy_grid = None  # Store the latest occupancy grid
+        self.grid_obstacles = []  # Cache processed grid obstacles
         
-        # Timer for publishing odometry
+        # Parameters for grid processing
+        self.grid_obstacle_threshold = rospy.get_param('~grid_obstacle_threshold', 50)  # Occupancy probability threshold (0-100)
+        self.grid_sample_rate = rospy.get_param('~grid_sample_rate', 1)  # Sample every N pixels (1 = every pixel for 0.2m resolution)
+        self.grid_search_radius = rospy.get_param('~grid_search_radius', 100.0)  # Only process grid within this radius (meters) of car
+        
+        # Timer for publishing odometry (grid processing only when car moves)
         self.timer = rospy.Timer(rospy.Duration(0.1), self.publish_odometry)
+        
+        # Static map processing - only process once when map is received
+        self.static_grid_obstacles = []  # Pre-processed static obstacles
+        self.grid_processed = False  # Flag to track if static map was processed
         
         rospy.loginfo("Frenet Planner Adapter initialized")
         rospy.loginfo("Waiting for reference path from path_loader...")
@@ -152,21 +164,131 @@ class FrenetPlannerAdapter:
             self.global_segment_path_pub.publish(path_segment)
             rospy.logdebug(f"Published path segment: {len(path_segment.poses)} points from index {start_idx}, distance to closest: {min_distance:.2f}m")
 
+    def map_callback(self, msg):
+        """Process static occupancy grid once and extract all obstacle points."""
+        if self.grid_processed:
+            return  # Static map already processed
+            
+        self.occupancy_grid = msg
+        rospy.loginfo(f"Processing static occupancy grid: {msg.info.width}x{msg.info.height}, resolution: {msg.info.resolution}m/pixel")
+        
+        # Process the entire static map once
+        self.process_static_occupancy_grid()
+        self.grid_processed = True
+        rospy.loginfo(f"Static map processed: {len(self.static_grid_obstacles)} total obstacles found")
+
+    def update_grid_obstacles(self, event):
+        """Timer callback to update grid obstacles."""
+        if self.occupancy_grid is not None:
+            self.process_occupancy_grid()
+
+    def process_static_occupancy_grid(self):
+        """Process the entire static occupancy grid once to extract all obstacle points."""
+        if self.occupancy_grid is None:
+            return
+            
+        grid = self.occupancy_grid
+        
+        # Grid properties
+        resolution = grid.info.resolution  # meters per pixel (should be 0.2)
+        origin_x = grid.info.origin.position.x
+        origin_y = grid.info.origin.position.y
+        width = grid.info.width
+        height = grid.info.height
+        
+        obstacles = []
+        
+        # Process entire grid with sampling rate (1 = every pixel for 0.2m resolution)
+        for y in range(0, height, self.grid_sample_rate):
+            for x in range(0, width, self.grid_sample_rate):
+                # Get occupancy probability (0-100, -1=unknown)
+                idx = y * width + x
+                if idx < len(grid.data):
+                    occupancy = grid.data[idx]
+                    
+                    # Check if it's an obstacle (black pixel = high occupancy)
+                    if occupancy >= self.grid_obstacle_threshold:
+                        # Convert grid coordinates to world coordinates
+                        world_x = origin_x + x * resolution
+                        world_y = origin_y + y * resolution
+                        obstacles.append((world_x, world_y))
+        
+        self.static_grid_obstacles = obstacles
+        rospy.loginfo(f"Processed static map: {len(obstacles)} obstacles at {resolution}m resolution")
+
+    def get_nearby_grid_obstacles(self):
+        """Get grid obstacles within search radius of current vehicle position."""
+        if self.current_pose is None or not self.static_grid_obstacles:
+            return []
+            
+        car_x = self.current_pose.pose.position.x
+        car_y = self.current_pose.pose.position.y
+        
+        nearby_obstacles = []
+        search_radius_sq = self.grid_search_radius ** 2  # Use squared distance for efficiency
+        
+        for obs_x, obs_y in self.static_grid_obstacles:
+            # Calculate squared distance to avoid sqrt computation
+            dist_sq = (obs_x - car_x)**2 + (obs_y - car_y)**2
+            if dist_sq <= search_radius_sq:
+                nearby_obstacles.append((obs_x, obs_y))
+        
+        return nearby_obstacles
+
     def objects_callback(self, msg):
         """Convert BoundingBoxes to DetectedObjectArray for frenet planner."""
+        # Create combined obstacle array from all sources
+        self.publish_combined_obstacles(bounding_boxes=msg)
+
+    def car_positions_callback(self, msg):
+        """Convert car positions to DetectedObjectArray for frenet planner."""
+        # Create combined obstacle array from all sources  
+        self.publish_combined_obstacles(car_positions=msg)
+
+    def publish_combined_obstacles(self, bounding_boxes=None, car_positions=None):
+        """Combine all obstacle sources and publish to frenet planner."""
         detected_objects = DetectedObjectArray()
         detected_objects.header.frame_id = self.frame_id
         detected_objects.header.stamp = rospy.Time.now()
         
-        # The BoundingBoxes message contains int32[] data
-        # For now, create a simple object representation
-        # TODO: Update when actual BoundingBox structure is known
-        if len(msg.data) > 0:
+        obstacle_id = 0
+        
+        # 1. Add nearby grid-based obstacles (from static map)
+        nearby_grid_obstacles = self.get_nearby_grid_obstacles()
+        for x, y in nearby_grid_obstacles:
             detected_obj = DetectedObject()
             detected_obj.header.frame_id = self.frame_id
             detected_obj.header.stamp = rospy.Time.now()
-            detected_obj.id = 0
-            detected_obj.label = "obstacle"
+            detected_obj.id = obstacle_id
+            detected_obj.label = "static_obstacle"
+            detected_obj.score = 1.0
+            
+            # Set position
+            detected_obj.pose.position.x = x
+            detected_obj.pose.position.y = y
+            detected_obj.pose.position.z = 0.0
+            detected_obj.pose.orientation.w = 1.0
+            
+            # Set small dimensions for grid obstacles (0.2m resolution)
+            detected_obj.dimensions.x = 0.3  # Slightly larger than grid resolution
+            detected_obj.dimensions.y = 0.3
+            detected_obj.dimensions.z = 1.0
+            
+            # Stationary
+            detected_obj.velocity.linear.x = 0.0
+            detected_obj.velocity.linear.y = 0.0
+            detected_obj.velocity.linear.z = 0.0
+            
+            detected_objects.objects.append(detected_obj)
+            obstacle_id += 1
+        
+        # 2. Add bounding box detections
+        if bounding_boxes is not None and len(bounding_boxes.data) > 0:
+            detected_obj = DetectedObject()
+            detected_obj.header.frame_id = self.frame_id
+            detected_obj.header.stamp = rospy.Time.now()
+            detected_obj.id = obstacle_id
+            detected_obj.label = "detected_obstacle"
             detected_obj.score = 1.0
             
             # Simple position (will need to be updated based on actual data structure)
@@ -186,49 +308,48 @@ class FrenetPlannerAdapter:
             detected_obj.velocity.linear.z = 0.0
             
             detected_objects.objects.append(detected_obj)
+            obstacle_id += 1
         
-        self.obstacles_pub.publish(detected_objects)
-
-    def car_positions_callback(self, msg):
-        """Convert car positions to DetectedObjectArray for frenet planner."""
-        if len(msg.data) == 0:
-            return
-            
-        detected_objects = DetectedObjectArray()
-        detected_objects.header.frame_id = self.frame_id
-        detected_objects.header.stamp = rospy.Time.now()
-        
-        # Assume data format: [x1, y1, x2, y2, ...]
-        for i in range(0, len(msg.data), 2):
-            if i + 1 >= len(msg.data):
-                break
+        # 3. Add car positions
+        if car_positions is not None and len(car_positions.data) > 0:
+            # Assume data format: [x1, y1, x2, y2, ...]
+            for i in range(0, len(car_positions.data), 2):
+                if i + 1 >= len(car_positions.data):
+                    break
+                    
+                detected_obj = DetectedObject()
+                detected_obj.header.frame_id = self.frame_id
+                detected_obj.header.stamp = rospy.Time.now()
+                detected_obj.id = obstacle_id
+                detected_obj.label = "car"
+                detected_obj.score = 1.0
                 
-            detected_obj = DetectedObject()
-            detected_obj.header.frame_id = self.frame_id
-            detected_obj.header.stamp = rospy.Time.now()
-            detected_obj.id = i // 2
-            detected_obj.label = "car"
-            detected_obj.score = 1.0
-            
-            # Set position
-            detected_obj.pose.position.x = msg.data[i]
-            detected_obj.pose.position.y = msg.data[i + 1]
-            detected_obj.pose.position.z = 0.0
-            detected_obj.pose.orientation.w = 1.0
-            
-            # Set dimensions
-            detected_obj.dimensions.x = self.vehicle_length
-            detected_obj.dimensions.y = self.vehicle_width
-            detected_obj.dimensions.z = 1.5
-            
-            # Set velocity (assume stationary for now)
-            detected_obj.velocity.linear.x = 0.0
-            detected_obj.velocity.linear.y = 0.0
-            detected_obj.velocity.linear.z = 0.0
-            
-            detected_objects.objects.append(detected_obj)
+                # Set position
+                detected_obj.pose.position.x = car_positions.data[i]
+                detected_obj.pose.position.y = car_positions.data[i + 1]
+                detected_obj.pose.position.z = 0.0
+                detected_obj.pose.orientation.w = 1.0
+                
+                # Set dimensions
+                detected_obj.dimensions.x = self.vehicle_length
+                detected_obj.dimensions.y = self.vehicle_width
+                detected_obj.dimensions.z = 1.5
+                
+                # Set velocity (assume stationary for now)
+                detected_obj.velocity.linear.x = 0.0
+                detected_obj.velocity.linear.y = 0.0
+                detected_obj.velocity.linear.z = 0.0
+                
+                detected_objects.objects.append(detected_obj)
+                obstacle_id += 1
         
+        # Publish combined obstacles
         self.obstacles_pub.publish(detected_objects)
+        
+        rospy.logdebug(f"Published {len(detected_objects.objects)} obstacles: "
+                      f"{len(nearby_grid_obstacles)} static, "
+                      f"{1 if bounding_boxes and len(bounding_boxes.data) > 0 else 0} detected, "
+                      f"{len(car_positions.data)//2 if car_positions else 0} cars")
 
     def frenet_cmd_callback(self, msg):
         """Convert frenet planner VehicleCmd to VehicleControl for your car."""
