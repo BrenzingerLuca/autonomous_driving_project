@@ -1,0 +1,3 @@
+[submodule "src/frenet_optimal_planner"]
+	path = src/frenet_optimal_planner
+	url = https://github.com/SS47816/frenet_optimal_planner.git
