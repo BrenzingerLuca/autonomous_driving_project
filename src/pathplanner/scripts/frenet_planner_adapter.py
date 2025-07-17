@@ -43,9 +43,7 @@ class FrenetPlannerAdapter:
         self.obstacles_pub = rospy.Publisher('/lgsvl_utils/ground_truth/objects', DetectedObjectArray, queue_size=10)
         self.global_path_pub = rospy.Publisher('/planning/mission_planning/global_path', Path, queue_size=10)
         
-        # Publishers for your system outputs
-        self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
-        
+            
         # Subscribers to your system
         self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
@@ -55,6 +53,8 @@ class FrenetPlannerAdapter:
         
         # Subscribers from frenet planner outputs
         self.frenet_cmd_sub = rospy.Subscriber('/auto_vehicle_cmd', VehicleCmd, self.frenet_cmd_callback)
+        # Publishers for your system outputs
+        self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
         
         # State variables
         self.current_pose = None
