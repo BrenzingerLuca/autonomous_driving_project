@@ -63,6 +63,7 @@ class FrenetPlannerAdapter:
         self.current_pose = None
         self.current_twist = None
         self.reference_path = None
+        self.current_path_idx = 0  # Track current position along path
         
         # Timer for publishing odometry
         self.timer = rospy.Timer(rospy.Duration(0.1), self.publish_odometry)
@@ -73,6 +74,7 @@ class FrenetPlannerAdapter:
     def global_path_callback(self, msg):
         """Receive reference path from path_loader."""
         self.reference_path = msg
+        self.current_path_idx = 0  # Reset path index when new path is received
         rospy.loginfo(f"Received reference path with {len(msg.poses)} poses")
 
     def load_reference_path(self):
@@ -108,7 +110,6 @@ class FrenetPlannerAdapter:
         
         self.odom_pub.publish(odom)
         
-        # Publish path segment instead of full path
         self.publish_path_segment()
 
     def publish_path_segment(self):
@@ -119,11 +120,16 @@ class FrenetPlannerAdapter:
         current_x = self.current_pose.pose.position.x
         current_y = self.current_pose.pose.position.y
         
-        # Find closest point on path
+        # Find closest point on path within a limited search range
         min_distance = float('inf')
-        closest_idx = 0
+        closest_idx = self.current_path_idx
         
-        for i, pose in enumerate(self.reference_path.poses):
+        # Search from last 200 points to next 500 points around current index
+        search_start = max(0, self.current_path_idx - 200)
+        search_end = min(len(self.reference_path.poses), self.current_path_idx + 500)
+        
+        for i in range(search_start, search_end):
+            pose = self.reference_path.poses[i]
             dx = pose.pose.position.x - current_x
             dy = pose.pose.position.y - current_y
             distance = math.sqrt(dx*dx + dy*dy)
@@ -131,6 +137,9 @@ class FrenetPlannerAdapter:
             if distance < min_distance:
                 min_distance = distance
                 closest_idx = i
+        
+        # Update current path index
+        self.current_path_idx = closest_idx
         
         # Create path segment (next points ahead)
         segment_length = self.path_segment_length
