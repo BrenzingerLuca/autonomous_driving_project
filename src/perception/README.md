@@ -33,10 +33,40 @@ The launch file can be configured with the following arguments:
 
 ### Included Launch Files
 
-* `camera_projection.launch`: Handles the projection of RGB camera data.
-* `pointcloud.launch`: Manages the processing of depth images into point clouds.
-* `octomap.launch`: Launches the OctoMap server for generating a 3D occupancy grid.
+#### pointcloud.launch:
 
+Converts raw depth sensor data into a usable 3D PointCloud2. It first transforms the raw depth image into metric units (meters) and then projects it into a 3D point cloud using the camera's intrinsic parameters. 
+
+* **Subscribed Topics:**
+    * `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw` (`sensor_msgs/Image`): The raw depth image from the simulation.
+    * `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info` (`sensor_msgs/CameraInfo`): The intrinsic parameters of the depth camera.
+* **Published Topics:**
+    * `/perception/depth_image_float` (`sensor_msgs/Image`): The depth image converted to float values (meters).
+    * `/perception/point_cloud_xyz` (`sensor_msgs/PointCloud2`): The resulting 3D point cloud of the environment.
+    * `/perception/camera_info` (`sensor_msgs/CameraInfo`): A relayed version of the depth camera's info topic.
+    
+#### octomap.launch:
+
+Launches the octomap_server to build a 3D occupancy map from incoming point cloud data.
+
+* **Subscribed Topics:**
+    * `/perception/point_cloud_xyz` (`sensor_msgs/PointCloud2`): The 3D point cloud used to build the map.
+* **Published Topics:**
+    * `/octomap_full` (`octomap_msgs/Octomap`): The complete 3D map in a binary format.
+    * `/octomap_binary` (`octomap_msgs/Octomap`): A lighter version of the 3D map.
+    * `/projected_map` (`nav_msgs/OccupancyGrid`): A 2D projection of the 3D map.
+
+#### camera_projection.launch:
+
+Performs depth image registration by aligning the depth camera's view with the RGB camera's view. It transforms the depth image so each of its pixels corresponds to the same real-world point as the equivalent pixel in the RGB image. This is essential for accurately finding the 3D position of objects detected in the 2D color image.
+ 
+* **Subscribed Topics:**
+    * `/perception/depth_image_float` (`sensor_msgs/Image`): The depth image (in meters) that needs to be aligned.
+    * `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info` (`sensor_msgs/CameraInfo`): The camera info of the target camera (the RGB camera).
+    * `/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info` (`sensor_msgs/CameraInfo`): The camera info of the source camera (the depth camera).
+* **Published Topics:**
+    * `/perception/depth_image_aligned` (`sensor_msgs/Image`): The newly generated depth image, perfectly aligned with the RGB camera's view.
+    
 ---
 
 ## Nodes
