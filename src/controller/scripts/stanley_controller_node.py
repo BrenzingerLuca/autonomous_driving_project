@@ -2,7 +2,7 @@
 
 import rospy
 import numpy as np
-from geometry_msgs.msg import PoseStamped, TwistStamped
+from geometry_msgs.msg import PoseStamped, TwistStamped, PointStamped
 from simulation.msg import VehicleControl
 from pathplanner.msg import FrenetTrajectory
 import math
@@ -14,10 +14,10 @@ class StanleyControllerNode:
         rospy.init_node('stanley_controller_node')
 
         # Stanley parameters
-        self.k = rospy.get_param('~k', 0.8)
-        self.Kp = rospy.get_param('~Kp', 1.0)
+        self.k = rospy.get_param('~k',0.5)
+        self.Kp = rospy.get_param('~Kp', 0.8)
         self.L = rospy.get_param('~wheelbase', 1.28)
-        self.max_steer = rospy.get_param('~max_steer_deg', 30.0) * np.pi / 180.0
+        self.max_steer = rospy.get_param('~max_steer_deg', 20.76) * np.pi / 180.0
         self.dt = rospy.get_param('~dt', 0.05)
 
         # State
@@ -31,6 +31,7 @@ class StanleyControllerNode:
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_cb)
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.velocity_cb)
         rospy.Subscriber('/trajectory', FrenetTrajectory, self.trajectory_cb)
+        self.target_point_pub = rospy.Publisher('/stanley/target_point', PointStamped, queue_size=1)
 
         self.timer = rospy.Timer(rospy.Duration(self.dt), self.control_loop)
         rospy.loginfo("Stanley Controller Node initialized.")
@@ -49,7 +50,7 @@ class StanleyControllerNode:
         self.cyaw = np.array([p.theta for p in msg.points])
 
     def control_loop(self, event):
-        print(f'{self.pose is None}; {self.velocity is None}; {self.trajectory is None} \n')
+        # print(f'{self.pose is None}; {self.velocity is None}; {self.trajectory is None} \n')
         if self.pose is None or self.velocity is None or self.trajectory is None:
             return
         if len(self.trajectory.points) < 2:
@@ -62,7 +63,7 @@ class StanleyControllerNode:
         cx = getattr(self, 'cx', np.array([p.x for p in self.trajectory.points]))
         cy = getattr(self, 'cy', np.array([p.y for p in self.trajectory.points]))
         cyaw = getattr(self, 'cyaw', np.array([p.theta for p in self.trajectory.points]))
-        target_speed = self.trajectory.points[0].v if hasattr(self.trajectory.points[0], 'v') else 5.0
+        target_speed = self.trajectory.points[0].v if hasattr(self.trajectory.points[0], 'v') else 2.0
 
         # Vehicle state
         x = self.pose.pose.position.x
@@ -73,7 +74,16 @@ class StanleyControllerNode:
 
         # Stanley control
         state = {'x': x, 'y': y, 'yaw': yaw, 'v': v}
-        delta, self.last_target_idx = self.stanley_control(state, cx, cy, cyaw, self.last_target_idx)
+        delta, target_idx = self.stanley_control(state, cx, cy, cyaw, self.last_target_idx)
+
+        # Publish the target point for visualization
+        target_point_msg = PointStamped()
+        target_point_msg.header.stamp = rospy.Time.now()
+        target_point_msg.header.frame_id = "world"  # or your map frame
+        target_point_msg.point.x = cx[target_idx]
+        target_point_msg.point.y = cy[target_idx]
+        target_point_msg.point.z = 0.0
+        self.target_point_pub.publish(target_point_msg)
 
         # PID speed control
         throttle = self.Kp * (target_speed - v)
@@ -95,26 +105,42 @@ class StanleyControllerNode:
 
     def stanley_control(self, state, cx, cy, cyaw, last_target_idx):
         # Find nearest point
-        fx = state['x'] + self.L * np.cos(state['yaw'])
-        fy = state['y'] + self.L * np.sin(state['yaw'])
-        dx = cx - fx
-        dy = cy - fy
-        d = np.hypot(dx, dy)
-        target_idx = np.argmin(d)
+        fx = state['x'] + self.L * np.cos(state['yaw']) #front axle x position
+        fy = state['y'] + self.L * np.sin(state['yaw']) #front axle y position
+        dx = cx - fx # Difference in x coordinates
+        dy = cy - fy # Difference in y coordinates
+        d = np.hypot(dx, dy) # Euclidean distance to all points
+        target_idx = np.argmin(d) # Index of the closest point
 
         # Heading error
-        theta_e = self.normalize_angle(cyaw[target_idx] - state['yaw'])
+        theta_e = self.normalize_angle(state['yaw'] - cyaw[target_idx])
         # Cross track error
-        front_axle_vec = [-np.cos(state['yaw'] + np.pi / 2), -np.sin(state['yaw'] + np.pi / 2)]
+        front_axle_vec = [-np.cos(state['yaw'] + np.pi / 2), -np.sin(state['yaw'] + np.pi / 2)] 
         error_front_axle = np.dot([dx[target_idx], dy[target_idx]], front_axle_vec)
+        
+        # print(np.rad2deg(state['yaw']) , np.rad2deg(cyaw[target_idx]), error_front_axle, target_idx)
+
+        # make k velocity dependent
+        #v = state['v'] + 1e-5  # Avoid division by zero
+        #k = self.k / (v * 0.5)  # Adjust k based on velocity
+        #k = np.clip(k, 0.4, 2)  # Limit k to a reasonable range
         # Stanley control law
-        theta_d = np.arctan2(self.k * error_front_axle, state['v'] + 1e-5)
+        theta_d = np.arctan2(self.k * error_front_axle, state['v'] + 1e-5) #theta_d is the desired heading angle
         delta = theta_e + theta_d
         delta = np.clip(delta, -self.max_steer, self.max_steer)
+
+        # Update last target index
+        if target_idx > last_target_idx:
+            self.last_target_idx = target_idx
+        else:
+            self.last_target_idx = min(target_idx + 1, len(cx) - 1)     
+
+        print(f"theta_d: {np.rad2deg(theta_d):.4f}\tyaw: {np.rad2deg(state['yaw']):.4f}\ttarget yaw: {np.rad2deg(cyaw[target_idx]):.4f}\ttheta_e: {np.rad2deg(theta_e):.4f}\tdelta: {np.rad2deg(delta):.4f}")        
+        
         return delta, target_idx
 
     def normalize_angle(self, angle):
-        return math.atan2(math.sin(angle), math.cos(angle))
+        return math.atan2(math.sin(angle), math.cos(angle)) # Normalize angle to [-pi, pi]
 
     def quaternion_to_yaw(self, q):
         # geometry_msgs/Quaternion to yaw
