@@ -19,7 +19,7 @@ class TrajectoryPosterPython:
         #/home/maxi/team23_i2ros_2025/trajectories/custom_trajectory/my_trajectory.csv
         # Parameters
         self.trajectory_file = rospy.get_param('~trajectory_file', 
-                                             '$(find pathplanner)/../../trajectories/custom_trajectory/original.csv')
+                                             '$(find pathplanner)/trajectory/smoothed_v1.csv')
         self.publish_rate = rospy.get_param('~publish_rate', 1.0)  # Hz
         self.target_velocity = rospy.get_param('~target_velocity', 5.0)  # m/s
         self.frame_id = rospy.get_param('~frame_id', 'world')

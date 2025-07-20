@@ -3,7 +3,7 @@
     <!-- Arguments -->
     <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
     <arg name="enable_trajectory_posting" default="true" doc="Enable trajectory posting"/>
-    <arg name="trajectory_file" default="$(find pathplanner)/../../trajectories/custom_trajectory/original.csv" doc="Path to trajectory file"/>
+    <arg name="trajectory_file" default="$(find pathplanner)/trajectory/smoothed_v1.csv" doc="Path to trajectory file"/>
     <arg name="visualize_trajectory" default="true" doc="Visualize trajectory in RViz"/>
 
     <!-- Launch the pose logger -->
