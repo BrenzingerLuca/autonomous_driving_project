@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Arguments -->
+    <arg name="path_file" default="$(find pathplanner)/paths/octo_based/smoothed_v1.csv" doc="Path to path file"/>
+    <arg name="enable_frenet_planner" default="true" doc="Enable frenet optimal planner"/>
+    <arg name="filter_distance" default="0.1" doc="Minimum distance between path points (meters)"/>
+    
+    <!-- Frenet Planner Adapter -->
+    <node name="frenet_planner_adapter" pkg="pathplanner" type="frenet_planner_adapter.py" output="screen">
+        <param name="path_file" value="$(arg path_file)"/>
+        <param name="frame_id" value="world"/>
+        <param name="vehicle_width" value="2.0"/>
+        <param name="vehicle_length" value="4.0"/>
+        
+        <!-- Grid obstacle processing parameters -->
+        <param name="grid_obstacle_threshold" value="50"/>      <!-- Higher threshold = fewer obstacles -->
+        <param name="grid_sample_rate" value="3"/>              <!-- Sample every N pixels -->
+        <param name="grid_search_radius" value="50.0"/>         <!-- Search radius for nearby obstacles -->
+    </node>
+    
+    <!-- Frenet Optimal Planner -->
+    <group if="$(arg enable_frenet_planner)">
+
+
+        <node name="frenet_optimal_planner_node" pkg="frenet_optimal_planner" type="frenet_optimal_planner_node" output="screen">
+            <!-- Load all parameters from YAML configuration file -->
+            <rosparam file="$(find pathplanner)/config/frenet_planner_params.yaml" command="load" />
+            
+            <!-- Topic Configuration (node-specific, not in YAML) -->
+            <param name="odom_topic" value="/planner_adapter/true_odom"/>
+            <param name="obstacles_topic" value="/planner_adapter/obstacles/objects"/>
+            <param name="lane_info_topic" value="/planner_adapter/path/global_segment_path"/>
+            <param name="curr_traj_topic" value="/local_planner/current_trajectory"/>
+            <param name="next_traj_topic" value="/local_planner/next_trajectory"/>
+            <param name="ref_path_topic" value="/local_planner/ref_path"/>
+            <param name="vehicle_cmd_topic" value="/planner_frenet/vehicle_command"/>
+            
+            <!-- Legacy parameters (can be overridden by YAML) -->
+            <param name="target_speed" value="5.0"/>
+            <param name="d_road_w" value="0.5"/>
+            <param name="dt" value="0.2"/>
+            <param name="d_t_s" value="0.5"/>
+            <param name="n_s_sample" value="1"/>
+            <param name="robot_radius" value="1.0"/>
+        </node>
+    </group>
+    
+    <!-- Optional: Dynamic Reconfigure for parameter tuning -->
+    <node name="rqt_reconfigure" pkg="rqt_reconfigure" type="rqt_reconfigure" output="screen" if="false"/>
+    
+</launch>

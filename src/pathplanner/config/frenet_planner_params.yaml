@@ -1,0 +1,55 @@
+# Frenet Optimal Planner Configuration - PERFORMANCE OPTIMIZED
+# Trajectory Generation Parameters - REDUCED FOR PERFORMANCE
+num_width: 3        # Number of lateral samples (default: 9, heavily reduced for performance)
+num_speed: 3        # Number of speed samples (default: 9, heavily reduced for performance)  
+num_t: 2           # Number of time samples (default: 5, heavily reduced for performance)
+
+# Lane Configuration
+curr_lane_width: 5.0
+left_lane_width: 3.0
+right_lane_width: 3.0
+center_offset: 0.0
+
+# Speed Limits
+highest_speed: 60.0  # km/h
+lowest_speed: 20.0   # km/h
+
+# Time Parameters
+max_t: 5.0
+min_t: 3.0
+tick_t: 0.3
+
+# Cost Function Weights
+k_diff: 1.0    # Difference from target speed
+k_time: 0.5    # Time cost (prefer shorter times)
+k_jerk: 0.8    # Jerk penalty (smooth driving)
+k_lat: 1.0     # Lateral cost (lane keeping)
+k_lon: 1.0     # Longitudinal cost
+
+# Vehicle Constraints
+max_speed: 120.0        # km/h
+max_acceleration: 3.0   # m/s^2
+max_deceleration: 3.0   # m/s^2
+max_curvature: 3.0      # rad/m
+max_jerk_lon: 1.0       # m/s^3
+max_jerk_lat: 1.0       # m/s^3
+
+# Vehicle Dimensions
+vehicle_length: 5.0     # m
+vehicle_width: 2.0      # m
+safety_margin_lon: 1.0
+safety_margin_lat: 0.5
+safety_margin_soft: 0.5
+
+# Collision Detection
+check_collision: true
+use_async: true
+
+# Trajectory Buffer
+traj_max_size: 10
+traj_min_size: 5
+
+# Grid Obstacle Processing (for frenet_planner_adapter)
+grid_obstacle_threshold: 50       # Occupancy probability threshold (0-100) - higher = fewer obstacles
+grid_sample_rate: 3               # Sample every N pixels (lower = denser obstacles, better coverage)
+grid_search_radius: 50.0          # Process obstacles within this radius of vehicle (meters)

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Arguments -->
+    <arg name="path_file" default="$(find pathplanner)/paths/octo_based/smoothed_v1.csv" doc="Path to CSV file containing x,y coordinates"/>
+    <arg name="frame_id" default="world" doc="Frame ID for path markers"/>
+    <arg name="publish_rate" default="1.0" doc="Rate to publish MarkerArray for RViz (Hz)"/>
+    <arg name="marker_scale" default="0.2" doc="Size of waypoint markers"/>
+    <arg name="line_width" default="0.1" doc="Width of path line"/>
+
+    <!-- Launch the path loader -->
+    <node pkg="pathplanner" type="path_loader.py" name="path_loader" output="screen">
+        <param name="path_file" value="$(arg path_file)"/>
+        <param name="frame_id" value="$(arg frame_id)"/>
+        <param name="publish_rate" value="$(arg publish_rate)"/>
+        <param name="marker_scale" value="$(arg marker_scale)"/>
+        <param name="line_width" value="$(arg line_width)"/>
+    </node>
+</launch>

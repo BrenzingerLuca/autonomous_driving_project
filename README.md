@@ -1,4 +1,25 @@
 # Team23_I2Ros_2025
+
+## Third-Party Code Integration
+
+This repository includes code from external sources that has been integrated directly (not as git submodules) for easier team collaboration:
+
+### autoware_ai_messages
+- **Source**: https://github.com/autowarefoundation/autoware_ai_messages.git
+- **Purpose**: ROS message definitions for Autoware AI (ROS1 compatible)
+- **Modifications**: 
+  - Removed git history for easier integration
+  - Added CATKIN_IGNORE files to unused packages (only autoware_msgs is built)
+- **License**: Apache 2.0 (see src/autoware_ai_messages/LICENSE)
+
+### frenet_optimal_planner  
+- **Source**: https://github.com/SS47816/frenet_optimal_planner.git
+- **Purpose**: Frenet coordinate-based trajectory planner for autonomous vehicles
+- **Modifications**:
+  - Removed git history for easier integration
+  - Integrated with Team23 system via custom adapter (src/pathplanner/scripts/frenet_planner_adapter.py)
+- **License**: MIT (see src/frenet_optimal_planner/LICENSE)
+
 ## Questions for Markus Ryll
 - Is the DepthCamera raw value already distance? So it sees to 256m distance in 1m resolution?
 - Do we know vehicle parameters like mass or max steering angle or max acceleration? Useful for control.

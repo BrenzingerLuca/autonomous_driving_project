@@ -1,0 +1,10 @@
+free_thresh: 0.196
+image: octomap_2d_los_filtered.pgm
+mode: trinary
+negate: 0
+occupied_thresh: 0.65
+origin:
+- -87.6
+- -106.2
+- 0.0
+resolution: 0.2

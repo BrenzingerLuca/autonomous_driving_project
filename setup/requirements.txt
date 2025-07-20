@@ -1,0 +1,9 @@
+ultralytics
+numpy
+pandas
+matplotlib
+scipy
+seaborn
+rospy
+ipykernel
+pathfinding
