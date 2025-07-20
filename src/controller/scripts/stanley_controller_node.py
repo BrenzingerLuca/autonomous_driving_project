@@ -14,7 +14,7 @@ class StanleyControllerNode:
         rospy.init_node('stanley_controller_node')
 
         # Stanley parameters
-        self.k = rospy.get_param('~k',0.5)
+        self.k = rospy.get_param('~k', 1)
         self.Kp = rospy.get_param('~Kp', 0.8)
         self.L = rospy.get_param('~wheelbase', 1.28)
         self.max_steer = rospy.get_param('~max_steer_deg', 20.76) * np.pi / 180.0
@@ -70,7 +70,7 @@ class StanleyControllerNode:
         y = self.pose.pose.position.y
         q = self.pose.pose.orientation
         yaw = self.quaternion_to_yaw(q)
-        v = self.velocity.twist.linear.x
+        v = np.hypot(self.velocity.twist.linear.x, self.velocity.twist.linear.y)
 
         # Stanley control
         state = {'x': x, 'y': y, 'yaw': yaw, 'v': v}
@@ -115,7 +115,7 @@ class StanleyControllerNode:
         # Heading error
         theta_e = self.normalize_angle(state['yaw'] - cyaw[target_idx])
         # Cross track error
-        front_axle_vec = [-np.cos(state['yaw'] + np.pi / 2), -np.sin(state['yaw'] + np.pi / 2)] 
+        front_axle_vec = [-np.cos(state['yaw'] + np.pi / 2), -np.sin(state['yaw'] + np.pi / 2)]
         error_front_axle = np.dot([dx[target_idx], dy[target_idx]], front_axle_vec)
         
         # print(np.rad2deg(state['yaw']) , np.rad2deg(cyaw[target_idx]), error_front_axle, target_idx)
@@ -126,7 +126,7 @@ class StanleyControllerNode:
         #k = np.clip(k, 0.4, 2)  # Limit k to a reasonable range
         # Stanley control law
         theta_d = np.arctan2(self.k * error_front_axle, state['v'] + 1e-5) #theta_d is the desired heading angle
-        delta = theta_e + theta_d
+        delta = theta_d  + theta_e 
         delta = np.clip(delta, -self.max_steer, self.max_steer)
 
         # Update last target index
@@ -135,7 +135,7 @@ class StanleyControllerNode:
         else:
             self.last_target_idx = min(target_idx + 1, len(cx) - 1)     
 
-        print(f"theta_d: {np.rad2deg(theta_d):.4f}\tyaw: {np.rad2deg(state['yaw']):.4f}\ttarget yaw: {np.rad2deg(cyaw[target_idx]):.4f}\ttheta_e: {np.rad2deg(theta_e):.4f}\tdelta: {np.rad2deg(delta):.4f}")        
+        print(f"error front axle: {error_front_axle:.4f}\tv: {state['v']:.4f}\ttheta_d: {np.rad2deg(theta_d):.4f}\tyaw: {np.rad2deg(state['yaw']):.4f}\ttarget yaw: {np.rad2deg(cyaw[target_idx]):.4f}\ttheta_e: {np.rad2deg(theta_e):.4f}\tdelta: {np.rad2deg(delta):.4f}")        
         
         return delta, target_idx
 
