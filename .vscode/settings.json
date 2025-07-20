@@ -7,7 +7,7 @@
         "/home/ros/team23_i2ros_2025/devel/lib/python3/dist-packages",
         "/opt/ros/noetic/lib/python3/dist-packages"
     ],
-    "cmake.sourceDirectory": "/home/maxi/team23_i2ros_2025/src",
+    "cmake.sourceDirectory": "/home/ros/team23_i2ros_2025/src",
     "files.associations": {
         "ranges": "cpp"
     }

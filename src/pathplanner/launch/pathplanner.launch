@@ -2,8 +2,10 @@
 <launch>
     <!-- Arguments -->
     <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
-    <arg name="enable_trajectory_posting" default="true" doc="Enable trajectory posting"/>
-    <arg name="trajectory_file" default="$(find pathplanner)/../../trajectories/custom_trajectory/original.csv" doc="Path to trajectory file"/>
+    <arg name="enable_path_posting" default="true" doc="Enable path posting"/>
+    <arg name="enable_frenet_planner" default="false" doc="Enable frenet optimal planner for trajectory planning"/>
+    <arg name="path_file" default="$(find pathplanner)/paths/octo_based/smoothed_v1.csv" doc="Path to path file"/>
+    <arg name="filter_distance" default="0.1" doc="Minimum distance between path points (meters)"/>
 
     <!-- Launch the pose logger -->
     <group if="$(arg enable_pose_logging)">
@@ -15,13 +17,20 @@
         </node>
     </group>
     
-    <!-- Launch the trajectory poster -->
-    <group if="$(arg enable_trajectory_posting)">
-        <node pkg="pathplanner" type="trajectory_poster_python.py" name="trajectory_poster_python" output="screen">
-            <param name="trajectory_file" value="$(arg trajectory_file)"/>
-            <param name="publish_rate" value="1.0"/>
-            <param name="target_velocity" value="5.0"/>
+    <!-- Launch the path loader (loads path once as MarkerArray) -->
+    <group if="$(arg enable_path_posting)">
+        <node pkg="pathplanner" type="path_loader.py" name="path_loader" output="screen">
+            <param name="path_file" value="$(arg path_file)"/>
             <param name="frame_id" value="world"/>
+            <param name="filter_distance" value="$(arg filter_distance)"/>
         </node>
+    </group>
+    
+    <!-- Frenet Optimal Planner -->
+    <group if="$(arg enable_frenet_planner)">
+        <include file="$(find pathplanner)/launch/frenet_planner.launch">
+            <arg name="path_file" value="$(arg path_file)"/>
+            <arg name="enable_frenet_planner" value="true"/>
+        </include>
     </group>
 </launch>

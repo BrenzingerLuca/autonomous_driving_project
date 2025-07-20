@@ -1,0 +1,50 @@
+filtered_obstacles: !!python/object/apply:numpy.core.multiarray.scalar
+- &id001 !!python/object/apply:numpy.dtype
+  args:
+  - i8
+  - false
+  - true
+  state: !!python/tuple
+  - 3
+  - <
+  - null
+  - null
+  - null
+  - -1
+  - -1
+  - 0
+- !!binary |
+  +RwAAAAAAAA=
+interval: 1
+max_ray_distance: 100
+original_obstacles: !!python/object/apply:numpy.core.multiarray.scalar
+- *id001
+- !!binary |
+  hf0EAAAAAAA=
+ray_angles_deg:
+- 0
+- 45
+- 90
+- 135
+- 180
+- 225
+- 270
+- 315
+ray_directions: 8
+reduction_percent: !!python/object/apply:numpy.core.multiarray.scalar
+- !!python/object/apply:numpy.dtype
+  args:
+  - f8
+  - false
+  - true
+  state: !!python/tuple
+  - 3
+  - <
+  - null
+  - null
+  - null
+  - -1
+  - -1
+  - 0
+- !!binary |
+  hVOk/tpuWEA=

@@ -1,0 +1,6 @@
+# Request (empty - just asking for the path)
+---
+# Response
+PathPoint[] path_points   # Array of path points
+bool success             # Whether the request was successful
+string message          # Status message

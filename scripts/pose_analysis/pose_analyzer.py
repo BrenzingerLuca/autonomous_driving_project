@@ -180,7 +180,8 @@ class PoseAnalyzer:
             result[log_file] = (
                 group['x'].values,
                 group['y'].values,
-                group['z'].values
+                group['z'].values,
+                group['timestamp'].values
             )
         return result
 

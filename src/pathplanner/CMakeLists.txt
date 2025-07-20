@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 2.8.3)
-project(pathplanner)
+
+# Set policy to use NEW behavior for project() VERSION
+cmake_policy(SET CMP0048 NEW)
+
+project(pathplanner VERSION 1.0.0)
 
 # Compiler flags for C++11
 include(CheckCXXCompilerFlag)
@@ -15,11 +19,17 @@ endif()
 # Find catkin and dependencies
 find_package(catkin REQUIRED COMPONENTS
   geometry_msgs
+  nav_msgs
   roscpp
   rospy
   std_msgs
   message_generation
   roslib
+  frenet_optimal_planner
+  autoware_msgs
+  tf2_ros
+  tf2_geometry_msgs
+  perception
 )
 
 # Message files
@@ -27,6 +37,13 @@ add_message_files(
   FILES
   FrenetTrajectory.msg
   TrajectoryPoint.msg
+  PathPoint.msg
+)
+
+# Service files
+add_service_files(
+  FILES
+  GetPath.srv
 )
 
 # Generate messages
@@ -34,17 +51,24 @@ generate_messages(
   DEPENDENCIES
   std_msgs
   geometry_msgs
+  nav_msgs
 )
 
 # Catkin package
 catkin_package(
   CATKIN_DEPENDS
     geometry_msgs
+    nav_msgs
     roscpp
     rospy
     std_msgs
     message_runtime
     roslib
+    frenet_optimal_planner
+    autoware_msgs
+    tf2_ros
+    tf2_geometry_msgs
+    perception
 )
 
 # Include directories
@@ -59,7 +83,9 @@ add_dependencies(pose_logger_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_E
 
 # Install Python scripts
 catkin_install_python(PROGRAMS
-  scripts/trajectory_poster_python.py
+  scripts/path_loader.py
+  scripts/path_service.py
+  scripts/frenet_planner_adapter.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

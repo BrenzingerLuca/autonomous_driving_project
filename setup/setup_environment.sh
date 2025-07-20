@@ -133,6 +133,12 @@ install_ros_noetic() {
         echo "source /opt/ros/noetic/setup.bash" >> ~/.bashrc
         print_status "Added ROS setup to ~/.bashrc"
     fi
+    
+    # Add Python user scripts to PATH
+    if ! grep -q "export PATH=\"\$HOME/.local/bin:\$PATH\"" ~/.bashrc; then
+        echo "export PATH=\"\$HOME/.local/bin:\$PATH\"" >> ~/.bashrc
+        print_status "Added Python user scripts to PATH in ~/.bashrc"
+    fi
 }
 
 # Fix rqt_graph UTF-8 issue
@@ -278,6 +284,7 @@ main() {
     print_status "================================================================"
     print_status "Setup completed!"
     print_status "Please run 'source ~/.bashrc' or restart your terminal"
+    print_status "This will add Python user scripts to PATH (jupyter, ipython, etc.)"
     print_status "Build the ROS workspace with: catkin build"
     print_status "Run with: roslaunch system autonomous_system.launch"
     print_status ""

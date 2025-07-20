@@ -24,9 +24,19 @@
 
     <!-- Optional map server + static tf -->
     <group if="$(arg enable_map)">
+        <!-- Original full octomap -->
         <node name="map_server" pkg="map_server" type="map_server"
             args="$(find perception)/data/octomap_2d.yaml"
             output="screen" />
+        
+        <!-- Line-of-sight filtered octomap -->
+        <node name="map_server_los_filtered" pkg="map_server" type="map_server"
+            args="$(find perception)/data/octomap_2d_los_filtered.yaml"
+            output="screen">
+            <remap from="map" to="map_los_filtered"/>
+            <remap from="map_metadata" to="map_los_filtered_metadata"/>
+        </node>
+        
         <node pkg="tf" type="static_transform_publisher" name="map_to_world_broadcaster"
             args="0 0 0 0 0 0 map world 100" />
     </group>
