@@ -3,6 +3,7 @@
 import rospy
 import numpy as np
 from geometry_msgs.msg import PoseStamped, TwistStamped, PointStamped
+from nav_msgs.msg import Path
 from simulation.msg import VehicleControl
 from pathplanner.msg import FrenetTrajectory
 import math
@@ -30,7 +31,7 @@ class StanleyControllerNode:
         self.control_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=1)
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_cb)
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.velocity_cb)
-        rospy.Subscriber('/trajectory', FrenetTrajectory, self.trajectory_cb)
+        rospy.Subscriber('/local_planner/current_trajectory', Path, self.trajectory_cb)
         self.target_point_pub = rospy.Publisher('/stanley/target_point', PointStamped, queue_size=1)
 
         self.timer = rospy.Timer(rospy.Duration(self.dt), self.control_loop)
@@ -44,26 +45,33 @@ class StanleyControllerNode:
 
     def trajectory_cb(self, msg):
         self.trajectory = msg
-        # Convert trajectory points to numpy arrays for efficiency
-        self.cx = np.array([p.x for p in msg.points])
-        self.cy = np.array([p.y for p in msg.points])
-        self.cyaw = np.array([p.theta for p in msg.points])
+        if len(msg.poses) > 2:
+            # Convert trajectory points to numpy arrays for efficiency
+            self.cx = np.array([p.pose.position.x for p in msg.poses])
+            self.cy = np.array([p.pose.position.y for p in msg.poses])
+            self.cyaw = np.array([self.quaternion_to_yaw(p.pose.orientation) for p in msg.poses])
+        else:
+            rospy.logwarn("Stanley: Received trajectory with less than 3 poses.")
 
     def control_loop(self, event):
         # print(f'{self.pose is None}; {self.velocity is None}; {self.trajectory is None} \n')
         if self.pose is None or self.velocity is None or self.trajectory is None:
             return
-        if len(self.trajectory.points) < 2:
+        if len(self.trajectory.poses) < 2:
             rospy.logwarn_throttle(5.0, "Stanley: Trajectory not received or too short.")
             return
 
         #pprint(vars(event))
 
         # Extract trajectory arrays
-        cx = getattr(self, 'cx', np.array([p.x for p in self.trajectory.points]))
-        cy = getattr(self, 'cy', np.array([p.y for p in self.trajectory.points]))
-        cyaw = getattr(self, 'cyaw', np.array([p.theta for p in self.trajectory.points]))
-        target_speed = self.trajectory.points[0].v if hasattr(self.trajectory.points[0], 'v') else 2.0
+        #cx = getattr(self, 'cx', np.array([p.pose.position.x for p in msg.poses]))
+        #cy = getattr(self, 'cy', np.array([p.pose.position.y for p in msg.poses]))
+        #cyaw = getattr(self, 'cyaw', np.array([self.quaternion_to_yaw(p.pose.orientation) for p in msg.poses]))
+        cx = self.cx
+        cy = self.cy
+        cyaw = self.cyaw
+        target_speed = 4.0  # Default target speed
+        #target_speed = self.trajectory.points[0].v if hasattr(self.trajectory.points[0], 'v') else 2.0
 
         # Vehicle state
         x = self.pose.pose.position.x
