@@ -13,9 +13,9 @@
         <param name="vehicle_length" value="4.0"/>
         
         <!-- Grid obstacle processing parameters -->
-        <param name="grid_obstacle_threshold" value="30"/>  <!-- Occupancy threshold 0-100 -->
-        <param name="grid_sample_rate" value="1"/>          <!-- Sample every pixel (0.2m resolution) -->
-        <param name="grid_search_radius" value="100.0"/>    <!-- Search radius in meters -->
+        <param name="grid_obstacle_threshold" value="50"/>      <!-- Higher threshold = fewer obstacles -->
+        <param name="grid_sample_rate" value="3"/>              <!-- Sample every N pixels -->
+        <param name="grid_search_radius" value="50.0"/>         <!-- Search radius for nearby obstacles -->
     </node>
     
     <!-- Frenet Optimal Planner -->
