@@ -44,6 +44,20 @@ class FrenetPlannerAdapter:
         self.obstacles_pub = rospy.Publisher('/planner_adapter/obstacles/objects', DetectedObjectArray, queue_size=10)
         self.global_segment_path_pub = rospy.Publisher('/planner_adapter/path/global_segment_path', Path, queue_size=10)
         
+        # State variables - INITIALIZE BEFORE SUBSCRIBERS
+        self.current_pose = None
+        self.current_twist = None
+        self.reference_path = None
+        self.current_path_idx = 0  # Track current position along path
+        self.occupancy_grid = None  # Store the latest occupancy grid
+        self.grid_obstacles = []  # Cache processed grid obstacles
+        self.static_grid_obstacles = []  # Pre-processed static obstacles
+        self.grid_processed = False  # Flag to track if static map was processed
+        
+        # Parameters for grid processing
+        self.grid_obstacle_threshold = rospy.get_param('~grid_obstacle_threshold', 50)  # Higher threshold = fewer obstacles
+        self.grid_sample_rate = rospy.get_param('~grid_sample_rate', 3)  # Sample every N pixels
+        self.grid_search_radius = rospy.get_param('~grid_search_radius', 50.0)  # Search radius for nearby obstacles
             
         # Subscribers to your system
         self.global_path_sub = rospy.Subscriber('/planner_adapter/path/global_full_path', Path, self.global_path_callback)
@@ -51,7 +65,7 @@ class FrenetPlannerAdapter:
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
         self.objects_sub = rospy.Subscriber('/perception/object_detector/detections', BoundingBoxes, self.objects_callback)
         self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', Float32MultiArray, self.car_positions_callback)
-        self.map_sub = rospy.Subscriber('/map', OccupancyGrid, self.map_callback)
+        self.map_sub = rospy.Subscriber('/map_los_filtered', OccupancyGrid, self.map_callback)
         
         # Subscribers from frenet planner outputs
         self.frenet_cmd_sub = rospy.Subscriber('/planner_frenet/vehicle_command', VehicleCmd, self.frenet_cmd_callback)
@@ -59,34 +73,29 @@ class FrenetPlannerAdapter:
         # Publishers for your system outputs
         self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
         
-        # State variables
-        self.current_pose = None
-        self.current_twist = None
-        self.reference_path = None
-        self.current_path_idx = 0  # Track current position along path
-        self.occupancy_grid = None  # Store the latest occupancy grid
-        self.grid_obstacles = []  # Cache processed grid obstacles
-        
-        # Parameters for grid processing
-        self.grid_obstacle_threshold = rospy.get_param('~grid_obstacle_threshold', 50)  # Occupancy probability threshold (0-100)
-        self.grid_sample_rate = rospy.get_param('~grid_sample_rate', 1)  # Sample every N pixels (1 = every pixel for 0.2m resolution)
-        self.grid_search_radius = rospy.get_param('~grid_search_radius', 100.0)  # Only process grid within this radius (meters) of car
-        
         # Timer for publishing odometry (grid processing only when car moves)
         self.timer = rospy.Timer(rospy.Duration(0.1), self.publish_odometry)
         
-        # Static map processing - only process once when map is received
-        self.static_grid_obstacles = []  # Pre-processed static obstacles
-        self.grid_processed = False  # Flag to track if static map was processed
-        
         rospy.loginfo("Frenet Planner Adapter initialized")
-        rospy.loginfo("Waiting for reference path from path_loader...")
+        rospy.loginfo("Waiting for reference path and occupancy grid...")
+        rospy.loginfo("Status: Path={}, Map={}".format(
+            "✓" if self.reference_path else "✗", 
+            "✓" if self.occupancy_grid else "✗"
+        ))
 
     def global_path_callback(self, msg):
         """Receive reference path from path_loader."""
         self.reference_path = msg
         self.current_path_idx = 0  # Reset path index when new path is received
         rospy.loginfo(f"Received reference path with {len(msg.poses)} poses")
+        rospy.loginfo("Status: Path=✓, Map={}".format("✓" if self.occupancy_grid else "✗"))
+        
+        # If we already have a map but haven't processed it, do it now
+        if self.occupancy_grid is not None and not self.grid_processed:
+            rospy.loginfo("Processing occupancy grid...")
+            self.process_static_occupancy_grid()
+            self.grid_processed = True
+            rospy.loginfo(f"Static map processed: {len(self.static_grid_obstacles)} total obstacles found")
 
     def pose_callback(self, msg):
         """Store current pose for odometry publishing."""
@@ -170,12 +179,17 @@ class FrenetPlannerAdapter:
             return  # Static map already processed
             
         self.occupancy_grid = msg
-        rospy.loginfo(f"Processing static occupancy grid: {msg.info.width}x{msg.info.height}, resolution: {msg.info.resolution}m/pixel")
+        rospy.loginfo(f"Received occupancy grid: {msg.info.width}x{msg.info.height}, resolution: {msg.info.resolution}m/pixel")
+        rospy.loginfo("Status: Path={}, Map=✓".format("✓" if self.reference_path else "✗"))
         
-        # Process the entire static map once
-        self.process_static_occupancy_grid()
-        self.grid_processed = True
-        rospy.loginfo(f"Static map processed: {len(self.static_grid_obstacles)} total obstacles found")
+        # If we have the reference path, process immediately
+        if self.reference_path is not None:
+            rospy.loginfo("Processing occupancy grid...")
+            self.process_static_occupancy_grid()
+            self.grid_processed = True
+            rospy.loginfo(f"Static map processed: {len(self.static_grid_obstacles)} total obstacles found")
+        else:
+            rospy.loginfo("Occupancy grid received, waiting for reference path before processing...")
 
     def update_grid_obstacles(self, event):
         """Timer callback to update grid obstacles."""
@@ -183,22 +197,23 @@ class FrenetPlannerAdapter:
             self.process_occupancy_grid()
 
     def process_static_occupancy_grid(self):
-        """Process the entire static occupancy grid once to extract all obstacle points."""
+        """Process the entire static occupancy grid once and extract all obstacles."""
         if self.occupancy_grid is None:
             return
             
         grid = self.occupancy_grid
         
         # Grid properties
-        resolution = grid.info.resolution  # meters per pixel (should be 0.2)
+        resolution = grid.info.resolution  # meters per pixel
         origin_x = grid.info.origin.position.x
         origin_y = grid.info.origin.position.y
         width = grid.info.width
         height = grid.info.height
         
-        obstacles = []
+        # Extract all obstacles from grid
+        all_obstacles = []
+        rospy.loginfo("Extracting obstacles from occupancy grid...")
         
-        # Process entire grid with sampling rate (1 = every pixel for 0.2m resolution)
         for y in range(0, height, self.grid_sample_rate):
             for x in range(0, width, self.grid_sample_rate):
                 # Get occupancy probability (0-100, -1=unknown)
@@ -211,10 +226,10 @@ class FrenetPlannerAdapter:
                         # Convert grid coordinates to world coordinates
                         world_x = origin_x + x * resolution
                         world_y = origin_y + y * resolution
-                        obstacles.append((world_x, world_y))
+                        all_obstacles.append((world_x, world_y))
         
-        self.static_grid_obstacles = obstacles
-        rospy.loginfo(f"Processed static map: {len(obstacles)} obstacles at {resolution}m resolution")
+        rospy.loginfo(f"Found {len(all_obstacles)} total obstacles in occupancy grid")
+        self.static_grid_obstacles = all_obstacles
 
     def get_nearby_grid_obstacles(self):
         """Get grid obstacles within search radius of current vehicle position."""
