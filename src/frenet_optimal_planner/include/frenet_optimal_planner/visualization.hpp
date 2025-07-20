@@ -23,7 +23,7 @@
 
 namespace fop
 {
-double MARKER_DISPLAY_DURATION = 0.1;
+double MARKER_DISPLAY_DURATION = 2.0;
 
 /* --------------------- Collision Detector Marker Scale -------------------- */
 
