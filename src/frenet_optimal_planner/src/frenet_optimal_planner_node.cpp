@@ -333,7 +333,7 @@ void FrenetOptimalPlannerNode::publishRefSpline(const fop::Path& path)
   ref_path_pub.publish(ref_path_msg);
 }
 
-// Publish the current path (for Rviz and MPC)
+// Publish the current path (for Rviz and MPC/Stanley Controller)
 void FrenetOptimalPlannerNode::publishCurrTraj(const fop::Path& path)
 {
   nav_msgs::Path curr_trajectory_msg;
