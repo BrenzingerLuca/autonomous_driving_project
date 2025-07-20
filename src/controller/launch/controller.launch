@@ -3,6 +3,6 @@
     <!-- Controller launch file -->
     <!-- This file launches the main controller for the autonomous vehicle -->
     
-    <!-- Include the PID controller -->
-    <include file="$(find controller)/launch/pid_controller.launch"/>
+    <!-- Include the preferred controller -->
+    <include file="$(find controller)/launch/stanley_controller.launch"/>
 </launch>
