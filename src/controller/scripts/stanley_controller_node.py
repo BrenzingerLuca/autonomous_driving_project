@@ -15,7 +15,7 @@ class StanleyControllerNode:
         rospy.init_node('stanley_controller_node')
 
         # Stanley parameters
-        self.k = rospy.get_param('~k', 1)
+        self.k = rospy.get_param('~k', 1.4)
         self.Kp = rospy.get_param('~Kp', 0.8)
         self.L = rospy.get_param('~wheelbase', 1.28)
         self.max_steer = rospy.get_param('~max_steer_deg', 20.76) * np.pi / 180.0
@@ -44,14 +44,55 @@ class StanleyControllerNode:
         self.velocity = msg
 
     def trajectory_cb(self, msg):
-        self.trajectory = msg
+        
         if len(msg.poses) > 2:
+            self.trajectory = msg
             # Convert trajectory points to numpy arrays for efficiency
             self.cx = np.array([p.pose.position.x for p in msg.poses])
             self.cy = np.array([p.pose.position.y for p in msg.poses])
             self.cyaw = np.array([self.quaternion_to_yaw(p.pose.orientation) for p in msg.poses])
-        else:
-            rospy.logwarn("Stanley: Received trajectory with less than 3 poses.")
+        #else:
+            #rospy.logwarn("Stanley: Received trajectory with less than 3 poses.")
+
+    def compute_curvature(self, cx, cy, window=6):
+        """
+        Compute the maximum curvature over the next 'window' trajectory points.
+        Returns the maximum curvature value.
+        """
+        max_curvature = 0.0
+        for i in range(len(cx) - 2):
+            point_distance = np.hypot(cx[i] - self.pose.pose.position.x, cy[i] - self.pose.pose.position.y)
+            if point_distance > window:
+                break  # Stop if we are beyond the window distance
+            x1, y1 = cx[i], cy[i]
+            x2, y2 = cx[i+1], cy[i+1]
+            x3, y3 = cx[i+2], cy[i+2]
+            # Calculate curvature using three consecutive points
+            a = np.hypot(x2 - x1, y2 - y1)
+            b = np.hypot(x3 - x2, y3 - y2)
+            c = np.hypot(x3 - x1, y3 - y1)
+            s = (a + b + c) / 2
+            area = max(s * (s - a) * (s - b) * (s - c), 0)
+            if area == 0:
+                curvature = 0
+            else:
+                area = np.sqrt(area)
+                curvature = 4 * area / (a * b * c)
+            max_curvature = max(max_curvature, curvature)
+            print(f"Max Curvature between points {i}, {i+1}, {i+2}: {max_curvature:.4f}")
+        return max_curvature
+
+    def adjust_target_speed(self, base_speed, cx, cy, curvature_window=6, min_speed=1.0, max_curvature=0.07):
+        """
+        Reduce target speed if curvature is too high in the next curvature_window points.
+        """
+        curvature = self.compute_curvature(cx, cy, window=curvature_window)
+        if curvature > max_curvature:
+            # Reduce speed proportionally to curvature
+            reduced_speed = max(min_speed, base_speed * (max_curvature / curvature))
+            rospy.loginfo(f"Curvature {curvature:.3f} > {max_curvature:.3f}, reducing speed to {reduced_speed:.2f}")
+            return reduced_speed
+        return base_speed
 
     def control_loop(self, event):
         # print(f'{self.pose is None}; {self.velocity is None}; {self.trajectory is None} \n')
@@ -61,17 +102,10 @@ class StanleyControllerNode:
             rospy.logwarn_throttle(5.0, "Stanley: Trajectory not received or too short.")
             return
 
-        #pprint(vars(event))
-
-        # Extract trajectory arrays
-        #cx = getattr(self, 'cx', np.array([p.pose.position.x for p in msg.poses]))
-        #cy = getattr(self, 'cy', np.array([p.pose.position.y for p in msg.poses]))
-        #cyaw = getattr(self, 'cyaw', np.array([self.quaternion_to_yaw(p.pose.orientation) for p in msg.poses]))
         cx = self.cx
         cy = self.cy
         cyaw = self.cyaw
-        target_speed = 4.0  # Default target speed
-        #target_speed = self.trajectory.points[0].v if hasattr(self.trajectory.points[0], 'v') else 2.0
+        base_target_speed = 4.0  # Default target speed
 
         # Vehicle state
         x = self.pose.pose.position.x
@@ -92,6 +126,9 @@ class StanleyControllerNode:
         target_point_msg.point.y = cy[target_idx]
         target_point_msg.point.z = 0.0
         self.target_point_pub.publish(target_point_msg)
+
+        # Adjust target speed based on curvature
+        target_speed = self.adjust_target_speed(base_target_speed, cx, cy, curvature_window=10, min_speed=1.0, max_curvature=0.05)
 
         # PID speed control
         throttle = self.Kp * (target_speed - v)
@@ -143,7 +180,7 @@ class StanleyControllerNode:
         else:
             self.last_target_idx = min(target_idx + 1, len(cx) - 1)     
 
-        print(f"error front axle: {error_front_axle:.4f}\tv: {state['v']:.4f}\ttheta_d: {np.rad2deg(theta_d):.4f}\tyaw: {np.rad2deg(state['yaw']):.4f}\ttarget yaw: {np.rad2deg(cyaw[target_idx]):.4f}\ttheta_e: {np.rad2deg(theta_e):.4f}\tdelta: {np.rad2deg(delta):.4f}")        
+        # print(f"error front axle: {error_front_axle:.4f}\tv: {state['v']:.4f}\ttheta_d: {np.rad2deg(theta_d):.4f}\tyaw: {np.rad2deg(state['yaw']):.4f}\ttarget yaw: {np.rad2deg(cyaw[target_idx]):.4f}\ttheta_e: {np.rad2deg(theta_e):.4f}\tdelta: {np.rad2deg(delta):.4f}")        
         
         return delta, target_idx
 
