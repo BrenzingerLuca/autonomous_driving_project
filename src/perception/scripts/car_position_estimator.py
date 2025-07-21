@@ -50,7 +50,7 @@ class CarPositionEstimatorNode:
         self.marker_pub = rospy.Publisher(
             '/perception/car_position_detector/car_markers', Marker, queue_size=10)
         self.pub_car_positions = rospy.Publisher(
-            '/perception/car_position_detector/yolo/car_positions', 
+            '/perception/car_position_detector/car_positions', 
             Float32MultiArray, queue_size=10)
 
         # Subscribe to detection and depth topics with synchronization
