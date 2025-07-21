@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # Load the pose log
-pose_log_path = "car_logs/pose/pose_log_20250718_194730.csv"
+pose_log_path = "car_logs/pose/pose_log_20250721_205625.csv"
 df = pd.read_csv(pose_log_path)
 
 # Extract x and y coordinates
@@ -21,6 +21,20 @@ kappa = (dx * ddy - dy * ddx) / (dx**2 + dy**2)**1.5
 
 # Replace any NaN or infinite values with zero
 kappa = np.nan_to_num(kappa)
+
+# Apply a moving average filter to smooth the curvature
+window_size = 3
+kappa_smooth = np.convolve(kappa, np.ones(window_size)/window_size, mode='same')
+kappa = kappa_smooth
+
+# Plot curvature
+plt.figure(figsize=(10, 6))
+plt.plot(kappa_smooth)
+plt.title('Curvature (kappa) vs Point Index')
+plt.xlabel('Point Index')
+plt.ylabel('Curvature (1/m)')
+plt.grid(True)
+plt.show()
 
 # Set the correct wheelbase (in meters)
 L = 2.63

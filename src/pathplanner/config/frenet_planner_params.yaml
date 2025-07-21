@@ -11,8 +11,8 @@ right_lane_width: 3.0
 center_offset: 0.0
 
 # Speed Limits
-highest_speed: 60.0  # km/h
-lowest_speed: 20.0   # km/h
+highest_speed: 40.0  # km/h
+lowest_speed: 0.0   # km/h
 
 # Time Parameters
 max_t: 5.0
@@ -30,15 +30,15 @@ k_lon: 1.0     # Longitudinal cost
 max_speed: 50.0         # km/h
 max_acceleration: 3.0   # m/s^2
 max_deceleration: 3.0   # m/s^2
-max_curvature: 3.0      # rad/m
+max_curvature: 0.16     # rad/m (based on actual vehicle turning capability)
 max_jerk_lon: 1.0       # m/s^3
 max_jerk_lat: 1.0       # m/s^3
 
 # Vehicle Dimensions
-vehicle_length: 5.0     # m
+vehicle_length: 4.4     # m
 vehicle_width: 2.0      # m
 safety_margin_lon: 1.0
-safety_margin_lat: 0.5
+safety_margin_lat: 1.5
 safety_margin_soft: 0.5
 
 # Collision Detection

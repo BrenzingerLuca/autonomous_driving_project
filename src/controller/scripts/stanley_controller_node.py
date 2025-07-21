@@ -105,7 +105,7 @@ class StanleyControllerNode:
         cx = self.cx
         cy = self.cy
         cyaw = self.cyaw
-        base_target_speed = 4.0  # Default target speed
+        base_target_speed = 5.0  # Default target speed
 
         # Vehicle state
         x = self.pose.pose.position.x
