@@ -10,7 +10,7 @@
         <param name="path_file" value="$(arg path_file)"/>
         <param name="frame_id" value="world"/>
         <param name="vehicle_width" value="2.0"/>
-        <param name="vehicle_length" value="4.0"/>
+        <param name="vehicle_length" value="4.4"/>
         
         <!-- Grid obstacle processing parameters -->
         <param name="grid_obstacle_threshold" value="50"/>      <!-- Higher threshold = fewer obstacles -->
@@ -33,7 +33,7 @@
             <param name="curr_traj_topic" value="/local_planner/current_trajectory"/>
             <param name="next_traj_topic" value="/local_planner/next_trajectory"/>
             <param name="ref_path_topic" value="/local_planner/ref_path"/>
-            <param name="vehicle_cmd_topic" value="/planner_frenet/vehicle_command"/>
+            <param name="vehicle_cmd_topic" value="/local_planner/vehicle_command"/>
             
             <!-- Legacy parameters (can be overridden by YAML) -->
             <param name="target_speed" value="5.0"/>
