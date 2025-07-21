@@ -10,7 +10,7 @@
         <param name="path_file" value="$(arg path_file)"/>
         <param name="frame_id" value="world"/>
         <param name="vehicle_width" value="2.0"/>
-        <param name="vehicle_length" value="4.0"/>
+        <param name="vehicle_length" value="4.4"/>
         
         <!-- Grid obstacle processing parameters -->
         <param name="grid_obstacle_threshold" value="50"/>      <!-- Higher threshold = fewer obstacles -->
