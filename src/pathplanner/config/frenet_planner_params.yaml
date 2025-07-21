@@ -27,7 +27,7 @@ k_lat: 1.0     # Lateral cost (lane keeping)
 k_lon: 1.0     # Longitudinal cost
 
 # Vehicle Constraints
-max_speed: 120.0        # km/h
+max_speed: 50.0         # km/h
 max_acceleration: 3.0   # m/s^2
 max_deceleration: 3.0   # m/s^2
 max_curvature: 3.0      # rad/m
@@ -46,8 +46,8 @@ check_collision: true
 use_async: true
 
 # Trajectory Buffer
-traj_max_size: 10
-traj_min_size: 5
+traj_max_size: 15
+traj_min_size: 8
 
 # Grid Obstacle Processing (for frenet_planner_adapter)
 grid_obstacle_threshold: 50       # Occupancy probability threshold (0-100) - higher = fewer obstacles
