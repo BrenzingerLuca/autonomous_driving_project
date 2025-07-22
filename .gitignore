@@ -5,4 +5,5 @@ logs
 .vscode
 __pycache__
 scripts/traffic_light_detector/data/
+scripts/traffic_light_detector/dataset
 

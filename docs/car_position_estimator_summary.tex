@@ -1,0 +1,439 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+
+\geometry{margin=2.5cm}
+\pgfplotsset{compat=1.17}
+
+\title{Car Position Estimator Node\\Technical Documentation}
+\author{Team23}
+\date{July 2025}
+
+\begin{document}
+
+\maketitle
+
+\section{Overview}
+The Car Position Estimator Node is a ROS perception component that estimates 3D positions of detected vehicles using object detection bounding boxes and depth information. The node combines computer vision techniques with coordinate transformations to track multiple vehicles in 3D space and publish their positions as structured JSON data for downstream autonomous driving tasks.
+
+\section{System Architecture}
+
+\subsection{ROS Topic Interface}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=2cm,
+    block/.style={rectangle, draw, fill=blue!20, text width=3cm, text centered, rounded corners, minimum height=1cm},
+    subscriber/.style={rectangle, draw, fill=green!20, text width=3.5cm, text centered, rounded corners, minimum height=0.8cm},
+    publisher/.style={rectangle, draw, fill=red!20, text width=3.5cm, text centered, rounded corners, minimum height=0.8cm},
+    arrow/.style={thick,->,>=stealth}
+]
+
+% Central node
+\node[block] (node) {Car Position\\Estimator Node};
+
+% Subscribers (left side)
+\node[subscriber, above left=1cm and 3cm of node] (camera_info) {\texttt{camera\_info}\\(CameraInfo)};
+\node[subscriber, left=3cm of node] (detections) {\texttt{object\_detector/\\detections}\\(BoundingBoxes)};
+\node[subscriber, below left=1cm and 3cm of node] (depth) {\texttt{depth\_image\_float}\\(Image)};
+
+% Publishers (right side)
+\node[publisher, above right=1cm and 3cm of node] (markers) {\texttt{car\_markers}\\(Marker)};
+\node[publisher, right=3cm of node] (positions) {\texttt{car\_positions}\\(String/JSON)};
+\node[publisher, below right=1cm and 3cm of node] (tf) {TF Transforms\\(TransformStamped)};
+
+% Arrows
+\draw[arrow] (camera_info) -- (node);
+\draw[arrow] (detections) -- (node);
+\draw[arrow] (depth) -- (node);
+\draw[arrow] (node) -- (markers);
+\draw[arrow] (node) -- (positions);
+\draw[arrow] (node) -- (tf);
+
+\end{tikzpicture}
+\caption{ROS Topic Interface Overview}
+\label{fig:ros_interface}
+\end{figure}
+
+\subsubsection{Subscribed Topics}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|p{4cm}|}
+\hline
+\textbf{Topic Name} & \textbf{Message Type} & \textbf{Description} \\
+\hline
+\texttt{/Unity\_ROS\_message\_Rx/OurCar/\\Sensors/RGBCameraRight/camera\_info} & \texttt{CameraInfo} & Camera intrinsic parameters (focal length, principal point, resolution) \\
+\hline
+\texttt{/perception/object\_detector/\\detections} & \texttt{BoundingBoxes} & 2D bounding boxes of detected vehicles with confidence scores \\
+\hline
+\texttt{/perception/depth\_image\_float} & \texttt{Image} & Depth image providing distance information for each pixel \\
+\hline
+\end{tabular}
+\caption{Subscribed Topics}
+\end{table}
+
+\subsubsection{Published Topics}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|p{4cm}|}
+\hline
+\textbf{Topic Name} & \textbf{Message Type} & \textbf{Description} \\
+\hline
+\texttt{/perception/car\_position\_detector/\\car\_markers} & \texttt{Marker} & RViz visualization markers for detected cars and movement arrows \\
+\hline
+\texttt{/perception/car\_position\_detector/\\car\_positions} & \texttt{String} & JSON-formatted car data containing structured information for each detected vehicle \\
+\hline
+TF Transforms & \texttt{TransformStamped} & Coordinate transforms from world frame to individual car positions \\
+\hline
+\end{tabular}
+\caption{Published Topics}
+\end{table}
+
+\section{Algorithm Pipeline}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=1.5cm,
+    process/.style={rectangle, draw, fill=orange!20, text width=2.5cm, text centered, rounded corners, minimum height=1cm},
+    decision/.style={diamond, draw, fill=yellow!20, text width=2cm, text centered, aspect=2},
+    data/.style={ellipse, draw, fill=cyan!20, text width=2cm, text centered},
+    arrow/.style={thick,->,>=stealth}
+]
+
+% Input data
+\node[data] (input1) {Bounding Boxes};
+\node[data, right=of input1] (input2) {Depth Image};
+\node[data, right=of input2] (input3) {Camera Info};
+
+% Processing steps
+\node[process, below=of input2] (sync) {Message\\Synchronization};
+\node[decision, below=of sync] (check) {Valid\\Detection?};
+\node[process, below left=of check] (extract) {Extract Depth\\Points};
+\node[process, below=of extract] (calc3d) {Calculate 3D\\Position};
+\node[process, below=of calc3d] (transform) {Transform to\\World Frame};
+\node[process, below=of transform] (track) {Track \& Filter\\Position};
+\node[process, below=of track] (format) {Format as\\JSON Dictionary};
+\node[process, below=of format] (publish) {Publish Results};
+
+% Arrows
+\draw[arrow] (input1) -- (sync);
+\draw[arrow] (input2) -- (sync);
+\draw[arrow] (input3) -- (sync);
+\draw[arrow] (sync) -- (check);
+\draw[arrow] (check) -- node[left] {Yes} (extract);
+\draw[arrow] (check.east) -- ++(2,0) node[right] {No} -- ++(0,-9) -- (publish.east);
+\draw[arrow] (extract) -- (calc3d);
+\draw[arrow] (calc3d) -- (transform);
+\draw[arrow] (transform) -- (track);
+\draw[arrow] (track) -- (format);
+\draw[arrow] (format) -- (publish);
+
+\end{tikzpicture}
+\caption{Algorithm Processing Pipeline}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Mathematical Formulations}
+
+\subsection{3D Position Calculation}
+The node converts 2D pixel coordinates to 3D camera coordinates using the pinhole camera model:
+
+\begin{align}
+X_{cam} &= \frac{(u - c_x) \cdot Z}{f_x} \\
+Y_{cam} &= \frac{(v - c_y) \cdot Z}{f_y} \\
+Z_{cam} &= \text{depth}(u,v)
+\end{align}
+
+Where:
+\begin{itemize}
+\item $(u,v)$ are pixel coordinates
+\item $(c_x, c_y)$ is the principal point
+\item $(f_x, f_y)$ are focal lengths
+\item $Z$ is the depth value from the depth image
+\end{itemize}
+
+\subsection{Bounding Box Sampling Strategy}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.8]
+% Draw bounding box
+\draw[thick] (0,0) rectangle (4,3);
+\draw[thick, blue] (0.4,1.5) rectangle (3.6,3);
+\fill[blue!20, opacity=0.5] (0.4,1.5) rectangle (3.6,3);
+
+% Labels
+\node at (2,-0.3) {Bounding Box};
+\node[blue] at (2,2.2) {Sampling Region};
+\node at (-0.5,1.5) {$v_{start} = y_1 + 0.5h$};
+\node at (-0.5,3) {$v_{end} = y_2$};
+\node at (0.4,3.3) {$u_{start} = x_1 + 0.1w$};
+\node at (3.6,3.3) {$u_{end} = x_2 - 0.1w$};
+
+% Coordinate system
+\draw[->] (0,0) -- (0.5,0) node[right] {$u$};
+\draw[->] (0,0) -- (0,0.5) node[above] {$v$};
+
+% Sampling points
+\foreach \x in {0.8,1.2,1.6,2.0,2.4,2.8,3.2} {
+    \foreach \y in {1.7,2.1,2.5,2.9} {
+        \fill[red] (\x,\y) circle (1pt);
+    }
+}
+
+\end{tikzpicture}
+\caption{Depth Point Sampling Strategy within Bounding Box}
+\label{fig:sampling}
+\end{figure}
+
+The algorithm samples depth points from the lower half of each bounding box (excluding 10\% margins) to focus on the vehicle's body rather than roof or background:
+
+\begin{align}
+u_{start} &= x_1 + 0.1 \cdot \text{width} \\
+u_{end} &= x_2 - 0.1 \cdot \text{width} \\
+v_{start} &= y_1 + 0.5 \cdot \text{height} \\
+v_{end} &= y_2
+\end{align}
+
+\subsection{Position Filtering and Tracking}
+The node uses median filtering over the last $N$ positions for robustness:
+
+\begin{equation}
+\mathbf{p}_{filtered} = \text{median}\{\mathbf{p}_{t-N+1}, \mathbf{p}_{t-N+2}, \ldots, \mathbf{p}_t\}
+\end{equation}
+
+Where $N = \min(5, \text{history\_length})$.
+
+\subsection{Speed and Direction Calculation}
+Speed and movement direction are computed from position history:
+
+\begin{align}
+\mathbf{v} &= \frac{\mathbf{p}_t - \mathbf{p}_{t-\Delta t}}{\Delta t} \\
+\text{speed} &= ||\mathbf{v}|| \\
+\hat{\mathbf{d}} &= \frac{\mathbf{v}}{||\mathbf{v}||}
+\end{align}
+
+\section{JSON Output Data Format}
+
+The published car position data is structured as a JSON object with improved readability and accessibility:
+
+\begin{lstlisting}[language=json,basicstyle=\small\ttfamily]
+{
+  "cars": [
+    {
+      "id": 0,
+      "confidence": 0.87,
+      "distance_from_ego_car": 15.2,
+      "lateral_offset_from_ego_car": -2.1,
+      "x_global": 10.5,
+      "y_global": 25.3,
+      "speed": 8.4
+    },
+    {
+      "id": 1,
+      "confidence": 0.92,
+      "distance_from_ego_car": 22.8,
+      "lateral_offset_from_ego_car": 1.8,
+      "x_global": 8.2,
+      "y_global": 35.7,
+      "speed": 12.1
+    }
+  ]
+}
+\end{lstlisting}
+
+\subsection{Data Fields Description}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|p{5cm}|}
+\hline
+\textbf{Field Name} & \textbf{Data Type} & \textbf{Description} \\
+\hline
+\texttt{id} & Integer & Unique tracking identifier for each detected vehicle \\
+\hline
+\texttt{confidence} & Float & Detection confidence score (0.0-1.0) \\
+\hline
+\texttt{distance\_from\_ego\_car} & Float & Distance from ego vehicle in camera Z-direction (meters) \\
+\hline
+\texttt{lateral\_offset\_from\_ego\_car} & Float & Lateral offset from ego vehicle in camera X-direction (meters) \\
+\hline
+\texttt{x\_global} & Float & Global X coordinate in world frame (meters) \\
+\hline
+\texttt{y\_global} & Float & Global Y coordinate in world frame (meters) \\
+\hline
+\texttt{speed} & Float & Estimated velocity magnitude (meters/second) \\
+\hline
+\end{tabular}
+\caption{JSON Data Fields}
+\end{table}
+
+\section{Configuration Parameters}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|l|p{4cm}|}
+\hline
+\textbf{Parameter} & \textbf{Type} & \textbf{Default} & \textbf{Description} \\
+\hline
+\texttt{min\_speed\_threshold} & float & 1.0 & Minimum speed threshold for motion detection (m/s) \\
+\hline
+\texttt{max\_track\_distance} & float & 2.0 & Maximum distance for associating detections with existing tracks (m) \\
+\hline
+\texttt{queue\_size} & int & 10 & ROS message queue size for synchronization \\
+\hline
+\texttt{slop} & float & 0.1 & Time synchronization tolerance (seconds) \\
+\hline
+\texttt{track\_history\_length} & int & 10 & Number of positions to keep in track history \\
+\hline
+\end{tabular}
+\caption{Configurable Parameters}
+\end{table}
+
+\subsection{Camera Configuration}
+The camera intrinsic parameters are automatically extracted from the \texttt{CameraInfo} message:
+
+\begin{align}
+\text{K} = \begin{bmatrix}
+f_x & 0 & c_x \\
+0 & f_y & c_y \\
+0 & 0 & 1
+\end{bmatrix}
+\end{align}
+
+The horizontal field of view is computed as:
+\begin{equation}
+\text{HFOV} = 2 \arctan\left(\frac{\text{width}}{2 f_x}\right)
+\end{equation}
+
+\section{Data Flow and Timing}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.8]
+% Timeline
+\draw[thick] (0,0) -- (12,0);
+\foreach \x in {0,2,4,6,8,10,12} {
+    \draw (\x,-0.1) -- (\x,0.1);
+    \node[below] at (\x,-0.2) {\x};
+}
+\node[below] at (6,-0.7) {Time (arbitrary units)};
+
+% Detection messages
+\foreach \x in {1,3,5,7,9,11} {
+    \draw[thick, blue] (\x,1) -- (\x,1.5);
+    \node[blue] at (\x,1.7) {\scriptsize Det};
+}
+
+% Depth messages
+\foreach \x in {0.8,2.8,4.8,6.8,8.8,10.8} {
+    \draw[thick, green] (\x,2.5) -- (\x,3);
+    \node[green] at (\x,3.2) {\scriptsize Depth};
+}
+
+% Synchronized processing
+\foreach \x in {1,3,5,7,9,11} {
+    \draw[thick, red] (\x,4) -- (\x,4.5);
+    \node[red] at (\x,4.7) {\scriptsize Sync};
+    \draw[dashed] (\x,0) -- (\x,4.5);
+}
+
+% Labels
+\node[blue] at (-1,1.25) {Detections};
+\node[green] at (-1,2.75) {Depth Images};
+\node[red] at (-1,4.25) {Processing};
+
+\end{tikzpicture}
+\caption{Message Synchronization Timeline}
+\label{fig:timing}
+\end{figure}
+
+\section{Visualization Features}
+
+\subsection{RViz Markers}
+The node publishes two types of visualization markers:
+
+\begin{enumerate}
+\item \textbf{Car Markers}: 3D cubic markers representing vehicle positions
+    \begin{itemize}
+    \item Size: 3.0m × 3.0m × 3.0m
+    \item Colors: Unique color palette with 8 distinct colors
+    \item Lifetime: 1 second
+    \end{itemize}
+
+\item \textbf{Velocity Arrows}: Directional arrows showing movement
+    \begin{itemize}
+    \item Length: Proportional to speed (max 10m)
+    \item Scale: 0.3m diameter, 0.5m head
+    \item Position: 1m above ground level
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Coordinate Frames}
+The system uses the following coordinate frame hierarchy:
+\begin{itemize}
+\item \texttt{world}: Global reference frame
+\item \texttt{OurCar/Sensors/RGBCameraRight}: Camera frame
+\item \texttt{yolo\_car\_<id>}: Individual tracked vehicle frames
+\end{itemize}
+
+\section{Performance Considerations}
+
+\subsection{Computational Complexity}
+\begin{itemize}
+\item \textbf{Depth sampling}: $O(hw)$ where $h,w$ are bounding box dimensions
+\item \textbf{Track association}: $O(n)$ where $n$ is number of active tracks
+\item \textbf{Position filtering}: $O(1)$ per track with fixed history length
+\item \textbf{JSON serialization}: $O(n)$ where $n$ is number of detected cars
+\end{itemize}
+
+\subsection{Memory Usage}
+\begin{itemize}
+\item Track history: 10 positions × 4 values × number of active tracks
+\item JSON string buffer: ~150 bytes per car
+\item Estimated peak: <2KB per active vehicle
+\end{itemize}
+
+\section{Advantages of JSON Format}
+
+\begin{enumerate}
+\item \textbf{Human Readable}: Easy to debug and inspect data
+\item \textbf{Self-Documenting}: Field names provide context
+\item \textbf{Extensible}: Easy to add new fields without breaking compatibility
+\item \textbf{Language Agnostic}: Parseable by any programming language
+\item \textbf{Structured}: Hierarchical organization of data
+\end{enumerate}
+
+\section{Error Handling and Robustness}
+
+\begin{enumerate}
+\item \textbf{Insufficient depth points}: Skip detection if <10 valid points
+\item \textbf{TF transform failures}: Log warning and continue with next detection
+\item \textbf{Invalid depth values}: Filter NaN and values ≤0.1m
+\item \textbf{Message synchronization}: 0.1s tolerance for approximate sync
+\item \textbf{JSON serialization}: Robust float conversion and error handling
+\end{enumerate}
+
+\section{Future Enhancements}
+
+\begin{enumerate}
+\item Implementation of Kalman filtering for smoother tracking
+\item Addition of vehicle classification (car type recognition)
+\item Integration with motion prediction algorithms
+\item Optimization for real-time performance on embedded systems
+\item Addition of uncertainty/covariance information to JSON output
+\end{enumerate}
+
+\end{document}

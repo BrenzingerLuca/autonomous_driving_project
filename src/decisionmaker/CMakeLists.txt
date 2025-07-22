@@ -11,6 +11,7 @@ find_package(catkin REQUIRED COMPONENTS
   roscpp
   rospy
   std_msgs
+  perception
 )
 
 ## System dependencies are found with CMake's conventions
@@ -153,7 +154,9 @@ add_dependencies(decisionmaker_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin
 #   ${catkin_LIBRARIES}
 # )
 
-target_link_libraries(decisionmaker_node ${catkin_LIBRARIES})
+target_link_libraries(decisionmaker_node 
+  ${catkin_LIBRARIES}
+)
 
 #############
 ## Install ##
