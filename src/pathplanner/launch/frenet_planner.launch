@@ -22,7 +22,7 @@
     <group if="$(arg enable_frenet_planner)">
 
 
-        <node name="frenet_optimal_planner_node" pkg="frenet_optimal_planner" type="frenet_optimal_planner_node" output="screen">
+        <node name="frenet_optimal_planner_node" pkg="frenet_optimal_planner" type="frenet_optimal_planner_node" output="log">
             <!-- Load all parameters from YAML configuration file -->
             <rosparam file="$(find pathplanner)/config/frenet_planner_params.yaml" command="load" />
             
