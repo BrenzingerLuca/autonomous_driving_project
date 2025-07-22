@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <launch>
   <!-- Arguments -->
+  <arg name="generate_octomap" default="false"/>
+  
   <arg name="enable_simulation" default="true" doc="Enable simulation module"/>
   <arg name="enable_decisionmaker" default="true" doc="Enable decision maker"/>
   <arg name="enable_perception" default="true" doc="Enable perception module (camera transforms and depth processing)"/>
@@ -26,7 +28,9 @@
 
   <!-- Perception -->
   <group if="$(arg enable_perception)">
-    <include file="$(find perception)/launch/perception.launch"/>
+    <include file="$(find perception)/launch/perception.launch">
+        <arg name="generate_octomap" value="$(arg generate_octomap)" />
+    </include>
   </group>
 
   <!-- Pathplanner -->

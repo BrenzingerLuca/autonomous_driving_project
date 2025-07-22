@@ -4,7 +4,13 @@
     <!--  === Nodelet Manager for depth_image_proc === -->
     <node pkg="nodelet" type="nodelet" name="depth_proc_manager" args="manager" output="screen" />
 
-
+    <!-- Convert raw depth image to float depth image -->
+    <node name="convert_metric" pkg="nodelet" type="nodelet" args="load depth_image_proc/convert_metric nodelet_manager" output="screen">
+        <remap from="image_raw" to="/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw" />
+        <remap from="camera_info" to="/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info" />
+        <remap from="image" to="/perception/depth_image_float" />
+    </node>
+    
     <!-- === Depth Image Registration Nodelet === -->
     <!-- Performs registration of the depth image to align it with the RGB camera frame. -->
     <node pkg="nodelet" type="nodelet" name="depth_register"
