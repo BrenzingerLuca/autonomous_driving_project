@@ -18,6 +18,7 @@ from autoware_msgs.msg import DetectedObjectArray, DetectedObject, VehicleCmd
 from perception.msg import BoundingBoxes
 from std_msgs.msg import Float32MultiArray
 from simulation.msg import VehicleControl
+from visualization_msgs.msg import MarkerArray, Marker
 import math
 import pandas as pd
 import os
@@ -43,6 +44,9 @@ class FrenetPlannerAdapter:
         self.odom_pub = rospy.Publisher('/planner_adapter/true_odom', Odometry, queue_size=10)
         self.obstacles_pub = rospy.Publisher('/planner_adapter/obstacles/objects', DetectedObjectArray, queue_size=10)
         self.global_segment_path_pub = rospy.Publisher('/planner_adapter/path/global_segment_path', Path, queue_size=10)
+        
+        # Publisher for obstacle visualization
+        self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
         
         # State variables - INITIALIZE BEFORE SUBSCRIBERS
         self.current_pose = None
@@ -361,10 +365,61 @@ class FrenetPlannerAdapter:
         # Publish combined obstacles
         self.obstacles_pub.publish(detected_objects)
         
-        rospy.logdebug(f"Published {len(detected_objects.objects)} obstacles: "
+        # Publish visualization markers
+        self.publish_obstacle_markers(detected_objects)
+        
+        rospy.loginfo_throttle(5, f"Published {len(detected_objects.objects)} obstacles: "
                       f"{len(nearby_grid_obstacles)} static, "
                       f"{1 if bounding_boxes and len(bounding_boxes.data) > 0 else 0} detected, "
                       f"{len(car_positions.data)//2 if car_positions else 0} cars")
+
+    def publish_obstacle_markers(self, detected_objects):
+        """Publish visualization markers for obstacles."""
+        marker_array = MarkerArray()
+        
+        for i, obj in enumerate(detected_objects.objects):
+            marker = Marker()
+            marker.header.frame_id = self.frame_id
+            marker.header.stamp = rospy.Time.now()
+            marker.ns = f"obstacle_{obj.label}"
+            marker.id = i
+            marker.type = Marker.CUBE
+            marker.action = Marker.ADD
+            
+            # Position
+            marker.pose = obj.pose
+            
+            # Dimensions
+            marker.scale.x = obj.dimensions.x
+            marker.scale.y = obj.dimensions.y
+            marker.scale.z = obj.dimensions.z
+            
+            # Color based on obstacle type
+            if obj.label == "static_obstacle":
+                marker.color.r = 0.8
+                marker.color.g = 0.2
+                marker.color.b = 0.2
+                marker.color.a = 0.7
+            elif obj.label == "car":
+                marker.color.r = 0.2
+                marker.color.g = 0.2
+                marker.color.b = 0.8
+                marker.color.a = 0.8
+            else:  # detected_obstacle
+                marker.color.r = 0.8
+                marker.color.g = 0.8
+                marker.color.b = 0.2
+                marker.color.a = 0.8
+            
+            marker.lifetime = rospy.Duration(1.0)  # 1 second lifetime
+            marker_array.markers.append(marker)
+        
+        # Add a delete marker to clear old obstacles
+        delete_marker = Marker()
+        delete_marker.action = Marker.DELETEALL
+        marker_array.markers.append(delete_marker)
+        
+        self.obstacle_markers_pub.publish(marker_array)
 
     def frenet_cmd_callback(self, msg):
         """Convert frenet planner VehicleCmd to VehicleControl for your car."""
@@ -386,7 +441,7 @@ class FrenetPlannerAdapter:
             # Convert steering angle (already in radians, normalize if needed)
             car_cmd.Steering = max(-1.0, min(1.0, msg.ctrl_cmd.steering_angle / 0.5))  # Normalize to [-1,1]
         else:
-            # Fallback if structure is different
+            # Fallback if structure is differents
             car_cmd.Throttle = 0.0
             car_cmd.Steering = 0.0
             car_cmd.Brake = 0.0

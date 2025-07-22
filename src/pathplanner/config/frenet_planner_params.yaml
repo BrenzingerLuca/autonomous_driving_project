@@ -7,8 +7,8 @@
 # CRITICAL PERFORMANCE PARAMS - These control trajectory generation count
 # Total trajectories = num_width × num_speed × num_t
 # Current: 3×3×2 = 18 trajectories (was 9×9×5 = 405!)
-num_width: 3        # Lateral samples - KEEP LOW for performance
-num_speed: 3        # Speed samples - KEEP LOW for performance  
+num_width: 2        # Lateral samples - KEEP LOW for performance
+num_speed: 2        # Speed samples - KEEP LOW for performance  
 num_t: 2           # Time samples - KEEP LOW for performance
 
 # DYNAMIC RECONFIGURE PARAMETERS (actually loaded by planner)
@@ -30,7 +30,7 @@ tick_t: 0.3
 # Cost Function Weights (all used in cost calculation)
 k_diff: 1.0    # Target speed difference cost
 k_time: 0.5    # Time cost (prefer shorter times)
-k_jerk: 0.8    # Jerk penalty (smooth trajectories)
+k_jerk: 0.3    # Jerk penalty (smooth trajectories)
 k_lat: 1.0     # Lateral movement cost
 k_lon: 1.0     # Longitudinal movement cost
 
@@ -53,12 +53,5 @@ check_collision: true
 use_async: true
 
 # Trajectory Output Control
-traj_max_size: 15
-traj_min_size: 8
-
-# ===================================================================
-# REMOVED PARAMETERS (not loaded by dynamic reconfigure):
-# - max_curvature: COMMENTED OUT IN SOURCE CODE - constraint not enforced!
-# - k_obstacle: COMMENTED OUT IN SOURCE CODE
-# - grid_*: Used by frenet_adapter, not core planner
-# ===================================================================
+traj_max_size: 20
+traj_min_size: 10
