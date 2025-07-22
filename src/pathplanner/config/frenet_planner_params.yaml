@@ -19,7 +19,7 @@ right_lane_width: 3.0
 center_offset: 0.0
 
 # Speed Limits (km/h)
-highest_speed: 40.0
+highest_speed: 30.0
 lowest_speed: 0.0
 
 # Time Parameters  
@@ -35,8 +35,8 @@ k_lat: 1.0     # Lateral movement cost
 k_lon: 1.0     # Longitudinal movement cost
 
 # Vehicle Constraints (ACTIVE in constraint checking)
-max_speed: 50.0         # km/h - USED in checkConstraints()
-max_acceleration: 3.0   # m/s^2 - USED in checkConstraints()
+max_speed: 30.0         # km/h - USED in checkConstraints()
+max_acceleration: 1.89  # m/s^2 - USED in checkConstraints()
 max_deceleration: 3.0   # m/s^2 - USED in checkConstraints()
 max_jerk_lon: 1.0       # m/s^3 - USED in cost calculation
 max_jerk_lat: 1.0       # m/s^3 - USED in cost calculation
