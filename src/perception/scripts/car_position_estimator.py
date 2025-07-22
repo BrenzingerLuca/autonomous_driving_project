@@ -12,12 +12,13 @@
 import rospy
 from perception.msg import BoundingBoxes
 from sensor_msgs.msg import Image
-from std_msgs.msg import Float32MultiArray, ColorRGBA
+from std_msgs.msg import Float32MultiArray, ColorRGBA, String
 from sensor_msgs.msg import CameraInfo
 from cv_bridge import CvBridge
 import numpy as np
 import math
 import message_filters
+import json
 from geometry_msgs.msg import TransformStamped, PointStamped
 from visualization_msgs.msg import Marker
 import tf2_ros
@@ -42,7 +43,6 @@ class CarPositionEstimatorNode:
                          CameraInfo, self.camera_info_callback)
 
         # TF2 tools
-        self.tf_broadcaster = tf2_ros.TransformBroadcaster()
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
 
@@ -51,7 +51,7 @@ class CarPositionEstimatorNode:
             '/perception/car_position_detector/car_markers', Marker, queue_size=10)
         self.pub_car_positions = rospy.Publisher(
             '/perception/car_position_detector/car_positions', 
-            Float32MultiArray, queue_size=10)
+            String, queue_size=10)
 
         # Subscribe to detection and depth topics with synchronization
         det_sub = message_filters.Subscriber(
@@ -130,9 +130,10 @@ class CarPositionEstimatorNode:
             X, Y, Z = np.median(points_3d, axis=0)
             self.process_car(i // 6, X, Y, Z, conf / 1000.0, car_data)
 
-        msg = Float32MultiArray()
-        msg.data = car_data
-        self.pub_car_positions.publish(msg)
+        # Publish car data as JSON string
+        car_data_msg = String()
+        car_data_msg.data = json.dumps({"cars": car_data})
+        self.pub_car_positions.publish(car_data_msg)
 
     def process_car(self, idx, X, Y, Z, conf, car_data):
         """Transforms and tracks car position, publishes markers and car data."""
@@ -165,9 +166,19 @@ class CarPositionEstimatorNode:
         distance_from_origin = np.linalg.norm([med_x, med_y, med_z])
         distance_from_ego_car = Z
         lateral_offset = X
-        car_data.extend([conf, distance_from_ego_car, lateral_offset, med_y, med_z, speed])
+        
+        # Create structured car data dictionary (using world coordinates)
+        car_info = {
+            "id": car_id,
+            "confidence": float(conf),
+            "distance_from_ego_car": float(distance_from_ego_car),
+            "lateral_offset_from_ego_car": float(lateral_offset),
+            "x_global": float(med_x),
+            "y_global": float(med_y),
+            "speed": float(speed)
+        }
+        car_data.append(car_info)
 
-        self.broadcast_transform("yolo_car_" + str(car_id), med_x, med_y)
         self.publish_marker("yolo_car_" + str(car_id), med_x, med_y, 0.5, 3.0, 3.0, 3.0,
                             self.get_color_by_id(car_id), Marker.CUBE)
 
@@ -180,18 +191,6 @@ class CarPositionEstimatorNode:
         )
         self.publish_arrow_marker(car_id, arrow_start, arrow_end,
                                   self.get_color_by_id(car_id))
-
-    def broadcast_transform(self, child_frame, x, y):
-        """Broadcasts a TF transform from world to car position."""
-        t = TransformStamped()
-        t.header.stamp = rospy.Time.now()
-        t.header.frame_id = "world"
-        t.child_frame_id = child_frame
-        t.transform.translation.x = x
-        t.transform.translation.y = y
-        t.transform.translation.z = 0.0
-        t.transform.rotation.w = 1.0
-        self.tf_broadcaster.sendTransform(t)
 
     def publish_marker(self, namespace, x, y, z, sx, sy, sz, color, marker_type):
         """Publishes a visualization marker at a 3D position."""
