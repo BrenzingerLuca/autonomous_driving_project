@@ -26,6 +26,11 @@
             <!-- Load all parameters from YAML configuration file -->
             <rosparam file="$(find pathplanner)/config/frenet_planner_params.yaml" command="load" />
             
+            <!-- Set logging level to WARN to suppress INFO messages -->
+            <env name="ROSCONSOLE_CONFIG_FILE" value="$(find pathplanner)/config/frenet_planner_rosconsole.conf"/>
+            <!-- Alternative: Set log level directly -->
+            <!-- <param name="log_level" value="WARN"/> -->
+            
             <!-- Topic Configuration (node-specific, not in YAML) -->
             <param name="odom_topic" value="/planner_adapter/true_odom"/>
             <param name="obstacles_topic" value="/planner_adapter/obstacles/objects"/>
