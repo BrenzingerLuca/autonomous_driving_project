@@ -79,7 +79,7 @@ class StanleyControllerNode:
                 area = np.sqrt(area)
                 curvature = 4 * area / (a * b * c)
             max_curvature = max(max_curvature, curvature)
-            print(f"Max Curvature between points {i}, {i+1}, {i+2}: {max_curvature:.4f}")
+            # print(f"Max Curvature between points {i}, {i+1}, {i+2}: {max_curvature:.4f}")
         return max_curvature
 
     def adjust_target_speed(self, base_speed, cx, cy, curvature_window=6, min_speed=1.0, max_curvature=0.07):
@@ -90,7 +90,7 @@ class StanleyControllerNode:
         if curvature > max_curvature:
             # Reduce speed proportionally to curvature
             reduced_speed = max(min_speed, base_speed * (max_curvature / curvature))
-            rospy.loginfo(f"Curvature {curvature:.3f} > {max_curvature:.3f}, reducing speed to {reduced_speed:.2f}")
+            # rospy.loginfo(f"Curvature {curvature:.3f} > {max_curvature:.3f}, reducing speed to {reduced_speed:.2f}")
             return reduced_speed
         return base_speed
 

@@ -507,17 +507,58 @@ std::pair<bool, int> FrenetOptimalTrajectoryPlanner::checkTrajCollision(const Fr
                                                                         const double margin_lon, const double margin_lat)
 {
   int num_checks = 0;
+  
+  // OPTIMIZATION 1: Early exit if no obstacles
+  if (obstacles.objects.empty()) {
+    return std::pair<bool, int>{true, 0};
+  }
+  
+  const int num_steps = ego_traj.x.size();
+  
+  // OPTIMIZATION 2: Reduce trajectory points for collision checking
+  const int step_size = std::max(1, num_steps / 15); // Check only every Nth point for performance
+  
   geometry_msgs::Polygon ego_rect, obstacle_rect;
+  
   for (int i = 0; i < obstacles.objects.size(); i++)
   {
-    const int num_steps = ego_traj.x.size();
+    // OPTIMIZATION 3: Pre-compute obstacle bounding box for quick distance check
+    double obs_min_x = obstacle_trajs[i].x[0], obs_max_x = obstacle_trajs[i].x[0];
+    double obs_min_y = obstacle_trajs[i].y[0], obs_max_y = obstacle_trajs[i].y[0];
+    
+    for (int k = 0; k < obstacle_trajs[i].x.size(); k += step_size) {
+      obs_min_x = std::min(obs_min_x, obstacle_trajs[i].x[k]);
+      obs_max_x = std::max(obs_max_x, obstacle_trajs[i].x[k]);
+      obs_min_y = std::min(obs_min_y, obstacle_trajs[i].y[k]);
+      obs_max_y = std::max(obs_max_y, obstacle_trajs[i].y[k]);
+    }
+    
+    // Expand bounding box by obstacle dimensions and margins
+    const double obs_half_length = obstacles.objects[i].dimensions.x / 2.0 + margin_lon;
+    const double obs_half_width = obstacles.objects[i].dimensions.y / 2.0 + margin_lat;
+    obs_min_x -= obs_half_length; obs_max_x += obs_half_length;
+    obs_min_y -= obs_half_width; obs_max_y += obs_half_width;
+    
     // Check for collisions between ego and obstacle trajectories
-    for (int j = 0; j < num_steps; j++)
+    for (int j = 0; j < num_steps; j += step_size)
     {
-      num_checks++;
       const double vehicle_center_x = ego_traj.x[j] + Vehicle::Lr() * cos(ego_traj.yaw[j]);
       const double vehicle_center_y = ego_traj.y[j] + Vehicle::Lr() * sin(ego_traj.yaw[j]);
-
+      
+      // OPTIMIZATION 4: Quick bounding box check first
+      const double ego_half_length = settings_.vehicle_length / 2.0;
+      const double ego_half_width = settings_.vehicle_width / 2.0;
+      
+      if (vehicle_center_x + ego_half_length < obs_min_x || 
+          vehicle_center_x - ego_half_length > obs_max_x ||
+          vehicle_center_y + ego_half_width < obs_min_y || 
+          vehicle_center_y - ego_half_width > obs_max_y) {
+        continue; // Skip expensive collision check
+      }
+      
+      num_checks++;
+      
+      // Only do expensive SAT collision check if bounding boxes overlap
       ego_rect = sat_collision_checker_.construct_rectangle(vehicle_center_x, vehicle_center_y, ego_traj.yaw[j], 
                                                             settings_.vehicle_length, settings_.vehicle_width, 0.0, 0.0);
       obstacle_rect = sat_collision_checker_.construct_rectangle(obstacle_trajs[i].x[j], obstacle_trajs[i].y[j], obstacle_trajs[i].yaw[j], 

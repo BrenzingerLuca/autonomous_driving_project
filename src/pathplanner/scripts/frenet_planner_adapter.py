@@ -18,6 +18,7 @@ from autoware_msgs.msg import DetectedObjectArray, DetectedObject, VehicleCmd
 from perception.msg import BoundingBoxes
 from std_msgs.msg import Float32MultiArray
 from simulation.msg import VehicleControl
+from visualization_msgs.msg import MarkerArray, Marker
 import math
 import pandas as pd
 import os
@@ -44,6 +45,9 @@ class FrenetPlannerAdapter:
         self.obstacles_pub = rospy.Publisher('/planner_adapter/obstacles/objects', DetectedObjectArray, queue_size=10)
         self.global_segment_path_pub = rospy.Publisher('/planner_adapter/path/global_segment_path', Path, queue_size=10)
         
+        # Publisher for obstacle visualization
+        self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
+        
         # State variables - INITIALIZE BEFORE SUBSCRIBERS
         self.current_pose = None
         self.current_twist = None
@@ -53,6 +57,7 @@ class FrenetPlannerAdapter:
         self.grid_obstacles = []  # Cache processed grid obstacles
         self.static_grid_obstacles = []  # Pre-processed static obstacles
         self.grid_processed = False  # Flag to track if static map was processed
+        self.detected_cars = {}  # Store detected cars from markers {car_id: (x, y, timestamp)}
         
         # Parameters for grid processing
         self.grid_obstacle_threshold = rospy.get_param('~grid_obstacle_threshold', 50)  # Higher threshold = fewer obstacles
@@ -63,8 +68,7 @@ class FrenetPlannerAdapter:
         self.global_path_sub = rospy.Subscriber('/planner_adapter/path/global_full_path', Path, self.global_path_callback)
         self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
-        self.objects_sub = rospy.Subscriber('/perception/object_detector/detections', BoundingBoxes, self.objects_callback)
-        self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', Float32MultiArray, self.car_positions_callback)
+        self.car_markers_sub = rospy.Subscriber('/perception/car_position_detector/car_markers', Marker, self.car_markers_callback)
         self.map_sub = rospy.Subscriber('/map_los_filtered', OccupancyGrid, self.map_callback)
         
         # Subscribers from frenet planner outputs
@@ -212,7 +216,7 @@ class FrenetPlannerAdapter:
         
         # Extract all obstacles from grid
         all_obstacles = []
-        rospy.loginfo("Extracting obstacles from occupancy grid...")
+        # rospy.loginfo("Extracting obstacles from occupancy grid...")
         
         for y in range(0, height, self.grid_sample_rate):
             for x in range(0, width, self.grid_sample_rate):
@@ -228,7 +232,7 @@ class FrenetPlannerAdapter:
                         world_y = origin_y + y * resolution
                         all_obstacles.append((world_x, world_y))
         
-        rospy.loginfo(f"Found {len(all_obstacles)} total obstacles in occupancy grid")
+        # rospy.loginfo(f"Found {len(all_obstacles)} total obstacles in occupancy grid")
         self.static_grid_obstacles = all_obstacles
 
     def get_nearby_grid_obstacles(self):
@@ -250,15 +254,33 @@ class FrenetPlannerAdapter:
         
         return nearby_obstacles
 
-    def objects_callback(self, msg):
-        """Convert BoundingBoxes to DetectedObjectArray for frenet planner."""
-        # Create combined obstacle array from all sources
-        self.publish_combined_obstacles(bounding_boxes=msg)
+    def car_markers_callback(self, msg):
+        """Process car markers from perception module."""
+        # Only process cube markers (not arrow markers)
 
-    def car_positions_callback(self, msg):
-        """Convert car positions to DetectedObjectArray for frenet planner."""
-        # Create combined obstacle array from all sources  
-        self.publish_combined_obstacles(car_positions=msg)
+        # rospy.loginfo(f"Received marker: id={msg.id}, type={msg.type}, ns={msg.ns}")
+        # rospy.loginfo(f"already have {len(self.detected_cars)} markers")
+        if msg.ns.startswith("yolo_car") and msg.type == Marker.CUBE:
+            car_id = int(msg.ns.split("_")[-1])
+            x = msg.pose.position.x
+            y = msg.pose.position.y
+            timestamp = rospy.Time.now()
+            
+            # Store car information
+            self.detected_cars[car_id] = (x, y, timestamp)
+            
+            # Clean up old car detections (older than 2 seconds)
+            current_time = rospy.Time.now()
+            expired_cars = []
+            for cid, (_, _, ts) in self.detected_cars.items():
+                if (current_time - ts).to_sec() > 2.0:
+                    expired_cars.append(cid)
+            
+            for cid in expired_cars:
+                del self.detected_cars[cid]
+            
+            # Publish updated obstacles (always publish when cars are detected)
+            self.publish_combined_obstacles()
 
     def publish_combined_obstacles(self, bounding_boxes=None, car_positions=None):
         """Combine all obstacle sources and publish to frenet planner."""
@@ -297,18 +319,23 @@ class FrenetPlannerAdapter:
             detected_objects.objects.append(detected_obj)
             obstacle_id += 1
         
-        # 2. Add bounding box detections
-        if bounding_boxes is not None and len(bounding_boxes.data) > 0:
+        # 2. Add detected cars from markers
+        current_time = rospy.Time.now()
+        for car_id, (x, y, timestamp) in self.detected_cars.items():
+            # Skip expired cars (shouldn't happen due to cleanup, but safety check)
+            if (current_time - timestamp).to_sec() > 2.0:
+                continue
+                
             detected_obj = DetectedObject()
             detected_obj.header.frame_id = self.frame_id
             detected_obj.header.stamp = rospy.Time.now()
             detected_obj.id = obstacle_id
-            detected_obj.label = "detected_obstacle"
+            detected_obj.label = "car"
             detected_obj.score = 1.0
             
-            # Simple position (will need to be updated based on actual data structure)
-            detected_obj.pose.position.x = 10.0  # Placeholder
-            detected_obj.pose.position.y = 0.0
+            # Set position
+            detected_obj.pose.position.x = x
+            detected_obj.pose.position.y = y
             detected_obj.pose.position.z = 0.0
             detected_obj.pose.orientation.w = 1.0
             
@@ -325,46 +352,65 @@ class FrenetPlannerAdapter:
             detected_objects.objects.append(detected_obj)
             obstacle_id += 1
         
-        # 3. Add car positions
-        if car_positions is not None and len(car_positions.data) > 0:
-            # Assume data format: [x1, y1, x2, y2, ...]
-            for i in range(0, len(car_positions.data), 2):
-                if i + 1 >= len(car_positions.data):
-                    break
-                    
-                detected_obj = DetectedObject()
-                detected_obj.header.frame_id = self.frame_id
-                detected_obj.header.stamp = rospy.Time.now()
-                detected_obj.id = obstacle_id
-                detected_obj.label = "car"
-                detected_obj.score = 1.0
-                
-                # Set position
-                detected_obj.pose.position.x = car_positions.data[i]
-                detected_obj.pose.position.y = car_positions.data[i + 1]
-                detected_obj.pose.position.z = 0.0
-                detected_obj.pose.orientation.w = 1.0
-                
-                # Set dimensions
-                detected_obj.dimensions.x = self.vehicle_length
-                detected_obj.dimensions.y = self.vehicle_width
-                detected_obj.dimensions.z = 1.5
-                
-                # Set velocity (assume stationary for now)
-                detected_obj.velocity.linear.x = 0.0
-                detected_obj.velocity.linear.y = 0.0
-                detected_obj.velocity.linear.z = 0.0
-                
-                detected_objects.objects.append(detected_obj)
-                obstacle_id += 1
-        
         # Publish combined obstacles
         self.obstacles_pub.publish(detected_objects)
         
-        rospy.logdebug(f"Published {len(detected_objects.objects)} obstacles: "
+        # Publish visualization markers
+        self.publish_obstacle_markers(detected_objects)
+        
+        rospy.loginfo_throttle(5, f"Published {len(detected_objects.objects)} obstacles: "
                       f"{len(nearby_grid_obstacles)} static, "
-                      f"{1 if bounding_boxes and len(bounding_boxes.data) > 0 else 0} detected, "
-                      f"{len(car_positions.data)//2 if car_positions else 0} cars")
+                      f"{len(self.detected_cars)} detected cars, "
+                      f"{1 if bounding_boxes and len(bounding_boxes.data) > 0 else 0} legacy detected, "
+                      f"{len(car_positions.data)//2 if car_positions else 0} legacy cars")
+
+    def publish_obstacle_markers(self, detected_objects):
+        """Publish visualization markers for obstacles."""
+        marker_array = MarkerArray()
+        
+        for i, obj in enumerate(detected_objects.objects):
+            marker = Marker()
+            marker.header.frame_id = self.frame_id
+            marker.header.stamp = rospy.Time.now()
+            marker.ns = f"obstacle_{obj.label}"
+            marker.id = i
+            marker.type = Marker.CUBE
+            marker.action = Marker.ADD
+            
+            # Position
+            marker.pose = obj.pose
+            
+            # Dimensions
+            marker.scale.x = obj.dimensions.x
+            marker.scale.y = obj.dimensions.y
+            marker.scale.z = obj.dimensions.z
+            
+            # Color based on obstacle type
+            if obj.label == "static_obstacle":
+                marker.color.r = 0.8
+                marker.color.g = 0.2
+                marker.color.b = 0.2
+                marker.color.a = 0.7
+            elif obj.label == "car":
+                marker.color.r = 0.2
+                marker.color.g = 0.2
+                marker.color.b = 0.8
+                marker.color.a = 0.8
+            else:  # detected_obstacle
+                marker.color.r = 0.8
+                marker.color.g = 0.8
+                marker.color.b = 0.2
+                marker.color.a = 0.8
+            
+            marker.lifetime = rospy.Duration(1.0)  # 1 second lifetime
+            marker_array.markers.append(marker)
+        
+        # Add a delete marker to clear old obstacles
+        delete_marker = Marker()
+        delete_marker.action = Marker.DELETEALL
+        marker_array.markers.append(delete_marker)
+        
+        self.obstacle_markers_pub.publish(marker_array)
 
     def frenet_cmd_callback(self, msg):
         """Convert frenet planner VehicleCmd to VehicleControl for your car."""
@@ -386,7 +432,7 @@ class FrenetPlannerAdapter:
             # Convert steering angle (already in radians, normalize if needed)
             car_cmd.Steering = max(-1.0, min(1.0, msg.ctrl_cmd.steering_angle / 0.5))  # Normalize to [-1,1]
         else:
-            # Fallback if structure is different
+            # Fallback if structure is differents
             car_cmd.Throttle = 0.0
             car_cmd.Steering = 0.0
             car_cmd.Brake = 0.0

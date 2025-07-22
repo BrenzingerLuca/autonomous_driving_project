@@ -22,9 +22,14 @@
     <group if="$(arg enable_frenet_planner)">
 
 
-        <node name="frenet_optimal_planner_node" pkg="frenet_optimal_planner" type="frenet_optimal_planner_node" output="screen">
+        <node name="frenet_optimal_planner_node" pkg="frenet_optimal_planner" type="frenet_optimal_planner_node" output="log">
             <!-- Load all parameters from YAML configuration file -->
             <rosparam file="$(find pathplanner)/config/frenet_planner_params.yaml" command="load" />
+            
+            <!-- Set logging level to WARN to suppress INFO messages -->
+            <env name="ROSCONSOLE_CONFIG_FILE" value="$(find pathplanner)/config/frenet_planner_rosconsole.conf"/>
+            <!-- Alternative: Set log level directly -->
+            <!-- <param name="log_level" value="WARN"/> -->
             
             <!-- Topic Configuration (node-specific, not in YAML) -->
             <param name="odom_topic" value="/planner_adapter/true_odom"/>
