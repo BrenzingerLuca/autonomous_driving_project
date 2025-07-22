@@ -43,14 +43,14 @@ class StanleyControllerNode:
         self.timer = rospy.Timer(rospy.Duration(self.dt), self.control_loop)
         rospy.loginfo("Stanley Controller Node initialized.")
 
-    def brake_cmd_cb(request, self):
+    def brake_cmd_cb(self, request):
         try:
             self.brake_cmd = request.brake_cmd
-            response = True
+            rospy.loginfo("Brake Command Processed")
+            return True
         except Exception as e:
             rospy.logerr(f"Error processing brake command: {e}")
-            response = False
-        return response
+            return False
 
     def pose_cb(self, msg):
         self.pose = msg
@@ -105,7 +105,7 @@ class StanleyControllerNode:
         if curvature > max_curvature:
             # Reduce speed proportionally to curvature
             reduced_speed = max(min_speed, base_speed * (max_curvature / curvature))
-            rospy.loginfo(f"Curvature {curvature:.3f} > {max_curvature:.3f}, reducing speed to {reduced_speed:.2f}")
+            # rospy.loginfo(f"Curvature {curvature:.3f} > {max_curvature:.3f}, reducing speed to {reduced_speed:.2f}")
             return reduced_speed
         return base_speed
 
