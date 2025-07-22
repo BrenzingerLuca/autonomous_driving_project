@@ -11,11 +11,11 @@ find_package(catkin REQUIRED COMPONENTS
   roscpp
   rospy
   std_msgs
+  perception
 )
 
 ## System dependencies are found with CMake's conventions
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(JSONCPP jsoncpp)
+# find_package(Boost REQUIRED COMPONENTS system)
 
 
 ## Uncomment this if the package has a setup.py. This macro ensures
@@ -119,7 +119,6 @@ catkin_package(
 include_directories(
 # include
   ${catkin_INCLUDE_DIRS}
-  ${JSONCPP_INCLUDE_DIRS}
 )
 
 ## Declare a C++ library
@@ -157,7 +156,6 @@ add_dependencies(decisionmaker_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin
 
 target_link_libraries(decisionmaker_node 
   ${catkin_LIBRARIES}
-  ${JSONCPP_LIBRARIES}
 )
 
 #############

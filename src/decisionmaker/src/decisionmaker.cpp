@@ -1,7 +1,7 @@
 #include <ros/ros.h>
 #include <std_msgs/Bool.h>
-#include <std_msgs/String.h>
-#include <jsoncpp/json/json.h>
+#include <perception/CarArray.h>
+#include <perception/TrafficLightArray.h>
 
 #include <cmath>
 #include <deque>
@@ -54,30 +54,16 @@ class DecisionMaker {
   bool traffic_brake_;
 
   // Callback for traffic light messages
-  void TrafficCallback(const std_msgs::String::ConstPtr& msg) {
-    Json::Value root;
-    Json::Reader reader;
-    
-    if (!reader.parse(msg->data, root)) {
-      ROS_WARN("[DM] Failed to parse traffic light JSON data");
-      return;
-    }
-    
-    if (!root.isMember("traffic_lights") || !root["traffic_lights"].isArray()) {
-      ROS_WARN("[DM] Invalid traffic light JSON format");
-      return;
-    }
-    
-    const Json::Value& traffic_lights = root["traffic_lights"];
-    if (traffic_lights.size() == 0) return;
+  void TrafficCallback(const perception::TrafficLightArray::ConstPtr& msg) {
+    if (msg->traffic_lights.empty()) return;
 
     float min_abs_rel_x = std::numeric_limits<float>::max();
     int best_status = -1;
 
     // Find the traffic light status closest to the ego car's center
-    for (const auto& light : traffic_lights) {
-      int status_numeric = light.get("status_numeric", -1).asInt(); // 0: red, 1: green
-      float rel_x_percent = light.get("lateral_offset_percent", 999.0).asFloat();
+    for (const auto& light : msg->traffic_lights) {
+      int status_numeric = light.status_numeric; // 0: red, 1: green
+      float rel_x_percent = light.lateral_offset_percent;
 
       if (std::abs(rel_x_percent) < min_abs_rel_x) {
         min_abs_rel_x = std::abs(rel_x_percent);
@@ -124,32 +110,18 @@ class DecisionMaker {
   }
 
   // Callback for car detection messages
-  void CarCallback(const std_msgs::String::ConstPtr& msg) {
+  void CarCallback(const perception::CarArray::ConstPtr& msg) {
     car_brake_ = false;
     
-    Json::Value root;
-    Json::Reader reader;
-    
-    if (!reader.parse(msg->data, root)) {
-      ROS_WARN("[DM] Failed to parse car position JSON data");
-      return;
-    }
-    
-    if (!root.isMember("cars") || !root["cars"].isArray()) {
-      ROS_WARN("[DM] Invalid car position JSON format");
-      return;
-    }
-    
-    const Json::Value& cars = root["cars"];
     constexpr float kConfidenceThreshold = 0.5;
 
     // Parse each detected car's data
-    for (const auto& car : cars) {
-      float conf = car.get("confidence", 0.0).asFloat();
-      float dist = car.get("distance_from_ego_car", 999.0).asFloat();
-      float x = car.get("lateral_offset_from_ego_car", 999.0).asFloat();
-      float speed = car.get("speed", 0.0).asFloat();
-      int car_id = car.get("id", -1).asInt();
+    for (const auto& car : msg->cars) {
+      float conf = car.confidence;
+      float dist = car.distance_from_ego_car;
+      float x = car.lateral_offset_from_ego_car;
+      float speed = car.speed;
+      int car_id = car.id;
 
       if (conf < kConfidenceThreshold) {
         ROS_INFO("[DM] Car %d ignored due to low confidence: conf=%.2f", car_id, conf);

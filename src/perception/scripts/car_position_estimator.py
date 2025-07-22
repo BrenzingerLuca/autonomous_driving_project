@@ -10,7 +10,7 @@
 # =============================================================================
 
 import rospy
-from perception.msg import BoundingBoxes
+from perception.msg import BoundingBoxes, Car, CarArray
 from sensor_msgs.msg import Image
 from std_msgs.msg import Float32MultiArray, ColorRGBA, String
 from sensor_msgs.msg import CameraInfo
@@ -18,7 +18,6 @@ from cv_bridge import CvBridge
 import numpy as np
 import math
 import message_filters
-import json
 from geometry_msgs.msg import TransformStamped, PointStamped
 from visualization_msgs.msg import Marker
 import tf2_ros
@@ -51,7 +50,7 @@ class CarPositionEstimatorNode:
             '/perception/car_position_detector/car_markers', Marker, queue_size=10)
         self.pub_car_positions = rospy.Publisher(
             '/perception/car_position_detector/car_positions', 
-            String, queue_size=10)
+            CarArray, queue_size=10)
 
         # Subscribe to detection and depth topics with synchronization
         det_sub = message_filters.Subscriber(
@@ -130,10 +129,12 @@ class CarPositionEstimatorNode:
             X, Y, Z = np.median(points_3d, axis=0)
             self.process_car(i // 6, X, Y, Z, conf / 1000.0, car_data)
 
-        # Publish car data as JSON string
-        car_data_msg = String()
-        car_data_msg.data = json.dumps({"cars": car_data})
-        self.pub_car_positions.publish(car_data_msg)
+        # Publish car data as CarArray message
+        car_array_msg = CarArray()
+        car_array_msg.header.stamp = rospy.Time.now()
+        car_array_msg.header.frame_id = "world"
+        car_array_msg.cars = car_data
+        self.pub_car_positions.publish(car_array_msg)
 
     def process_car(self, idx, X, Y, Z, conf, car_data):
         """Transforms and tracks car position, publishes markers and car data."""
@@ -168,15 +169,14 @@ class CarPositionEstimatorNode:
         lateral_offset = X
         
         # Create structured car data dictionary (using world coordinates)
-        car_info = {
-            "id": car_id,
-            "confidence": float(conf),
-            "distance_from_ego_car": float(distance_from_ego_car),
-            "lateral_offset_from_ego_car": float(lateral_offset),
-            "x_global": float(med_x),
-            "y_global": float(med_y),
-            "speed": float(speed)
-        }
+        car_info = Car()
+        car_info.id = car_id
+        car_info.confidence = float(conf)
+        car_info.distance_from_ego_car = float(distance_from_ego_car)
+        car_info.lateral_offset_from_ego_car = float(lateral_offset)
+        car_info.x_global = float(med_x)
+        car_info.y_global = float(med_y)
+        car_info.speed = float(speed)
         car_data.append(car_info)
 
         self.publish_marker("yolo_car_" + str(car_id), med_x, med_y, 0.5, 3.0, 3.0, 3.0,

@@ -63,6 +63,10 @@ find_package(OpenCV REQUIRED)
 add_message_files(
   FILES
   BoundingBoxes.msg
+  Car.msg
+  CarArray.msg
+  TrafficLight.msg
+  TrafficLightArray.msg
 )
 
 ## Generate services in the 'srv' folder

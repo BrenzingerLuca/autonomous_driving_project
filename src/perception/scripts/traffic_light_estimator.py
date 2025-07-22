@@ -11,14 +11,13 @@
 
 import rospy
 from sensor_msgs.msg import Image
-from perception.msg import BoundingBoxes
+from perception.msg import BoundingBoxes, TrafficLight, TrafficLightArray
 from std_msgs.msg import Float32MultiArray, ColorRGBA, String
 from sensor_msgs.msg import CameraInfo
 from cv_bridge import CvBridge
 import numpy as np
 import math
 import message_filters
-import json
 from geometry_msgs.msg import TransformStamped, PointStamped
 from visualization_msgs.msg import Marker
 import tf2_ros
@@ -53,7 +52,7 @@ class TrafficLightEstimatorNode:
 
         self.pub_traffic_light_status = rospy.Publisher(
             '/perception/traffic_light_estimator/traffic_light_status',
-            String, queue_size=10)
+            TrafficLightArray, queue_size=10)
 
         det_sub = message_filters.Subscriber(
             '/perception/object_detector/detections', BoundingBoxes)
@@ -180,19 +179,18 @@ class TrafficLightEstimatorNode:
         rel_x_percent = ((x1 + x2) / 2 - self.cx) / self.cx * 100
 
         # Create structured traffic light data dictionary (using world coordinates)
-        traffic_light_info = {
-            "id": int(idx),
-            "status": "red" if status == 0 else "green",
-            "status_numeric": int(status),
-            "confidence": float(red_pixels + green_pixels),  # Total color pixels as confidence
-            "lateral_offset_percent": float(rel_x_percent),
-            "red_pixels": int(red_pixels),
-            "green_pixels": int(green_pixels),
-            "x_global": float(world_point.point.x),
-            "y_global": float(world_point.point.y),
-            "z_global": float(world_point.point.z),
-            "distance_from_ego_car": float(Z)
-        }
+        traffic_light_info = TrafficLight()
+        traffic_light_info.id = int(idx)
+        traffic_light_info.status = "red" if status == 0 else "green"
+        traffic_light_info.status_numeric = int(status)
+        traffic_light_info.confidence = float(red_pixels + green_pixels)
+        traffic_light_info.lateral_offset_percent = float(rel_x_percent)
+        traffic_light_info.red_pixels = int(red_pixels)
+        traffic_light_info.green_pixels = int(green_pixels)
+        traffic_light_info.x_global = float(world_point.point.x)
+        traffic_light_info.y_global = float(world_point.point.y)
+        traffic_light_info.z_global = float(world_point.point.z)
+        traffic_light_info.distance_from_ego_car = float(Z)
         status_list.append(traffic_light_info)
 
         self.publish_marker(
@@ -203,11 +201,13 @@ class TrafficLightEstimatorNode:
 
     def publish_traffic_light_info(self, info_list):
         """
-        Publishes traffic light detection results as structured JSON data.
+        Publishes traffic light detection results as TrafficLightArray message.
         """
-        traffic_light_data_msg = String()
-        traffic_light_data_msg.data = json.dumps({"traffic_lights": info_list})
-        self.pub_traffic_light_status.publish(traffic_light_data_msg)
+        traffic_light_array_msg = TrafficLightArray()
+        traffic_light_array_msg.header.stamp = rospy.Time.now()
+        traffic_light_array_msg.header.frame_id = "world"
+        traffic_light_array_msg.traffic_lights = info_list
+        self.pub_traffic_light_status.publish(traffic_light_array_msg)
 
     def publish_marker(self, namespace, x, y, z, sx, sy, sz, color, marker_type):
         """
