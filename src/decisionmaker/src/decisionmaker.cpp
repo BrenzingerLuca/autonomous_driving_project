@@ -103,17 +103,10 @@ class DecisionMaker {
 
     UpdateBrakeDecision();
 
-<<<<<<< HEAD
     ROS_INFO("[DM] Traffic Light: abs(rel_x)=%.2f%%, Status=%s, Brake(TL)=%s",
              min_abs_rel_x,
              is_red ? "RED" : "GREEN",
              traffic_brake_ ? "TRUE" : "FALSE");
-=======
-    // ROS_INFO("[DM] Traffic Light: abs(rel_x)=%.2f%%, Status=%s → Brake(TL)=%s",
-    //          min_abs_rel_x,
-    //          is_red ? "RED" : "GREEN",
-    //          traffic_brake_ ? "TRUE" : "FALSE");
->>>>>>> pathplanner
   }
 
   // Callback for car detection messages
