@@ -6,6 +6,8 @@ from geometry_msgs.msg import PoseStamped, TwistStamped, PointStamped
 from nav_msgs.msg import Path
 from simulation.msg import VehicleControl
 from pathplanner.msg import FrenetTrajectory
+from decisionmaker.srv import BrakeCmd
+
 import math
 from pprint import pprint
 import tf.transformations
@@ -20,12 +22,15 @@ class StanleyControllerNode:
         self.L = rospy.get_param('~wheelbase', 1.28)
         self.max_steer = rospy.get_param('~max_steer_deg', 20.76) * np.pi / 180.0
         self.dt = rospy.get_param('~dt', 0.05)
+        self.base_target_speed = 5.0  # Default target speed
+        self.brake_cmd = False
 
         # State
         self.pose = None
         self.velocity = None
         self.trajectory = None
         self.last_target_idx = 0
+        
 
         # ROS
         self.control_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=1)
@@ -33,9 +38,19 @@ class StanleyControllerNode:
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.velocity_cb)
         rospy.Subscriber('/local_planner/current_trajectory', Path, self.trajectory_cb)
         self.target_point_pub = rospy.Publisher('/stanley/target_point', PointStamped, queue_size=1)
+        rospy.Service('/decisionmaker/brake_cmd', BrakeCmd, self.brake_cmd_cb)
 
         self.timer = rospy.Timer(rospy.Duration(self.dt), self.control_loop)
         rospy.loginfo("Stanley Controller Node initialized.")
+
+    def brake_cmd_cb(request, self):
+        try:
+            self.brake_cmd = request.brake_cmd
+            response = True
+        except Exception as e:
+            rospy.logerr(f"Error processing brake command: {e}")
+            response = False
+        return response
 
     def pose_cb(self, msg):
         self.pose = msg
@@ -79,7 +94,7 @@ class StanleyControllerNode:
                 area = np.sqrt(area)
                 curvature = 4 * area / (a * b * c)
             max_curvature = max(max_curvature, curvature)
-            print(f"Max Curvature between points {i}, {i+1}, {i+2}: {max_curvature:.4f}")
+            #print(f"Max Curvature between points {i}, {i+1}, {i+2}: {max_curvature:.4f}")
         return max_curvature
 
     def adjust_target_speed(self, base_speed, cx, cy, curvature_window=6, min_speed=1.0, max_curvature=0.07):
@@ -105,8 +120,7 @@ class StanleyControllerNode:
         cx = self.cx
         cy = self.cy
         cyaw = self.cyaw
-        base_target_speed = 5.0  # Default target speed
-
+        
         # Vehicle state
         x = self.pose.pose.position.x
         y = self.pose.pose.position.y
@@ -126,9 +140,10 @@ class StanleyControllerNode:
         target_point_msg.point.y = cy[target_idx]
         target_point_msg.point.z = 0.0
         self.target_point_pub.publish(target_point_msg)
-
+        
         # Adjust target speed based on curvature
-        target_speed = self.adjust_target_speed(base_target_speed, cx, cy, curvature_window=10, min_speed=1.0, max_curvature=0.05)
+        base_target_speed = self.base_target_speed
+        target_speed = self.adjust_target_speed(base_target_speed, cx, cy, curvature_window=10, min_speed=2.0, max_curvature=0.05)
 
         # PID speed control
         throttle = self.Kp * (target_speed - v)
@@ -136,6 +151,10 @@ class StanleyControllerNode:
         brake = 0.0
         if throttle < 0.01 and v > target_speed + 0.5:
             brake = 0.2  # simple brake logic
+
+        if self.brake_cmd:
+            throttle = 0.0
+            brake = 1.0
 
         # Publish control
         ctrl = VehicleControl()
