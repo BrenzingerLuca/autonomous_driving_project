@@ -216,7 +216,7 @@ class FrenetPlannerAdapter:
         
         # Extract all obstacles from grid
         all_obstacles = []
-        rospy.loginfo("Extracting obstacles from occupancy grid...")
+        # rospy.loginfo("Extracting obstacles from occupancy grid...")
         
         for y in range(0, height, self.grid_sample_rate):
             for x in range(0, width, self.grid_sample_rate):
@@ -232,7 +232,7 @@ class FrenetPlannerAdapter:
                         world_y = origin_y + y * resolution
                         all_obstacles.append((world_x, world_y))
         
-        rospy.loginfo(f"Found {len(all_obstacles)} total obstacles in occupancy grid")
+        # rospy.loginfo(f"Found {len(all_obstacles)} total obstacles in occupancy grid")
         self.static_grid_obstacles = all_obstacles
 
     def get_nearby_grid_obstacles(self):
@@ -258,8 +258,8 @@ class FrenetPlannerAdapter:
         """Process car markers from perception module."""
         # Only process cube markers (not arrow markers)
 
-        rospy.loginfo(f"Received marker: id={msg.id}, type={msg.type}, ns={msg.ns}")
-        rospy.loginfo(f"already have {len(self.detected_cars)} markers")
+        # rospy.loginfo(f"Received marker: id={msg.id}, type={msg.type}, ns={msg.ns}")
+        # rospy.loginfo(f"already have {len(self.detected_cars)} markers")
         if msg.ns.startswith("yolo_car") and msg.type == Marker.CUBE:
             car_id = int(msg.ns.split("_")[-1])
             x = msg.pose.position.x

@@ -6,9 +6,9 @@
 
 # CRITICAL PERFORMANCE PARAMS - These control trajectory generation count
 # Total trajectories = num_width × num_speed × num_t
-# Current: 3×3×2 = 18 trajectories (was 9×9×5 = 405!)
-num_width: 2        # Lateral samples - KEEP LOW for performance
-num_speed: 2        # Speed samples - KEEP LOW for performance  
+# Current: 4×3×2 = 24 trajectories (good balance for obstacle avoidance)
+num_width: 4        # Lateral samples - Increased for better obstacle avoidance
+num_speed: 3        # Speed samples - Keep moderate for speed variations
 num_t: 2           # Time samples - KEEP LOW for performance
 
 # DYNAMIC RECONFIGURE PARAMETERS (actually loaded by planner)
@@ -53,5 +53,10 @@ check_collision: true
 use_async: true
 
 # Trajectory Output Control
-traj_max_size: 20
-traj_min_size: 10
+traj_max_size: 15      # Reduced from 20 for faster collision checking
+traj_min_size: 8       # Reduced from 10 for faster collision checking
+
+# Performance Optimization Settings
+collision_check_step_size: 4    # Check every Nth point for collision (1=all points, 2=every other)
+early_collision_exit: true      # Stop checking trajectory on first collision
+use_bounding_box_precheck: true # Use fast bounding box check before expensive SAT
