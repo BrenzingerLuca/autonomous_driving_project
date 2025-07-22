@@ -1,0 +1,11 @@
+int32 id
+string status
+int32 status_numeric
+float32 confidence
+float32 lateral_offset_percent
+int32 red_pixels
+int32 green_pixels
+float32 x_global
+float32 y_global
+float32 z_global
+float32 distance_from_ego_car

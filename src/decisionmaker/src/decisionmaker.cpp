@@ -2,6 +2,8 @@
 #include <std_msgs/Bool.h>
 #include <std_msgs/Float32MultiArray.h>
 #include <decisionmaker/BrakeCmd.h>
+#include <perception/CarArray.h>
+#include <perception/TrafficLightArray.h>
 
 #include <cmath>
 #include <deque>
@@ -54,29 +56,29 @@ class DecisionMaker {
   bool traffic_brake_;
 
   // Callback for traffic light messages
-  void TrafficCallback(const std_msgs::Float32MultiArray::ConstPtr& msg) {
-    if (msg->data.size() < 8) return;
+  void TrafficCallback(const perception::TrafficLightArray::ConstPtr& msg) {
+    if (msg->traffic_lights.empty()) return;
 
     float min_abs_rel_x = std::numeric_limits<float>::max();
-    float best_status = -1.0;
+    int best_status = -1;
 
     // Find the traffic light status closest to the ego car's center
-    for (size_t i = 0; i + 7 < msg->data.size(); i += 8) {
-      float status = msg->data[i + 1];       // 0: red, 1: green
-      float rel_x_percent = msg->data[i + 2]; // Relative x position in %
+    for (const auto& light : msg->traffic_lights) {
+      int status_numeric = light.status_numeric; // 0: red, 1: green
+      float rel_x_percent = light.lateral_offset_percent;
 
       if (std::abs(rel_x_percent) < min_abs_rel_x) {
         min_abs_rel_x = std::abs(rel_x_percent);
-        best_status = status;
+        best_status = status_numeric;
       }
     }
 
     // If traffic light is not centered, assume green (safe)
     if (min_abs_rel_x > center_tolerance_) {
-      best_status = 1.0;
+      best_status = 1;
     }
 
-    bool is_red = (best_status == 0.0);
+    bool is_red = (best_status == 0);
 
     // Update history of red frames
     red_frame_history_.push_back(is_red);
@@ -103,39 +105,39 @@ class DecisionMaker {
 
     UpdateBrakeDecision();
 
-    ROS_INFO("[DM] Traffic Light: abs(rel_x)=%.2f%%, Status=%s → Brake(TL)=%s",
+    ROS_INFO("[DM] Traffic Light: abs(rel_x)=%.2f%%, Status=%s, Brake(TL)=%s",
              min_abs_rel_x,
              is_red ? "RED" : "GREEN",
              traffic_brake_ ? "TRUE" : "FALSE");
   }
 
   // Callback for car detection messages
-  void CarCallback(const std_msgs::Float32MultiArray::ConstPtr& msg) {
+  void CarCallback(const perception::CarArray::ConstPtr& msg) {
     car_brake_ = false;
-
-    const std::vector<float>& data = msg->data;
+    
     constexpr float kConfidenceThreshold = 0.5;
 
     // Parse each detected car's data
-    for (size_t i = 0; i + 5 < data.size(); i += 6) {
-      float conf = data[i];         // Confidence
-      float dist = data[i + 1];     // Distance from ego car (m)
-      float x = data[i + 2];        // Lateral offset (m)
-      float speed = data[i + 5];    // Speed of the detected car (optional)
+    for (const auto& car : msg->cars) {
+      float conf = car.confidence;
+      float dist = car.distance_from_ego_car;
+      float x = car.lateral_offset_from_ego_car;
+      float speed = car.speed;
+      int car_id = car.id;
 
       if (conf < kConfidenceThreshold) {
-        ROS_INFO("[DM] Car ignored due to low confidence: conf=%.2f", conf);
+        ROS_INFO("[DM] Car %d ignored due to low confidence: conf=%.2f", car_id, conf);
         continue;
       }
 
       if (std::abs(x) < car_center_tolerance_ && dist < car_distance_threshold_) {
         car_brake_ = true;
-        ROS_INFO("[DM] Car centrally detected ahead: conf=%.2f, x=%.2f m, dist=%.2f m → Brake(Car)=TRUE",
-                 conf, x, dist);
+        ROS_INFO("[DM] Car %d centrally detected ahead: conf=%.2f, x=%.2f m, dist=%.2f m → Brake(Car)=TRUE",
+                 car_id, conf, x, dist);
         break;
       } else {
-        ROS_INFO("[DM] Car detected but outside braking range: conf=%.2f, x=%.2f m, dist=%.2f m → Brake(Car)=FALSE",
-                 conf, x, dist);
+        ROS_INFO("[DM] Car %d detected but outside braking range: conf=%.2f, x=%.2f m, dist=%.2f m → Brake(Car)=FALSE",
+                 car_id, conf, x, dist);
       }
     }
 
