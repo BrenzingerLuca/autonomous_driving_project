@@ -20,17 +20,17 @@ class TargetPoseNode:
         self.velocity = None
         self.trajectory = None
         self.global_segment_path = None
-        self.last_target_idx = 0
-        self.target_point = None
+        # self.last_target_idx = 0
+        self.target_distance_threshold = 0.5  # Threshold to switch to global path
 
         # ROS initialization
-        self.target_point_pub = rospy.Publisher('/controller/target_point', PointStamped, queue_size=1)
+        self.target_pose_pub = rospy.Publisher('/controller/target_pose', PoseStamped, queue_size=1)
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_cb)
         # rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.velocity_cb)
         rospy.Subscriber('/local_planner/current_trajectory', Path, self.current_trajectory_cb)
         rospy.Subscriber('/planner_adapter/path/global_segment_path', Path, self.global_segment_path_cb)
-        self.timer = rospy.Timer(rospy.Duration(self.dt), self.publish_target_point)
-        rospy.loginfo("Target Point Node initialized.")
+        self.timer = rospy.Timer(rospy.Duration(self.dt), self.publish_target_pose)
+        rospy.loginfo("Target Pose Node initialized.")
 
     def pose_cb(self, msg):
         self.pose = msg
@@ -93,13 +93,22 @@ class TargetPoseNode:
         y = self.pose.pose.position.y
         q = self.pose.pose.orientation
         yaw = self.quaternion_to_yaw(q)
-        state = {'x': x, 'y': y, 'yaw': yaw, 'v': v}
+        state = {'x': x, 'y': y, 'yaw': yaw}
 
         # Calculate target pose from current trajectory
         if self.trajectory is not None and len(self.trajectory.poses) > 2:
             target_pose, target_idx = self.calc_target_pose_from_trajectory(self, state, self.trajectory, self.cx, self.cy)
 
-        #
+            # If car has passed the last point in the current trajectory, switch to global path:
+            if target_idx >= len(self.trajectory.poses):        # means last point on trajectory is closest
+                front_axle_forward_vec = [np.cos(state['yaw']), np.sin(state['yaw'])]
+                fx = state['x'] + self.L * np.cos(state['yaw']) #front axle x position
+                fy = state['y'] + self.L * np.sin(state['yaw']) #front axle y position
+                dx = self.cx[target_idx] - fx # Difference in x coordinates
+                dy = self.cy[target_idx] - fy # Difference in y coordinates
+                dist_long_front_axle = np.dot([dx, dy], front_axle_forward_vec) # is negative, if vectors point in opposite directions
+                if dist_long_front_axle < self.target_distance_threshold:
+                    target_pose = None  # forces controller to use global segment path next
 
         # If no target pose is found, use the global segment path as a fallback
         if target_pose is None:
@@ -111,4 +120,24 @@ class TargetPoseNode:
             return None
 
         return target_pose
-        
+    
+    def publish_target_pose(self, event):
+
+        target_pose = self.find_target_pose()
+
+        if target_pose is None:
+            rospy.logwarn("No target pose found. Cannot publish target point.")
+            return
+        target_pose_msg = PoseStamped()
+        target_pose_msg.header.stamp = rospy.Time.now()
+        target_pose_msg.header.frame_id = "world"  # or your map frame
+        target_pose_msg.pose = target_pose
+        self.target_pose_pub.publish(target_pose_msg)
+
+if __name__ == '__main__':
+    try:
+        target_pose_node = TargetPoseNode()
+        rospy.spin()
+    except rospy.ROSInterruptException:
+        pass
+        rospy.loginfo("Target Pose Node terminated.")
