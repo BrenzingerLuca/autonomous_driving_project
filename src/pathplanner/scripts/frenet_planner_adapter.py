@@ -15,7 +15,7 @@ import numpy as np
 from nav_msgs.msg import Odometry, Path, OccupancyGrid
 from geometry_msgs.msg import PoseStamped, Twist, TwistStamped, Point
 from autoware_msgs.msg import DetectedObjectArray, DetectedObject, VehicleCmd
-from perception.msg import BoundingBoxes
+from perception.msg import BoundingBoxes, Car
 from std_msgs.msg import Float32MultiArray
 from simulation.msg import VehicleControl
 from visualization_msgs.msg import MarkerArray, Marker
@@ -57,7 +57,7 @@ class FrenetPlannerAdapter:
         self.grid_obstacles = []  # Cache processed grid obstacles
         self.static_grid_obstacles = []  # Pre-processed static obstacles
         self.grid_processed = False  # Flag to track if static map was processed
-        self.detected_cars = {}  # Store detected cars from markers {car_id: (x, y, timestamp)}
+        self.detected_cars = {}  # Store detected cars {car_id: (x, y, speed, timestamp)}
         
         # Parameters for grid processing
         self.grid_obstacle_threshold = rospy.get_param('~grid_obstacle_threshold', 50)  # Higher threshold = fewer obstacles
@@ -68,7 +68,7 @@ class FrenetPlannerAdapter:
         self.global_path_sub = rospy.Subscriber('/planner_adapter/path/global_full_path', Path, self.global_path_callback)
         self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
-        self.car_markers_sub = rospy.Subscriber('/perception/car_position_detector/car_markers', Marker, self.car_markers_callback)
+        self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', Car, self.car_positions_callback)
         self.map_sub = rospy.Subscriber('/map_los_filtered', OccupancyGrid, self.map_callback)
         
         # Subscribers from frenet planner outputs
@@ -254,25 +254,26 @@ class FrenetPlannerAdapter:
         
         return nearby_obstacles
 
-    def car_markers_callback(self, msg):
-        """Process car markers from perception module."""
-        # Only process cube markers (not arrow markers)
-
-        # rospy.loginfo(f"Received marker: id={msg.id}, type={msg.type}, ns={msg.ns}")
-        # rospy.loginfo(f"already have {len(self.detected_cars)} markers")
-        if msg.ns.startswith("yolo_car") and msg.type == Marker.CUBE:
-            car_id = int(msg.ns.split("_")[-1])
-            x = msg.pose.position.x
-            y = msg.pose.position.y
-            timestamp = rospy.Time.now()
-            
-            # Store car information
-            self.detected_cars[car_id] = (x, y, timestamp)
+    def car_positions_callback(self, msg):
+        """Process car positions from perception module using Car.msg format."""
+        # Each car is assumed to be a 2m x 2m rectangle
+        
+        car_id = msg.id
+        x = msg.x_global
+        y = msg.y_global
+        speed = msg.speed
+        confidence = msg.confidence
+        timestamp = rospy.Time.now()
+        
+        # Only process cars with sufficient confidence
+        if confidence > 0.5:  # Adjust threshold as needed
+            # Store car information (id, x, y, speed, timestamp)
+            self.detected_cars[car_id] = (x, y, speed, timestamp)
             
             # Clean up old car detections (older than 2 seconds)
             current_time = rospy.Time.now()
             expired_cars = []
-            for cid, (_, _, ts) in self.detected_cars.items():
+            for cid, (_, _, _, ts) in self.detected_cars.items():
                 if (current_time - ts).to_sec() > 2.0:
                     expired_cars.append(cid)
             
@@ -319,9 +320,9 @@ class FrenetPlannerAdapter:
             detected_objects.objects.append(detected_obj)
             obstacle_id += 1
         
-        # 2. Add detected cars from markers
+        # 2. Add detected cars from Car.msg format
         current_time = rospy.Time.now()
-        for car_id, (x, y, timestamp) in self.detected_cars.items():
+        for car_id, (x, y, speed, timestamp) in self.detected_cars.items():
             # Skip expired cars (shouldn't happen due to cleanup, but safety check)
             if (current_time - timestamp).to_sec() > 2.0:
                 continue
@@ -339,13 +340,13 @@ class FrenetPlannerAdapter:
             detected_obj.pose.position.z = 0.0
             detected_obj.pose.orientation.w = 1.0
             
-            # Set dimensions
-            detected_obj.dimensions.x = self.vehicle_length
-            detected_obj.dimensions.y = self.vehicle_width
+            # Set dimensions - assume 2m x 2m rectangle for all cars
+            detected_obj.dimensions.x = 2.0
+            detected_obj.dimensions.y = 2.0
             detected_obj.dimensions.z = 1.5
             
-            # Set velocity (assume stationary for now)
-            detected_obj.velocity.linear.x = 0.0
+            # Set velocity using speed from Car.msg (assume forward direction for now)
+            detected_obj.velocity.linear.x = speed
             detected_obj.velocity.linear.y = 0.0
             detected_obj.velocity.linear.z = 0.0
             
