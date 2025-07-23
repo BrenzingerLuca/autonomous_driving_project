@@ -58,17 +58,6 @@ class StanleyControllerNode:
     def velocity_cb(self, msg):
         self.velocity = msg
 
-    def trajectory_cb(self, msg):
-        
-        if len(msg.poses) > 2:
-            self.trajectory = msg
-            # Convert trajectory points to numpy arrays for efficiency
-            self.cx = np.array([p.pose.position.x for p in msg.poses])
-            self.cy = np.array([p.pose.position.y for p in msg.poses])
-            self.cyaw = np.array([self.quaternion_to_yaw(p.pose.orientation) for p in msg.poses])
-        #else:
-            #rospy.logwarn("Stanley: Received trajectory with less than 3 poses.")
-
     def compute_curvature(self, cx, cy, window=6):
         """
         Compute the maximum curvature over the next 'window' trajectory points.
@@ -116,10 +105,6 @@ class StanleyControllerNode:
         if len(self.trajectory.poses) < 2:
             rospy.logwarn_throttle(5.0, "Stanley: Trajectory not received or too short.")
             return
-
-        cx = self.cx
-        cy = self.cy
-        cyaw = self.cyaw
         
         # Vehicle state
         x = self.pose.pose.position.x
@@ -127,9 +112,9 @@ class StanleyControllerNode:
         q = self.pose.pose.orientation
         yaw = self.quaternion_to_yaw(q)
         v = np.hypot(self.velocity.twist.linear.x, self.velocity.twist.linear.y)
+        state = {'x': x, 'y': y, 'yaw': yaw, 'v': v}
 
         # Stanley control
-        state = {'x': x, 'y': y, 'yaw': yaw, 'v': v}
         delta, target_idx = self.stanley_control(state, cx, cy, cyaw, self.last_target_idx)
 
         # Publish the target point for visualization
