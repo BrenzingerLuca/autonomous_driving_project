@@ -20,7 +20,8 @@
   <build_depend>std_msgs</build_depend>
   <build_depend>simulation</build_depend>
   <build_depend>pathplanner</build_depend>
-  
+  <build_depend>message_generation</build_depend>
+
   <!-- Execution dependencies -->
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>roscpp</exec_depend>
@@ -28,6 +29,8 @@
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>simulation</exec_depend>
   <exec_depend>pathplanner</exec_depend>
+  <exec_depend>message_generation</exec_depend>
+  <exec_depend>message_runtime</exec_depend>
   
   <!-- Export -->
   <export>

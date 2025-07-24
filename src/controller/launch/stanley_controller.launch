@@ -1,5 +1,12 @@
 <?xml version="1.0"?>
 <launch>
+
+    <!-- Launch Target Pose Node -->
+    <node pkg="controller" type="target_pose_node.py" name="target_pose_node" output="screen">
+        <param name = "target_distance_threshold" value="0.5"/>
+    </node>
+
+    <!-- Launch Stanley Controller Node -->
     <node pkg="controller" type="stanley_controller_node.py" name="stanley_controller_node" output="screen">
         <param name="k" value= "1"/>
         <param name="Kp" value="1.2"/>
