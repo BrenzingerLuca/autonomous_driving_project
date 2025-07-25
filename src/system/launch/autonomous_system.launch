@@ -2,6 +2,7 @@
 <launch>
   <!-- Arguments -->
   <arg name="enable_simulation" default="true" doc="Enable simulation module"/>
+  <arg name="windows_unity" default="false" doc="Use Windows Unity simulation (runs simulation_no_Unity.launch)"/>
   <arg name="enable_decisionmaker" default="true" doc="Enable decision maker"/>
   <arg name="enable_perception" default="true" doc="Enable perception module (camera transforms and depth processing)"/>
   <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
@@ -16,7 +17,12 @@
 
   <!-- Simulation -->
   <group if="$(arg enable_simulation)">
-    <include file="$(find simulation)/launch/simulation.launch"/>
+    <group if="$(arg windows_unity)">
+      <include file="$(find simulation)/launch/simulation_no_Unity.launch"/>
+    </group>
+    <group unless="$(arg windows_unity)">
+      <include file="$(find simulation)/launch/simulation.launch"/>
+    </group>
   </group>
 
   <!-- decisionmaker -->
