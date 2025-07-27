@@ -169,8 +169,8 @@ class StanleyControllerNode:
 
         # Stanley control
         delta = self.stanley_control(state)
-        # Adjust steering angle with PID controller
-        delta = self.steer_pid.compute(delta)
+        # Adjust steering angle with PID controller (not necessary for basic Stanley control)
+        # delta = self.steer_pid.compute(delta)
 
         # get target speed
         target_speed = self.target_speed
@@ -183,7 +183,7 @@ class StanleyControllerNode:
             if throttle < 0.01 and v > target_speed + 0.5:
                 brake = 0.2
         else:
-            throttle = 0.0
+            throttle = -1.0
             brake = 1.0
             self.speed_pid.reset()
 
