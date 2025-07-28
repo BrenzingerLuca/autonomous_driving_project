@@ -260,11 +260,19 @@ Visualization Manager:
               {}
       Update Interval: 0
       Value: true
-    - Alpha: 1
-      Buffer Length: 1
-      Class: rviz/Path
+    - Class: rviz/Pose
+      Enabled: true
+      Name: TargetPose
+      Topic: /controller/target_pose
+      Color: 255; 25; 0
+      Alpha: 1
+      Shaft Length: 2
+      Shaft Radius: 0.5
+      Head Length: 1
+      Head Radius: 1
+    - Class: rviz/Path
       Color: 0; 170; 255
-      Enabled: false
+      Enabled: true
       Head Diameter: 0.30000001192092896
       Head Length: 0.20000000298023224
       Length: 0.30000001192092896

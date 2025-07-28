@@ -1,0 +1,10 @@
+int32 id
+float32 confidence
+float32 distance_from_ego_car
+float32 lateral_offset_from_ego_car
+float32 x_global
+float32 y_global
+float32 speed
+float32 direction_x
+float32 direction_y
+float32 direction_z

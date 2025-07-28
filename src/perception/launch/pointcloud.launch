@@ -3,13 +3,6 @@
   <!-- Load the nodelet manager -->
   <node name="nodelet_manager" pkg="nodelet" type="nodelet" args="manager" output="screen" />
 
-  <!-- Convert raw depth image to float depth image -->
-  <node name="convert_metric" pkg="nodelet" type="nodelet" args="load depth_image_proc/convert_metric nodelet_manager" output="screen">
-    <remap from="image_raw" to="/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/image_raw" />
-    <remap from="camera_info" to="/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info" />
-    <remap from="image" to="/perception/depth_image_float" />
-  </node>
-
   <!-- Also republish camera info to the expected topic -->
   <node name="camera_info_relay" pkg="topic_tools" type="relay" 
         args="/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info /perception/camera_info" />
