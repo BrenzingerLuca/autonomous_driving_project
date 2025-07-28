@@ -28,7 +28,7 @@
         <remap from="global_plan" to="/planner_adapter/path/global_segment_path"/>
         <remap from="/move_base/global_plan" to="/planner_adapter/path/global_segment_path"/>
         <remap from="map" to="/map_los_filtered"/>
-        <remap from="move_base_simple/goal" to="/planning_adapter/path_segment_goal"/>
+        <remap from="move_base_simple/goal" to="/planner_adapter/path_segment_goal"/>
         
         <!-- Simple Costmap Configuration -->
         <rosparam ns="local_costmap">

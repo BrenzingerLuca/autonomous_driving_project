@@ -43,7 +43,7 @@ class PlannerAdapter:
         self.odom_pub = rospy.Publisher('/planner_adapter/true_odom', Odometry, queue_size=10)
         self.obstacles_pub = rospy.Publisher('/planner_adapter/obstacles/objects', DetectedObjectArray, queue_size=10)
         self.global_segment_path_pub = rospy.Publisher('/planner_adapter/path/global_segment_path', Path, queue_size=10)
-        self.goal_pub = rospy.Publisher('/planning_adapter/path_segment_goal', PoseStamped, queue_size=1)
+        self.goal_pub = rospy.Publisher('/planner_adapter/path_segment_goal', PoseStamped, queue_size=1)
         
         # Publisher for obstacle visualization
         self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
