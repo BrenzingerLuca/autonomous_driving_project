@@ -5,8 +5,8 @@
     <arg name="enable_frenet_planner" default="true" doc="Enable frenet optimal planner"/>
     <arg name="filter_distance" default="0.1" doc="Minimum distance between path points (meters)"/>
     
-    <!-- Frenet Planner Adapter -->
-    <node name="frenet_planner_adapter" pkg="pathplanner" type="frenet_planner_adapter.py" output="screen">
+    <!-- Planner Adapter -->
+    <node name="planner_adapter" pkg="pathplanner" type="planner_adapter.py" output="screen">
         <param name="path_file" value="$(arg path_file)"/>
         <param name="frame_id" value="world"/>
         <param name="vehicle_width" value="2.0"/>
@@ -20,8 +20,6 @@
     
     <!-- Frenet Optimal Planner -->
     <group if="$(arg enable_frenet_planner)">
-
-
         <node name="frenet_optimal_planner_node" pkg="frenet_optimal_planner" type="frenet_optimal_planner_node" output="log">
             <!-- Load all parameters from YAML configuration file -->
             <rosparam file="$(find pathplanner)/config/frenet_planner_params.yaml" command="load" />

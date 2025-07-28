@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Frenet Planner Adapter Node
-Adapts Team23 system to work with frenet_optimal_planner by:
+Planner Adapter Node
+Adapts Team23 system to work with various trajectory planners by:
 1. Converting car position to odometry 
 2. Converting detected objects to Autoware format
-3. Providing reference path to frenet planner
-4. Converting frenet output to car commands
+3. Providing reference path to trajectory planners
+4. Converting planner output to car commands
 """
 
 import rospy
@@ -24,9 +24,9 @@ import pandas as pd
 import os
 
 
-class FrenetPlannerAdapter:
+class PlannerAdapter:
     def __init__(self):
-        rospy.init_node('frenet_planner_adapter', anonymous=True)
+        rospy.init_node('planner_adapter', anonymous=True)
         
         # TF2 tools
         self.tf_buffer = tf2_ros.Buffer()
@@ -461,7 +461,7 @@ class FrenetPlannerAdapter:
 
 if __name__ == '__main__':
     try:
-        adapter = FrenetPlannerAdapter()
+        adapter = PlannerAdapter()
         rospy.spin()
     except rospy.ROSInterruptException:
-        rospy.loginfo("Frenet Planner Adapter shutting down")
+        rospy.loginfo("Planner Adapter shutting down")
