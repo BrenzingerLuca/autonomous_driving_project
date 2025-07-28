@@ -277,11 +277,11 @@ class FrenetPlannerAdapter:
                 'dir_y': dir_y
             }
             
-            # Clean up old car detections (older than 2 seconds)
+            # Clean up old car detections (older than 0.5 seconds)
             current_time = rospy.Time.now()
             expired_cars = []
             for cid, car_data in self.detected_cars.items():
-                if (current_time - car_data['timestamp']).to_sec() > 2.0:
+                if (current_time - car_data['timestamp']).to_sec() >= 0.5:
                     expired_cars.append(cid)
             
             for cid in expired_cars:
