@@ -33,8 +33,6 @@ class FrenetPlannerAdapter:
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
         
         # Parameters
-        self.path_file = rospy.get_param('~path_file', 
-                                        '$(find pathplanner)/paths/octo_based/smoothed_v1.csv')
         self.frame_id = rospy.get_param('~frame_id', 'world')
         self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
         self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
