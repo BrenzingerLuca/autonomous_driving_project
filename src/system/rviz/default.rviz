@@ -7,7 +7,6 @@ Panels:
         - /Global Options1
         - /Status1
         - /Map1
-        - /MarkerArray2
       Splitter Ratio: 0.5
     Tree Height: 521
   - Class: rviz/Selection
@@ -74,17 +73,19 @@ Visualization Manager:
     - Class: rviz/Marker
       Enabled: true
       Marker Topic: /perception/traffic_light_estimator/traffic_light_markers
-      Name: Marker
+      Name: Traffic Lights
       Namespaces:
         yolo_traffic_light_0: true
         yolo_traffic_light_1: true
         yolo_traffic_light_2: true
+        yolo_traffic_light_3: true
+        yolo_traffic_light_4: true
       Queue Size: 100
       Value: true
     - Class: rviz/Marker
       Enabled: true
       Marker Topic: /perception/car_position_detector/car_markers
-      Name: Marker
+      Name: Car Positions
       Namespaces:
         car_arrows: true
         yolo_car_0: true
@@ -96,9 +97,37 @@ Visualization Manager:
         yolo_car_14: true
         yolo_car_15: true
         yolo_car_16: true
+        yolo_car_17: true
+        yolo_car_18: true
+        yolo_car_19: true
         yolo_car_2: true
+        yolo_car_20: true
+        yolo_car_21: true
+        yolo_car_22: true
+        yolo_car_23: true
+        yolo_car_24: true
+        yolo_car_25: true
+        yolo_car_26: true
+        yolo_car_27: true
+        yolo_car_28: true
+        yolo_car_29: true
         yolo_car_3: true
+        yolo_car_30: true
+        yolo_car_31: true
+        yolo_car_32: true
+        yolo_car_33: true
+        yolo_car_34: true
+        yolo_car_35: true
+        yolo_car_36: true
+        yolo_car_37: true
+        yolo_car_38: true
+        yolo_car_39: true
         yolo_car_4: true
+        yolo_car_40: true
+        yolo_car_41: true
+        yolo_car_42: true
+        yolo_car_43: true
+        yolo_car_44: true
         yolo_car_5: true
         yolo_car_6: true
         yolo_car_7: true
@@ -127,30 +156,6 @@ Visualization Manager:
       Update Interval: 0
       Value: true
       Visual Enabled: true
-    - Alpha: 1
-      Buffer Length: 100
-      Class: rviz/Path
-      Color: 0; 0; 255
-      Enabled: true
-      Head Diameter: 0.30000001192092896
-      Head Length: 0.20000000298023224
-      Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.029999999329447746
-      Name: TrajectoryPath
-      Offset:
-        X: 0
-        Y: 0
-        Z: 0
-      Pose Color: 255; 85; 255
-      Pose Style: None
-      Queue Size: 10
-      Radius: 0.029999999329447746
-      Shaft Diameter: 0.10000000149011612
-      Shaft Length: 0.10000000149011612
-      Topic: /trajectory_path
-      Unreliable: false
-      Value: true
     - Class: rviz/TF
       Enabled: true
       Filter (blacklist): ""
@@ -172,40 +177,6 @@ Visualization Manager:
           Value: true
         world:
           Value: true
-        yolo_car_0:
-          Value: true
-        yolo_car_1:
-          Value: true
-        yolo_car_10:
-          Value: true
-        yolo_car_11:
-          Value: true
-        yolo_car_12:
-          Value: true
-        yolo_car_13:
-          Value: true
-        yolo_car_14:
-          Value: true
-        yolo_car_15:
-          Value: true
-        yolo_car_16:
-          Value: true
-        yolo_car_2:
-          Value: true
-        yolo_car_3:
-          Value: true
-        yolo_car_4:
-          Value: true
-        yolo_car_5:
-          Value: true
-        yolo_car_6:
-          Value: true
-        yolo_car_7:
-          Value: true
-        yolo_car_8:
-          Value: true
-        yolo_car_9:
-          Value: true
       Marker Alpha: 1
       Marker Scale: 1
       Name: TF
@@ -224,53 +195,27 @@ Visualization Manager:
                 {}
               OurCar/Sensors/SemanticCamera:
                 {}
-            yolo_car_0:
-              {}
-            yolo_car_1:
-              {}
-            yolo_car_10:
-              {}
-            yolo_car_11:
-              {}
-            yolo_car_12:
-              {}
-            yolo_car_13:
-              {}
-            yolo_car_14:
-              {}
-            yolo_car_15:
-              {}
-            yolo_car_16:
-              {}
-            yolo_car_2:
-              {}
-            yolo_car_3:
-              {}
-            yolo_car_4:
-              {}
-            yolo_car_5:
-              {}
-            yolo_car_6:
-              {}
-            yolo_car_7:
-              {}
-            yolo_car_8:
-              {}
-            yolo_car_9:
-              {}
       Update Interval: 0
       Value: true
-    - Class: rviz/Pose
-      Enabled: true
-      Name: TargetPose
-      Topic: /controller/target_pose
+    - Alpha: 1
+      Axes Length: 1
+      Axes Radius: 0.10000000149011612
+      Class: rviz/Pose
       Color: 255; 25; 0
-      Alpha: 1
-      Shaft Length: 2
-      Shaft Radius: 0.5
+      Enabled: true
       Head Length: 1
       Head Radius: 1
-    - Class: rviz/Path
+      Name: TargetPose
+      Queue Size: 10
+      Shaft Length: 2
+      Shaft Radius: 0.5
+      Shape: Arrow
+      Topic: /controller/target_pose
+      Unreliable: false
+      Value: true
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz/Path
       Color: 0; 170; 255
       Enabled: true
       Head Diameter: 0.30000001192092896
@@ -278,7 +223,7 @@ Visualization Manager:
       Length: 0.30000001192092896
       Line Style: Lines
       Line Width: 0.029999999329447746
-      Name: Path
+      Name: Global Full Path
       Offset:
         X: 0
         Y: 0
@@ -291,18 +236,18 @@ Visualization Manager:
       Shaft Length: 1
       Topic: /planner_adapter/path/global_full_path
       Unreliable: false
-      Value: false
+      Value: true
     - Alpha: 1
       Buffer Length: 1
       Class: rviz/Path
       Color: 0; 255; 0
-      Enabled: false
+      Enabled: true
       Head Diameter: 0.30000001192092896
       Head Length: 0.20000000298023224
       Length: 0.30000001192092896
       Line Style: Lines
       Line Width: 0.029999999329447746
-      Name: Path
+      Name: Global Segment Path
       Offset:
         X: 0.10000000149011612
         Y: 0.10000000149011612
@@ -315,31 +260,7 @@ Visualization Manager:
       Shaft Length: 0.10000000149011612
       Topic: /planner_adapter/path/global_segment_path
       Unreliable: false
-      Value: false
-    - Alpha: 1
-      Buffer Length: 1
-      Class: rviz/Path
-      Color: 85; 170; 127
-      Enabled: false
-      Head Diameter: 0.30000001192092896
-      Head Length: 0.20000000298023224
-      Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.029999999329447746
-      Name: Path
-      Offset:
-        X: 0.20000000298023224
-        Y: 0.20000000298023224
-        Z: 0.20000000298023224
-      Pose Color: 255; 85; 255
-      Pose Style: None
-      Queue Size: 10
-      Radius: 0.029999999329447746
-      Shaft Diameter: 0.10000000149011612
-      Shaft Length: 0.10000000149011612
-      Topic: /local_planner/ref_path
-      Unreliable: false
-      Value: false
+      Value: true
     - Alpha: 1
       Buffer Length: 1
       Class: rviz/Path
@@ -350,7 +271,7 @@ Visualization Manager:
       Length: 0.30000001192092896
       Line Style: Lines
       Line Width: 0.029999999329447746
-      Name: Path
+      Name: Current Trajectory
       Offset:
         X: 0
         Y: 0
@@ -368,13 +289,13 @@ Visualization Manager:
       Buffer Length: 1
       Class: rviz/Path
       Color: 170; 0; 0
-      Enabled: false
+      Enabled: true
       Head Diameter: 0.30000001192092896
       Head Length: 0.20000000298023224
       Length: 0.30000001192092896
       Line Style: Lines
       Line Width: 0.029999999329447746
-      Name: Path
+      Name: Next Trajectory
       Offset:
         X: 0
         Y: 0
@@ -387,24 +308,23 @@ Visualization Manager:
       Shaft Length: 0.10000000149011612
       Topic: /local_planner/next_trajectory
       Unreliable: true
-      Value: false
+      Value: true
     - Class: rviz/MarkerArray
       Enabled: false
       Marker Topic: /local_planner/candidate_paths
-      Name: MarkerArray
+      Name: Candidate Trajectories
       Namespaces:
         {}
       Queue Size: 100
       Value: false
     - Class: rviz/MarkerArray
-      Enabled: true
+      Enabled: false
       Marker Topic: /planner_adapter/obstacles/visualization
-      Name: ObstacleMarkers
+      Name: Planner Obstacles
       Namespaces:
-        obstacle_car: true
-        obstacle_static_obstacle: true
+        {}
       Queue Size: 100
-      Value: true
+      Value: false
     - Alpha: 1
       Buffer Length: 1
       Class: rviz/Path
@@ -415,7 +335,7 @@ Visualization Manager:
       Length: 0.30000001192092896
       Line Style: Lines
       Line Width: 0.029999999329447746
-      Name: Current_Trajectory_History
+      Name: Current Trajectory History
       Offset:
         X: 0
         Y: 0
@@ -457,7 +377,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 11.496023178100586
+      Distance: 88.40402221679688
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -465,9 +385,9 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 190.1363067626953
-        Y: -1.4443615674972534
-        Z: 34.13410568237305
+        X: -14.083721160888672
+        Y: 0.4350334703922272
+        Z: -2.9729902744293213
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
