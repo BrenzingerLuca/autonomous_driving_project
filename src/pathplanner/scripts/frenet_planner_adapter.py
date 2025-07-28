@@ -78,6 +78,9 @@ class FrenetPlannerAdapter:
         # Timer for publishing odometry (grid processing only when car moves)
         self.timer = rospy.Timer(rospy.Duration(0.1), self.publish_odometry)
         
+        # Timer for publishing obstacles regularly, even when no cars are detected
+        self.obstacle_timer = rospy.Timer(rospy.Duration(0.5), self.timer_publish_obstacles)
+        
         rospy.loginfo("Frenet Planner Adapter initialized")
         rospy.loginfo("Waiting for reference path and occupancy grid...")
         rospy.loginfo("Status: Path={}, Map={}".format(
@@ -252,6 +255,10 @@ class FrenetPlannerAdapter:
         
         return nearby_obstacles
 
+    def timer_publish_obstacles(self, event):
+        """Timer callback to regularly publish obstacles, even when no cars are detected."""
+        self.publish_combined_obstacles()
+
     def car_positions_callback(self, msg):
         """Process car positions from perception module using Car.msg format."""
         # Each car is assumed to be a 2m x 2m rectangle
@@ -287,8 +294,8 @@ class FrenetPlannerAdapter:
             for cid in expired_cars:
                 del self.detected_cars[cid]
             
-            # Publish updated obstacles (always publish when cars are detected)
-            self.publish_combined_obstacles()
+            # No need to explicitly call publish_combined_obstacles here
+            # as it will be called regularly by the timer
 
     def publish_combined_obstacles(self, bounding_boxes=None, car_positions=None):
         """Combine all obstacle sources and publish to frenet planner."""
