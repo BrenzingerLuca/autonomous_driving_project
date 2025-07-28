@@ -69,9 +69,6 @@ class PlannerAdapter:
         self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_positions_callback)
         self.map_sub = rospy.Subscriber('/map_los_filtered', OccupancyGrid, self.map_callback)
         
-        # Subscribers from trajectory planner outputs
-        self.planner_cmd_sub = rospy.Subscriber('/planner_frenet/vehicle_command', VehicleCmd, self.planner_cmd_callback)
-
         # Publishers for your system outputs
         self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
         
@@ -300,7 +297,7 @@ class PlannerAdapter:
         # as it will be called regularly by the timer
 
     def publish_combined_obstacles(self):
-        """Combine all obstacle sources and publish to frenet planner."""
+        """Combine all obstacle sources and publish to planner."""
         detected_objects = DetectedObjectArray()
         detected_objects.header.frame_id = self.frame_id
         detected_objects.header.stamp = rospy.Time.now()
@@ -426,38 +423,6 @@ class PlannerAdapter:
         marker_array.markers.append(delete_marker)
         
         self.obstacle_markers_pub.publish(marker_array)
-
-    def planner_cmd_callback(self, msg):
-        """Convert planner VehicleCmd to VehicleControl for your car."""
-        # Convert autoware_msgs/VehicleCmd to simulation/VehicleControl
-        car_cmd = VehicleControl()
-        
-        # Extract velocity and steering from VehicleCmd
-        # VehicleCmd has ctrl_cmd field with linear_velocity and steering_angle
-        if hasattr(msg, 'ctrl_cmd'):
-            # Convert velocity to throttle (simplified)
-            velocity = msg.ctrl_cmd.linear_velocity
-            if velocity > 0:
-                car_cmd.Throttle = min(velocity / 10.0, 1.0)  # Normalize to [0,1]
-                car_cmd.Brake = 0.0
-            else:
-                car_cmd.Throttle = 0.0
-                car_cmd.Brake = min(abs(velocity) / 10.0, 1.0)  # Normalize to [0,1]
-            
-            # Convert steering angle (already in radians, normalize if needed)
-            car_cmd.Steering = max(-1.0, min(1.0, msg.ctrl_cmd.steering_angle / 0.5))  # Normalize to [-1,1]
-        else:
-            # Fallback if structure is differents
-            car_cmd.Throttle = 0.0
-            car_cmd.Steering = 0.0
-            car_cmd.Brake = 0.0
-        
-        car_cmd.Reserved = 0.0
-        
-        self.car_cmd_pub.publish(car_cmd)
-        
-        rospy.logdebug(f"Forwarded planner command: throttle={car_cmd.Throttle:.2f}, steering={car_cmd.Steering:.2f}")
-
 
 if __name__ == '__main__':
     try:
