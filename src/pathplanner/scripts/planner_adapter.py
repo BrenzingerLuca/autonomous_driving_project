@@ -37,11 +37,13 @@ class PlannerAdapter:
         self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
         self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
         self.path_segment_length = rospy.get_param('~path_segment_length', 250)
+        self.look_ahead_distance = rospy.get_param('~look_ahead_distance', 50.0)  # Distance ahead to set goal
         
         # Publishers for planner inputs
         self.odom_pub = rospy.Publisher('/planner_adapter/true_odom', Odometry, queue_size=10)
         self.obstacles_pub = rospy.Publisher('/planner_adapter/obstacles/objects', DetectedObjectArray, queue_size=10)
         self.global_segment_path_pub = rospy.Publisher('/planner_adapter/path/global_segment_path', Path, queue_size=10)
+        self.goal_pub = rospy.Publisher('/planning_adapter/path_segment_goal', PoseStamped, queue_size=1)
         
         # Publisher for obstacle visualization
         self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
@@ -174,6 +176,13 @@ class PlannerAdapter:
         if len(path_segment.poses) > 0:
             self.global_segment_path_pub.publish(path_segment)
             rospy.logdebug(f"Published path segment: {len(path_segment.poses)} points from index {start_idx}, distance to closest: {min_distance:.2f}m")
+            
+            # Also publish the goal (last point in the path segment)
+            goal = PoseStamped()
+            goal.header = path_segment.header
+            goal.pose = path_segment.poses[-1].pose
+            self.goal_pub.publish(goal)
+            rospy.logdebug(f"Published goal at ({goal.pose.position.x:.2f}, {goal.pose.position.y:.2f})")
 
     def map_callback(self, msg):
         """Process static occupancy grid once and extract all obstacle points."""

@@ -28,6 +28,7 @@
         <remap from="global_plan" to="/planner_adapter/path/global_segment_path"/>
         <remap from="/move_base/global_plan" to="/planner_adapter/path/global_segment_path"/>
         <remap from="map" to="/map_los_filtered"/>
+        <remap from="move_base_simple/goal" to="/planning_adapter/path_segment_goal"/>
         
         <!-- Simple Costmap Configuration -->
         <rosparam ns="local_costmap">
@@ -144,8 +145,4 @@
         <param name="controller_patience" value="15.0"/>
         <param name="conservative_reset_dist" value="3.0"/>
     </node>
-    
-    <!-- Goal Publisher -->
-    <node pkg="pathplanner" type="goal_publisher.py" name="goal_publisher" output="screen" />
-    
 </launch>
