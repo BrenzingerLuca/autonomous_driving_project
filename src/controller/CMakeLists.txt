@@ -53,6 +53,7 @@ add_dependencies(pid_controller_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catki
 catkin_install_python(PROGRAMS
   scripts/stanley_controller_node.py
   scripts/target_pose_node.py
+  scripts/trajectory_visualizer.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

@@ -13,6 +13,7 @@ Panels:
         - /Path4
         - /Path5
         - /MarkerArray2
+        - /PoseArray1
       Splitter Ratio: 0.5
     Tree Height: 515
   - Class: rviz/Selection
@@ -307,6 +308,23 @@ Visualization Manager:
         {}
       Queue Size: 100
       Value: true
+    - Alpha: 1
+      Arrow Length: 0.30000001192092896
+      Axes Length: 0.30000001192092896
+      Axes Radius: 0.009999999776482582
+      Class: rviz/PoseArray
+      Color: 0; 255; 0
+      Enabled: true
+      Head Length: 1
+      Head Radius: 1
+      Name: PoseArray
+      Queue Size: 10
+      Shaft Length: 1
+      Shaft Radius: 0.5
+      Shape: Arrow (3D)
+      Topic: "/controller/trajectory_visualization"
+      Unreliable: false
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -371,5 +389,5 @@ Window Geometry:
   Views:
     collapsed: true
   Width: 1848
-  X: 2104
-  Y: 5
+  X: 10
+  Y: 10
