@@ -55,7 +55,7 @@ class FrenetPlannerAdapter:
         self.grid_obstacles = []  # Cache processed grid obstacles
         self.static_grid_obstacles = []  # Pre-processed static obstacles
         self.grid_processed = False  # Flag to track if static map was processed
-        self.detected_cars = {}  # Store detected cars {car_id: (x, y, speed, timestamp)}
+        self.detected_cars = {}  # Store detected cars {car_id: {x, y, speed, timestamp, dir_x, dir_y}}
         
         # Parameters for grid processing
         self.grid_obstacle_threshold = rospy.get_param('~grid_obstacle_threshold', 50)  # Higher threshold = fewer obstacles
@@ -259,20 +259,29 @@ class FrenetPlannerAdapter:
         car_id = msg.id
         x = msg.x_global
         y = msg.y_global
+        dir_x = msg.direction_x
+        dir_y = msg.direction_y
         speed = msg.speed
         confidence = msg.confidence
         timestamp = rospy.Time.now()
         
         # Only process cars with sufficient confidence
-        if confidence > 0.5:  # Adjust threshold as needed
-            # Store car information (id, x, y, speed, timestamp)
-            self.detected_cars[car_id] = (x, y, speed, timestamp)
+        if confidence > 0.3:  # Adjust threshold as needed
+            # Store car information as a dictionary
+            self.detected_cars[car_id] = {
+                'x': x,
+                'y': y,
+                'speed': speed,
+                'timestamp': timestamp,
+                'dir_x': dir_x,
+                'dir_y': dir_y
+            }
             
             # Clean up old car detections (older than 2 seconds)
             current_time = rospy.Time.now()
             expired_cars = []
-            for cid, (_, _, _, ts) in self.detected_cars.items():
-                if (current_time - ts).to_sec() > 2.0:
+            for cid, car_data in self.detected_cars.items():
+                if (current_time - car_data['timestamp']).to_sec() > 2.0:
                     expired_cars.append(cid)
             
             for cid in expired_cars:
@@ -320,9 +329,9 @@ class FrenetPlannerAdapter:
         
         # 2. Add detected cars from Car.msg format
         current_time = rospy.Time.now()
-        for car_id, (x, y, speed, timestamp) in self.detected_cars.items():
+        for car_id, car_data in self.detected_cars.items():
             # Skip expired cars (shouldn't happen due to cleanup, but safety check)
-            if (current_time - timestamp).to_sec() > 2.0:
+            if (current_time - car_data['timestamp']).to_sec() > 2.0:
                 continue
                 
             detected_obj = DetectedObject()
@@ -333,8 +342,8 @@ class FrenetPlannerAdapter:
             detected_obj.score = 1.0
             
             # Set position
-            detected_obj.pose.position.x = x
-            detected_obj.pose.position.y = y
+            detected_obj.pose.position.x = car_data['x']
+            detected_obj.pose.position.y = car_data['y']
             detected_obj.pose.position.z = 0.0
             detected_obj.pose.orientation.w = 1.0
             
@@ -343,9 +352,9 @@ class FrenetPlannerAdapter:
             detected_obj.dimensions.y = 2.0
             detected_obj.dimensions.z = 1.5
             
-            # Set velocity using speed from Car.msg (assume forward direction for now)
-            detected_obj.velocity.linear.x = speed
-            detected_obj.velocity.linear.y = 0.0
+            # Set velocity using speed and direction
+            detected_obj.velocity.linear.x = car_data['speed'] * car_data['dir_x'] if car_data['dir_x'] else car_data['speed']
+            detected_obj.velocity.linear.y = car_data['speed'] * car_data['dir_y'] if car_data['dir_y'] else 0.0
             detected_obj.velocity.linear.z = 0.0
             
             detected_objects.objects.append(detected_obj)
