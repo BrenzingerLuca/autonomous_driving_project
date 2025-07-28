@@ -15,6 +15,9 @@ ros-noetic-octomap-msgs
 ros-noetic-octomap-server 
 ros-noetic-octomap-rviz-plugins
 
+# Pathplanning packages
+ros-noetic-dwa-local-planner
+
 # Depth image processing
 ros-noetic-depth-image-proc
 ros-noetic-image-pipeline

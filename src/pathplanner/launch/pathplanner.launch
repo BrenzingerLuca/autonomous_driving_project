@@ -4,6 +4,7 @@
     <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
     <arg name="enable_path_posting" default="true" doc="Enable path posting"/>
     <arg name="enable_frenet_planner" default="false" doc="Enable frenet optimal planner for trajectory planning"/>
+    <arg name="enable_dwa_planner" default="false" doc="Enable DWA planner for trajectory planning"/>
     <arg name="path_file" default="$(find pathplanner)/paths/octo_based/smoothed_v1.csv" doc="Path to path file"/>
     <arg name="filter_distance" default="0.1" doc="Minimum distance between path points (meters)"/>
 
@@ -67,6 +68,21 @@
         </node>
         
         <!-- Trajectory Saver Node - only launch when Frenet planner is enabled -->
+        <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="screen">
+            <param name="current_trajectory_topic" value="/local_planner/current_trajectory" />
+            <param name="next_trajectory_topic" value="/local_planner/next_trajectory" />
+        </node>
+    </group>
+
+    <!-- DWA Planner (optional) -->
+    <group if="$(arg enable_dwa_planner)">
+        <!-- Use the ROS Navigation Stack's DWA planner -->
+        <include file="$(find pathplanner)/launch/ros_dwa_planner.launch">
+            <arg name="max_speed" value="5.0"/>
+            <arg name="min_speed" value="1.5"/>
+        </include>
+        
+        <!-- Trajectory Saver Node - also launch when DWA planner is enabled -->
         <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="screen">
             <param name="current_trajectory_topic" value="/local_planner/current_trajectory" />
             <param name="next_trajectory_topic" value="/local_planner/next_trajectory" />
