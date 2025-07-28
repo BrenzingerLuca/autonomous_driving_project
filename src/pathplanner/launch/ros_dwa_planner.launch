@@ -1,59 +1,90 @@
 <?xml version="1.0"?>
 <launch>
     <!-- Arguments -->
-    <arg name="max_speed" default="5.0" doc="Maximum velocity in m/s"/>
-    <arg name="min_speed" default="1.5" doc="Minimum velocity in m/s"/>
+    <arg name="max_speed" default="8.5" doc="Maximum velocity in m/s"/>
+    <arg name="min_speed" default="0.0" doc="Minimum velocity in m/s"/>
     
     <!-- Move Base with DWA Local Planner -->
     <node pkg="move_base" type="move_base" name="move_base" output="screen">
-        <!-- Set DWA as the local planner -->
+        <!-- Use DWA Local Planner -->
         <param name="base_local_planner" value="dwa_local_planner/DWAPlannerROS"/>
         
-        <!-- DWA Local Planner Parameters -->
+        <!-- Critical Frame IDs -->
+        <param name="global_frame" value="world"/>
+        <param name="robot_base_frame" value="OurCar/INS"/>
+        
+        <!-- Essential Topic Remappings -->
+        <remap from="odom" to="/planner_adapter/true_odom"/>
+        <remap from="cmd_vel" to="/local_planner/vehicle_command"/>
+        <remap from="~local_plan" to="/local_planner/current_trajectory"/>
+        <remap from="move_base/DWAPlannerROS/local_plan" to="/local_planner/current_trajectory"/>
+        <remap from="/move_base/DWAPlannerROS/local_plan" to="/local_planner/current_trajectory"/>
+        <remap from="global_plan" to="/planner_adapter/path/global_segment_path"/>
+        <remap from="/move_base/global_plan" to="/planner_adapter/path/global_segment_path"/>
+        <remap from="map" to="/map_los_filtered"/>
+        
+        <!-- Simple Costmap Configuration -->
+        <rosparam ns="local_costmap">
+            global_frame: world
+            robot_base_frame: OurCar/INS
+            update_frequency: 5.0
+            publish_frequency: 2.0
+            static_map: false
+            rolling_window: true
+            width: 30.0
+            height: 30.0
+            resolution: 0.5
+            transform_tolerance: 0.5
+            
+            plugins:
+            - {name: obstacles, type: "costmap_2d::ObstacleLayer"}
+            - {name: inflation, type: "costmap_2d::InflationLayer"}
+            
+            obstacles:
+              observation_sources: obstacle_source
+              obstacle_source: {data_type: PointCloud2, topic: /perception/point_cloud_xyz, marking: true, clearing: true}
+            
+            inflation:
+              inflation_radius: 2.5  # Inflate obstacles by this radius
+        </rosparam>
+        
+        <rosparam ns="global_costmap">
+            global_frame: world
+            robot_base_frame: OurCar/INS
+            update_frequency: 2.0
+            publish_frequency: 1.0
+            static_map: true
+            rolling_window: false
+            transform_tolerance: 1.0
+            
+            plugins:
+            - {name: static_layer, type: "costmap_2d::StaticLayer"}
+            - {name: obstacles, type: "costmap_2d::ObstacleLayer"}
+            - {name: inflation, type: "costmap_2d::InflationLayer"}
+            
+            static_layer:
+              map_topic: /map_los_filtered
+              subscribe_to_updates: true
+            
+            obstacles:
+              observation_sources: obstacle_source
+              obstacle_source: {data_type: PointCloud2, topic: /perception/point_cloud_xyz, marking: true, clearing: true}
+            
+            inflation:
+              inflation_radius: 2.5  # Inflate obstacles by this radius
+        </rosparam>
+        
+        <!-- DWA Planner Parameters -->
         <rosparam ns="DWAPlannerROS">
-            # Robot Configuration Parameters
-            acc_lim_x: 1.89  # Maximum acceleration in x (m/s^2)
-            acc_lim_y: 0.0   # Maximum acceleration in y (m/s^2) - non-holonomic constraint
-            acc_lim_th: 0.7  # Maximum angular acceleration (rad/s^2)
+            # Robot Configuration
+            max_vel_x: $(arg max_speed)
+            min_vel_x: $(arg min_speed)
+            max_vel_theta: 0.5
+            min_vel_theta: 0.1
+            acc_lim_x: 1.89
+            acc_lim_theta: 0.7
             
-            max_vel_x: $(arg max_speed)  # Maximum forward velocity (m/s)
-            min_vel_x: $(arg min_speed)  # Minimum forward velocity (m/s)
-            max_vel_y: 0.0   # Maximum sideway velocity (m/s) - non-holonomic constraint
-            min_vel_y: 0.0   # Minimum sideway velocity (m/s) - non-holonomic constraint
-            
-            max_vel_trans: $(arg max_speed)  # Maximum translational velocity (m/s)
-            min_vel_trans: 0.5           # Minimum translational velocity (m/s)
-            max_vel_theta: 0.5           # Maximum rotational velocity (rad/s)
-            min_vel_theta: 0.1           # Minimum rotational velocity (rad/s)
-            
-            # Goal Tolerance Parameters
-            yaw_goal_tolerance: 0.2      # Yaw tolerance for reaching the goal (rad)
-            xy_goal_tolerance: 0.5       # XY tolerance for reaching the goal (m)
-            latch_xy_goal_tolerance: false
-            
-            # Forward Simulation Parameters
-            sim_time: 2.0                # Time to simulate trajectories (s)
-            sim_granularity: 0.1         # Step size for simulation (m)
-            vx_samples: 20               # Number of velocity samples in x
-            vy_samples: 1                # Number of velocity samples in y (non-holonomic)
-            vth_samples: 40              # Number of rotational velocity samples
-            
-            # Trajectory Scoring Parameters
-            path_distance_bias: 32.0     # Weight for path alignment
-            goal_distance_bias: 24.0     # Weight for goal reaching
-            occdist_scale: 0.05          # Weight for obstacle avoidance
-            forward_point_distance: 0.325 # Distance to forward point from robot center
-            stop_time_buffer: 0.2        # Time buffer for stopping
-            scaling_speed: 0.25          # Scaling speed
-            max_scaling_factor: 0.2      # Maximum scaling factor
-            
-            # Oscillation Prevention Parameters
-            oscillation_reset_dist: 0.05 # Distance for oscillation reset
-            
-            # Global Plan Parameters
-            prune_plan: true             # Prune global plan when local planner is active
-            
-            # Vehicle footprint (based on the 4.4m x 2.0m dimensions)
+            # Vehicle footprint
             footprint: [
                 [2.2, 1.0],  # Front right
                 [2.2, -1.0], # Front left
@@ -61,60 +92,30 @@
                 [-2.2, 1.0]  # Rear right
             ]
             
-            # Debug Parameters
-            publish_traj_pc: true        # Publish trajectories as point clouds
-            publish_cost_grid_pc: true   # Publish cost grid as point cloud
+            # Planning parameters
+            sim_time: 2.0
+            path_distance_bias: 32.0
+            goal_distance_bias: 24.0
+            occdist_scale: 0.5  # Higher weight for obstacle avoidance
+            
+            # Debugging
+            publish_traj_pc: true
+            publish_cost_grid_pc: true
         </rosparam>
         
-        <!-- Configure basic costmap parameters -->
-        <rosparam ns="local_costmap">
-            global_frame: map
-            robot_base_frame: base_link
-            update_frequency: 5.0
-            publish_frequency: 2.0
-            static_map: false
-            rolling_window: true
-            width: 20.0
-            height: 20.0
-            resolution: 0.5
-        </rosparam>
-        
-        <rosparam ns="global_costmap">
-            global_frame: map
-            robot_base_frame: base_link
-            update_frequency: 5.0
-            publish_frequency: 2.0
-            static_map: true
-        </rosparam>
-
-        <!-- Disable recovery behaviors to avoid unwanted rotations -->
+        <!-- Disable recovery behaviors -->
         <param name="recovery_behavior_enabled" value="false"/>
         
-        <!-- Enable more debugging information -->
-        <param name="DWAPlannerROS/publish_traj_pc" value="true"/>
-        <param name="DWAPlannerROS/publish_cost_grid_pc" value="true"/>
+        <!-- Use the provided global path -->
+        <param name="planner_frequency" value="0.0"/>
         <param name="controller_frequency" value="10.0"/>
-        <param name="planner_frequency" value="5.0"/>
         <param name="shutdown_costmaps" value="false"/>
-        <param name="planner_patience" value="10.0"/>
-        <param name="controller_patience" value="10.0"/>
-        
-        <!-- Make sure we're publishing the local plan -->
-        <param name="publish_frequency" value="5.0"/>
-        <param name="path_distance_bias" value="32.0"/>
-        <param name="goal_distance_bias" value="24.0"/>
-        <param name="occdist_scale" value="0.05"/>
-        
-        <!-- Remap topics -->
-        <remap from="odom" to="/planner_adapter/true_odom"/>
-        <remap from="global_plan" to="/planner_adapter/path/global_segment_path"/>
-        <remap from="cmd_vel" to="/local_planner/vehicle_command"/>
-        
-        <!-- Local trajectory - make sure we explicitly remap both topic names that move_base might use -->
-        <remap from="local_plan" to="/local_planner/current_trajectory"/>
-        <remap from="~local_plan" to="/local_planner/current_trajectory"/>
-        <remap from="/move_base/local_plan" to="/local_planner/current_trajectory"/>
-        <remap from="/move_base/DWAPlannerROS/local_plan" to="/local_planner/current_trajectory"/>
+        <param name="planner_patience" value="5.0"/>
+        <param name="controller_patience" value="15.0"/>
+        <param name="conservative_reset_dist" value="3.0"/>
     </node>
-
+    
+    <!-- Goal Publisher -->
+    <node pkg="pathplanner" type="goal_publisher.py" name="goal_publisher" output="screen" />
+    
 </launch>
