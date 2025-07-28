@@ -273,24 +273,24 @@ class PlannerAdapter:
         # Process each car in the array
         for car in msg.cars:
             car_id = car.id
-            x = car.x_global
-            y = car.y_global
-            dir_x = car.direction_x
-            dir_y = car.direction_y
-            speed = car.speed
             confidence = car.confidence
             timestamp = rospy.Time.now()
             
             # Only process cars with sufficient confidence
             if confidence > 0.3:  # Adjust threshold as needed
-                # Store car information as a dictionary
+                # Store all car information
                 self.detected_cars[car_id] = {
-                    'x': x,
-                    'y': y,
-                    'speed': speed,
-                    'timestamp': timestamp,
-                    'dir_x': dir_x,
-                    'dir_y': dir_y
+                    'id': car.id,
+                    'confidence': car.confidence,
+                    'distance_from_ego_car': car.distance_from_ego_car,
+                    'lateral_offset_from_ego_car': car.lateral_offset_from_ego_car,
+                    'x': car.x_global,
+                    'y': car.y_global,
+                    'speed': car.speed,
+                    'dir_x': car.direction_x,
+                    'dir_y': car.direction_y,
+                    'dir_z': car.direction_z,
+                    'timestamp': timestamp
                 }
         
         # No need to explicitly call publish_combined_obstacles here
