@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Frenet Planner Adapter Node
-Adapts Team23 system to work with frenet_optimal_planner by:
+Planner Adapter Node
+Adapts Team23 system to work with various trajectory planners by:
 1. Converting car position to odometry 
 2. Converting detected objects to Autoware format
-3. Providing reference path to frenet planner
-4. Converting frenet output to car commands
+3. Providing reference path to trajectory planners
+4. Converting planner output to car commands
 """
 
 import rospy
@@ -15,7 +15,7 @@ import numpy as np
 from nav_msgs.msg import Odometry, Path, OccupancyGrid
 from geometry_msgs.msg import PoseStamped, Twist, TwistStamped, Point
 from autoware_msgs.msg import DetectedObjectArray, DetectedObject, VehicleCmd
-from perception.msg import BoundingBoxes
+from perception.msg import BoundingBoxes, Car, CarArray
 from std_msgs.msg import Float32MultiArray
 from simulation.msg import VehicleControl
 from visualization_msgs.msg import MarkerArray, Marker
@@ -24,26 +24,26 @@ import pandas as pd
 import os
 
 
-class FrenetPlannerAdapter:
+class PlannerAdapter:
     def __init__(self):
-        rospy.init_node('frenet_planner_adapter', anonymous=True)
+        rospy.init_node('planner_adapter', anonymous=True)
         
         # TF2 tools
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
         
         # Parameters
-        self.path_file = rospy.get_param('~path_file', 
-                                        '$(find pathplanner)/paths/octo_based/smoothed_v1.csv')
         self.frame_id = rospy.get_param('~frame_id', 'world')
         self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
         self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
-        self.path_segment_length = rospy.get_param('~path_segment_length', 500)
+        self.path_segment_length = rospy.get_param('~path_segment_length', 250)
+        self.look_ahead_distance = rospy.get_param('~look_ahead_distance', 50.0)  # Distance ahead to set goal
         
-        # Publishers for frenet planner inputs
+        # Publishers for planner inputs
         self.odom_pub = rospy.Publisher('/planner_adapter/true_odom', Odometry, queue_size=10)
         self.obstacles_pub = rospy.Publisher('/planner_adapter/obstacles/objects', DetectedObjectArray, queue_size=10)
         self.global_segment_path_pub = rospy.Publisher('/planner_adapter/path/global_segment_path', Path, queue_size=10)
+        self.goal_pub = rospy.Publisher('/planner_adapter/path_segment_goal', PoseStamped, queue_size=1)
         
         # Publisher for obstacle visualization
         self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
@@ -57,7 +57,7 @@ class FrenetPlannerAdapter:
         self.grid_obstacles = []  # Cache processed grid obstacles
         self.static_grid_obstacles = []  # Pre-processed static obstacles
         self.grid_processed = False  # Flag to track if static map was processed
-        self.detected_cars = {}  # Store detected cars from markers {car_id: (x, y, timestamp)}
+        self.detected_cars = {}  # Store detected cars {car_id: {x, y, speed, timestamp, dir_x, dir_y}}
         
         # Parameters for grid processing
         self.grid_obstacle_threshold = rospy.get_param('~grid_obstacle_threshold', 50)  # Higher threshold = fewer obstacles
@@ -68,19 +68,19 @@ class FrenetPlannerAdapter:
         self.global_path_sub = rospy.Subscriber('/planner_adapter/path/global_full_path', Path, self.global_path_callback)
         self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
-        self.car_markers_sub = rospy.Subscriber('/perception/car_position_detector/car_markers', Marker, self.car_markers_callback)
+        self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_positions_callback)
         self.map_sub = rospy.Subscriber('/map_los_filtered', OccupancyGrid, self.map_callback)
         
-        # Subscribers from frenet planner outputs
-        self.frenet_cmd_sub = rospy.Subscriber('/planner_frenet/vehicle_command', VehicleCmd, self.frenet_cmd_callback)
-
         # Publishers for your system outputs
         self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
         
         # Timer for publishing odometry (grid processing only when car moves)
         self.timer = rospy.Timer(rospy.Duration(0.1), self.publish_odometry)
         
-        rospy.loginfo("Frenet Planner Adapter initialized")
+        # Timer for publishing obstacles regularly, even when no cars are detected
+        self.obstacle_timer = rospy.Timer(rospy.Duration(0.5), self.timer_publish_obstacles)
+        
+        rospy.loginfo("Planner Adapter initialized")
         rospy.loginfo("Waiting for reference path and occupancy grid...")
         rospy.loginfo("Status: Path={}, Map={}".format(
             "✓" if self.reference_path else "✗", 
@@ -176,6 +176,13 @@ class FrenetPlannerAdapter:
         if len(path_segment.poses) > 0:
             self.global_segment_path_pub.publish(path_segment)
             rospy.logdebug(f"Published path segment: {len(path_segment.poses)} points from index {start_idx}, distance to closest: {min_distance:.2f}m")
+            
+            # Also publish the goal (last point in the path segment)
+            goal = PoseStamped()
+            goal.header = path_segment.header
+            goal.pose = path_segment.poses[-1].pose
+            self.goal_pub.publish(goal)
+            rospy.logdebug(f"Published goal at ({goal.pose.position.x:.2f}, {goal.pose.position.y:.2f})")
 
     def map_callback(self, msg):
         """Process static occupancy grid once and extract all obstacle points."""
@@ -254,36 +261,52 @@ class FrenetPlannerAdapter:
         
         return nearby_obstacles
 
-    def car_markers_callback(self, msg):
-        """Process car markers from perception module."""
-        # Only process cube markers (not arrow markers)
+    def timer_publish_obstacles(self, event):
+        """Timer callback to regularly publish obstacles, even when no cars are detected."""
+        self.publish_combined_obstacles()
 
-        # rospy.loginfo(f"Received marker: id={msg.id}, type={msg.type}, ns={msg.ns}")
-        # rospy.loginfo(f"already have {len(self.detected_cars)} markers")
-        if msg.ns.startswith("yolo_car") and msg.type == Marker.CUBE:
-            car_id = int(msg.ns.split("_")[-1])
-            x = msg.pose.position.x
-            y = msg.pose.position.y
+    def car_positions_callback(self, msg):
+        """Process car positions from perception module using CarArray.msg format."""
+        # Each car is assumed to be a 2m x 2m rectangle
+        
+        # Clean up old car detections (older than 0.5 seconds)
+        current_time = rospy.Time.now()
+        expired_cars = []
+        for cid, car_data in self.detected_cars.items():
+            if (current_time - car_data['timestamp']).to_sec() >= 0.5:
+                expired_cars.append(cid)
+        
+        for cid in expired_cars:
+            del self.detected_cars[cid]
+        
+        # Process each car in the array
+        for car in msg.cars:
+            car_id = car.id
+            confidence = car.confidence
             timestamp = rospy.Time.now()
             
-            # Store car information
-            self.detected_cars[car_id] = (x, y, timestamp)
-            
-            # Clean up old car detections (older than 2 seconds)
-            current_time = rospy.Time.now()
-            expired_cars = []
-            for cid, (_, _, ts) in self.detected_cars.items():
-                if (current_time - ts).to_sec() > 2.0:
-                    expired_cars.append(cid)
-            
-            for cid in expired_cars:
-                del self.detected_cars[cid]
-            
-            # Publish updated obstacles (always publish when cars are detected)
-            self.publish_combined_obstacles()
+            # Only process cars with sufficient confidence
+            if confidence > 0.3:  # Adjust threshold as needed
+                # Store all car information
+                self.detected_cars[car_id] = {
+                    'id': car.id,
+                    'confidence': car.confidence,
+                    'distance_from_ego_car': car.distance_from_ego_car,
+                    'lateral_offset_from_ego_car': car.lateral_offset_from_ego_car,
+                    'x': car.x_global,
+                    'y': car.y_global,
+                    'speed': car.speed,
+                    'dir_x': car.direction_x,
+                    'dir_y': car.direction_y,
+                    'dir_z': car.direction_z,
+                    'timestamp': timestamp
+                }
+        
+        # No need to explicitly call publish_combined_obstacles here
+        # as it will be called regularly by the timer
 
-    def publish_combined_obstacles(self, bounding_boxes=None, car_positions=None):
-        """Combine all obstacle sources and publish to frenet planner."""
+    def publish_combined_obstacles(self):
+        """Combine all obstacle sources and publish to planner."""
         detected_objects = DetectedObjectArray()
         detected_objects.header.frame_id = self.frame_id
         detected_objects.header.stamp = rospy.Time.now()
@@ -319,11 +342,11 @@ class FrenetPlannerAdapter:
             detected_objects.objects.append(detected_obj)
             obstacle_id += 1
         
-        # 2. Add detected cars from markers
+        # 2. Add detected cars from Car.msg format
         current_time = rospy.Time.now()
-        for car_id, (x, y, timestamp) in self.detected_cars.items():
+        for car_id, car_data in self.detected_cars.items():
             # Skip expired cars (shouldn't happen due to cleanup, but safety check)
-            if (current_time - timestamp).to_sec() > 2.0:
+            if (current_time - car_data['timestamp']).to_sec() > 2.0:
                 continue
                 
             detected_obj = DetectedObject()
@@ -334,19 +357,19 @@ class FrenetPlannerAdapter:
             detected_obj.score = 1.0
             
             # Set position
-            detected_obj.pose.position.x = x
-            detected_obj.pose.position.y = y
+            detected_obj.pose.position.x = car_data['x']
+            detected_obj.pose.position.y = car_data['y']
             detected_obj.pose.position.z = 0.0
             detected_obj.pose.orientation.w = 1.0
             
-            # Set dimensions
-            detected_obj.dimensions.x = self.vehicle_length
-            detected_obj.dimensions.y = self.vehicle_width
+            # Set dimensions - assume 2m x 2m rectangle for all cars
+            detected_obj.dimensions.x = 2.0
+            detected_obj.dimensions.y = 2.0
             detected_obj.dimensions.z = 1.5
             
-            # Set velocity (assume stationary for now)
-            detected_obj.velocity.linear.x = 0.0
-            detected_obj.velocity.linear.y = 0.0
+            # Set velocity using speed and direction
+            detected_obj.velocity.linear.x = car_data['speed'] * car_data['dir_x'] if car_data['dir_x'] else car_data['speed']
+            detected_obj.velocity.linear.y = car_data['speed'] * car_data['dir_y'] if car_data['dir_y'] else 0.0
             detected_obj.velocity.linear.z = 0.0
             
             detected_objects.objects.append(detected_obj)
@@ -360,9 +383,7 @@ class FrenetPlannerAdapter:
         
         rospy.loginfo_throttle(5, f"Published {len(detected_objects.objects)} obstacles: "
                       f"{len(nearby_grid_obstacles)} static, "
-                      f"{len(self.detected_cars)} detected cars, "
-                      f"{1 if bounding_boxes and len(bounding_boxes.data) > 0 else 0} legacy detected, "
-                      f"{len(car_positions.data)//2 if car_positions else 0} legacy cars")
+                      f"{len(self.detected_cars)} detected cars")
 
     def publish_obstacle_markers(self, detected_objects):
         """Publish visualization markers for obstacles."""
@@ -412,41 +433,9 @@ class FrenetPlannerAdapter:
         
         self.obstacle_markers_pub.publish(marker_array)
 
-    def frenet_cmd_callback(self, msg):
-        """Convert frenet planner VehicleCmd to VehicleControl for your car."""
-        # Convert autoware_msgs/VehicleCmd to simulation/VehicleControl
-        car_cmd = VehicleControl()
-        
-        # Extract velocity and steering from VehicleCmd
-        # VehicleCmd has ctrl_cmd field with linear_velocity and steering_angle
-        if hasattr(msg, 'ctrl_cmd'):
-            # Convert velocity to throttle (simplified)
-            velocity = msg.ctrl_cmd.linear_velocity
-            if velocity > 0:
-                car_cmd.Throttle = min(velocity / 10.0, 1.0)  # Normalize to [0,1]
-                car_cmd.Brake = 0.0
-            else:
-                car_cmd.Throttle = 0.0
-                car_cmd.Brake = min(abs(velocity) / 10.0, 1.0)  # Normalize to [0,1]
-            
-            # Convert steering angle (already in radians, normalize if needed)
-            car_cmd.Steering = max(-1.0, min(1.0, msg.ctrl_cmd.steering_angle / 0.5))  # Normalize to [-1,1]
-        else:
-            # Fallback if structure is differents
-            car_cmd.Throttle = 0.0
-            car_cmd.Steering = 0.0
-            car_cmd.Brake = 0.0
-        
-        car_cmd.Reserved = 0.0
-        
-        self.car_cmd_pub.publish(car_cmd)
-        
-        rospy.logdebug(f"Forwarded frenet command: throttle={car_cmd.Throttle:.2f}, steering={car_cmd.Steering:.2f}")
-
-
 if __name__ == '__main__':
     try:
-        adapter = FrenetPlannerAdapter()
+        adapter = PlannerAdapter()
         rospy.spin()
     except rospy.ROSInterruptException:
-        rospy.loginfo("Frenet Planner Adapter shutting down")
+        rospy.loginfo("Planner Adapter shutting down")

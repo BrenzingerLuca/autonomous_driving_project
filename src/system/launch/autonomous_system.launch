@@ -8,7 +8,8 @@
   <arg name="enable_perception" default="true" doc="Enable perception module (camera transforms and depth processing)"/>
   <arg name="enable_pose_logging" default="false" doc="Enable pose logging"/>
   <arg name="enable_path_posting" default="true" doc="Enable path posting"/>
-  <arg name="enable_frenet_planner" default="true" doc="Enable frenet optimal planner for trajectory planning"/>
+  <arg name="enable_frenet_planner" default="false" doc="Enable frenet optimal planner for trajectory planning"/>
+  <arg name="enable_dwa_planner" default="true" doc="Enable DWA planner for trajectory planning"/>
   <arg name="enable_controller" default="true" doc="Enable controller module"/>
   <arg name="path_file" default="$(find pathplanner)/paths/octo_based/smoothed_v1.csv" doc="Path to path file"/>
   <arg name="filter_distance" default="0.1" doc="Minimum distance between path points (meters)"/>
@@ -38,6 +39,7 @@
     <arg name="enable_pose_logging" value="$(arg enable_pose_logging)"/>
     <arg name="enable_path_posting" value="$(arg enable_path_posting)"/>
     <arg name="enable_frenet_planner" value="$(arg enable_frenet_planner)"/>
+    <arg name="enable_dwa_planner" value="$(arg enable_dwa_planner)"/>
     <arg name="path_file" value="$(arg path_file)"/>
     <arg name="filter_distance" value="$(arg filter_distance)"/>
   </include>

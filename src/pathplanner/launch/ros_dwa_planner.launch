@@ -1,0 +1,178 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Arguments -->
+    <arg name="max_speed" default="8.5" doc="Maximum velocity in m/s"/>
+    <arg name="min_speed" default="0.0" doc="Minimum velocity in m/s"/>
+    
+    <!-- Move Base with DWA Local Planner -->
+    <node pkg="move_base" type="move_base" name="move_base" output="screen">
+        <!-- Use DWA Local Planner -->
+        <param name="base_local_planner" value="dwa_local_planner/DWAPlannerROS"/>
+
+        <!-- Force DWA to publish its plans -->
+        <param name="DWAPlannerROS/publish_cost_grid_pc" value="true" />
+        <param name="DWAPlannerROS/publish_traj_pc" value="true" />
+        <param name="make_plan_clear_costmap" value="false" />
+        <param name="make_plan_add_unreachable_goal" value="false" />
+        
+        <!-- Critical Frame IDs -->
+        <param name="global_frame" value="world"/>
+        <param name="robot_base_frame" value="OurCar/INS"/>
+        
+        <!-- Essential Topic Remappings -->
+        <remap from="odom" to="/planner_adapter/true_odom"/>
+        <remap from="cmd_vel" to="/local_planner/vehicle_command"/>
+        <!-- <remap from="~local_plan" to="/local_planner/current_trajectory"/> -->
+        <!-- <remap from="/move_base/DWAPlannerROS/local_plan" to="/local_planner/current_trajectory"/> -->
+        <remap from="/move_base/NavfnROS/plan" to="/local_planner/current_trajectory"/>
+        <remap from="global_plan" to="/planner_adapter/path/global_segment_path"/>
+        <remap from="/move_base/global_plan" to="/planner_adapter/path/global_segment_path"/>
+        <remap from="map" to="/map_los_filtered"/>
+        <remap from="move_base_simple/goal" to="/planner_adapter/path_segment_goal"/>
+        
+        <!-- Simple Costmap Configuration -->
+        <rosparam ns="local_costmap">
+            global_frame: world
+            robot_base_frame: OurCar/INS
+            update_frequency: 10.0        # Increased from 5.0 for faster updates
+            publish_frequency: 5.0        # Increased from 2.0 for more responsive visualization
+            static_map: true        
+            rolling_window: true
+            width: 30.0
+            height: 30.0
+            resolution: 0.5
+            transform_tolerance: 0.5
+            
+            plugins:
+              - {name: static_layer, type: "costmap_2d::StaticLayer"}
+              - {name: obstacles, type: "costmap_2d::ObstacleLayer"}
+              - {name: inflation, type: "costmap_2d::InflationLayer"}
+            
+            static_layer:
+              map_topic: /map_los_filtered
+              subscribe_to_updates: true
+            
+            obstacles:
+              observation_sources: obstacle_source
+              obstacle_source: {
+                data_type: PointCloud2, 
+                topic: /perception/point_cloud_xyz, 
+                marking: true, 
+                clearing: true, 
+                min_obstacle_height: -10.0, 
+                max_obstacle_height: 10.0,
+                expected_update_rate: 0.2,
+                observation_persistence: 0.0,
+                raytrace_range: 15.0,
+                obstacle_range: 12.0,
+                mark_threshold: 1,
+                clear_threshold: 1
+              }
+              max_obstacle_height: 10.0
+              obstacle_range: 12.0
+              raytrace_range: 15.0
+              track_unknown_space: false
+              combination_method: 1
+            
+            inflation:
+              inflation_radius: 2.5
+        </rosparam>
+        
+        <rosparam ns="global_costmap">
+            global_frame: world
+            robot_base_frame: OurCar/INS
+            update_frequency: 5.0         # Increased from 2.0
+            publish_frequency: 2.0        # Increased from 1.0
+            static_map: true
+            rolling_window: false
+            transform_tolerance: 1.0
+            
+            plugins:
+            - {name: static_layer, type: "costmap_2d::StaticLayer"}
+            - {name: obstacles, type: "costmap_2d::ObstacleLayer"}
+            - {name: inflation, type: "costmap_2d::InflationLayer"}
+            
+            static_layer:
+              map_topic: /map_los_filtered
+              subscribe_to_updates: true
+            
+            obstacles:
+              observation_sources: obstacle_source
+              obstacle_source: {
+                data_type: PointCloud2, 
+                topic: /perception/point_cloud_xyz, 
+                marking: true, 
+                clearing: true,
+                expected_update_rate: 0.2,
+                observation_persistence: 0.0,
+                raytrace_range: 15.0,
+                obstacle_range: 12.0
+              }
+              max_obstacle_height: 10.0
+              obstacle_range: 12.0
+              raytrace_range: 15.0
+            
+            inflation:
+              inflation_radius: 2.5  # Inflate obstacles by this radius
+        </rosparam>
+        
+        <!-- DWA Planner Parameters -->
+        <rosparam ns="DWAPlannerROS">
+            # Robot Configuration - Optimized for your vehicle
+            acc_lim_x: 2.0                # Linear acceleration (m/s²) - slightly higher than original
+            acc_lim_y: 0.0                # No lateral motion
+            acc_lim_th: 1.0               # Angular acceleration (rad/s²) - middle ground
+            
+            # Velocity limits
+            max_vel_x: $(arg max_speed)   # Use argument for easy configuration
+            min_vel_x: $(arg min_speed)   # Use argument for easy configuration
+            max_vel_y: 0.0                # No lateral motion
+            min_vel_y: 0.0                # No lateral motion
+            max_vel_trans: $(arg max_speed) # Same as max_vel_x
+            min_vel_trans: $(arg min_speed) # Same as min_vel_x
+            max_vel_theta: 0.8            # Maximum turning rate (rad/s)
+            min_vel_theta: -0.8           # Allow reversing steering
+            
+            # Vehicle footprint - Kept from original
+            footprint: [
+                [2.2, 1.0],               # Front right
+                [2.2, -1.0],              # Front left
+                [-2.2, -1.0],             # Rear left
+                [-2.2, 1.0]               # Rear right
+            ]
+            
+            # Path following parameters - Balanced approach
+            path_distance_bias: 28.0      # How much to follow the path (original was 32)
+            goal_distance_bias: 28.0      # How much to aim for goal (original was 24)
+            occdist_scale: 0.7            # Weight for obstacle avoidance (middle ground)
+            
+            # Trajectory evaluation - Better sampling from new version
+            vx_samples: 20                # More velocity samples
+            vy_samples: 0                 # Non-holonomic robot
+            vth_samples: 30               # More angular velocity samples
+            
+            # Planning parameters - From new version
+            sim_time: 2.5                 # Time to simulate forward (middle ground)
+            
+            # Goal tolerance - From new version
+            yaw_goal_tolerance: 0.3       # Radians
+            xy_goal_tolerance: 0.5        # Meters
+            latch_xy_goal_tolerance: false
+            
+            # Debugging
+            publish_traj_pc: true
+            publish_cost_grid_pc: true
+        </rosparam>
+        
+        <!-- Disable recovery behaviors -->
+        <param name="recovery_behavior_enabled" value="false"/>
+        
+        <!-- Use the provided global path -->
+        <param name="planner_frequency" value="0.0"/>
+        <param name="controller_frequency" value="20.0"/>   <!-- Increased from 10.0 for more reactive control -->
+        <param name="shutdown_costmaps" value="false"/>
+        <param name="planner_patience" value="5.0"/>
+        <param name="controller_patience" value="15.0"/>
+        <param name="conservative_reset_dist" value="3.0"/>
+    </node>
+</launch>

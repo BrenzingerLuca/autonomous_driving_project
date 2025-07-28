@@ -86,11 +86,15 @@ add_executable(trajectory_to_path src/trajectory_to_path.cpp)
 target_link_libraries(trajectory_to_path ${catkin_LIBRARIES})
 add_dependencies(trajectory_to_path ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
+#Build Trajectory saver node
+add_executable(trajectory_saver_node src/trajectory_saver_node.cpp)
+target_link_libraries(trajectory_saver_node ${catkin_LIBRARIES})
+add_dependencies(trajectory_saver_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+
 # Install Python scripts
 catkin_install_python(PROGRAMS
   scripts/path_loader.py
-  scripts/path_service.py
-  scripts/frenet_planner_adapter.py
+  scripts/planner_adapter.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
