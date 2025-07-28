@@ -1,4 +1,3 @@
-
 import rospy
 import numpy as np
 from geometry_msgs.msg import PoseStamped
@@ -111,9 +110,14 @@ class TargetPoseNode:
         return np.max(np.abs(curvature))
 
     def adjust_target_speed(self, curvature, max_speed, min_speed=1.0, max_curvature=0.07):
-        if curvature > max_curvature:
-            return max(min_speed, max_speed * (max_curvature / curvature))
-        return max_speed
+        """Smoother speed adjustment based on curvature"""
+        if curvature <= max_curvature:
+            return max_speed
+        
+        # Exponential decay for smoother speed reduction
+        decay_factor = np.exp(-2.0 * (curvature - max_curvature))
+        speed = max_speed * decay_factor
+        return np.clip(speed, min_speed, max_speed)
     
     def check_point_behind_vehicle(self, target_x, target_y):
         state = self.get_state()
@@ -139,7 +143,7 @@ class TargetPoseNode:
                 target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(state, tck, self.num_points)
                 # Check if target is behind the vehicle
                 if self.check_point_behind_vehicle(x_fine[-1], y_fine[-1]):
-                    rospy.loginfo("Switching to global segment path due to forward progress.")
+                    # rospy.loginfo("Switching to global segment path due to forward progress.")
                     tck = None  # force fallback to global path
 
         if tck is None and self.global_segment_path is not None and len(self.gx) > 3:
@@ -147,10 +151,10 @@ class TargetPoseNode:
             tck = self.fit_spline(self.gx[::20], self.gy[::20]) # downsample for spline fitting
             if tck:
                 target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(state, tck, self.num_points)
-                print(f"Point behind vehicle: {self.check_point_behind_vehicle(x_fine[-1], y_fine[-1])}, Target index: {target_idx}, Total points: {len(x_fine)}")
+                # print(f"Point behind vehicle: {self.check_point_behind_vehicle(x_fine[-1], y_fine[-1])}, Target index: {target_idx}, Total points: {len(x_fine)}")
                 self.global_tck = tck
             else:
-                rospy.logwarn("Global path spline fitting failed.")
+                # rospy.logwarn("Global path spline fitting failed.")
                 tck = self.global_tck  # Use previous global path if available
             if self.check_point_behind_vehicle(x_fine[-1], y_fine[-1]) and (target_idx >= len(x_fine)-1):
                 self.track_completed = True
@@ -188,10 +192,14 @@ class TargetPoseNode:
 
         #rospy.loginfo_throttle(1.0, f"[TPN] Curvature: {curvature:.3f}, Target Speed: {target_speed_val:.2f}")
 
+        if self.track_completed:
+            rospy.loginfo("Track completed, shutting down target pose node.")
+            rospy.signal_shutdown("Track completed")
+            return
+    
 if __name__ == '__main__':
     try:
         target_pose_node_ = TargetPoseNode()
-        while target_pose_node_.track_completed is False:
-            rospy.spin()
+        rospy.spin()
     except rospy.ROSInterruptException:
         rospy.loginfo("Target Pose Node terminated.")
