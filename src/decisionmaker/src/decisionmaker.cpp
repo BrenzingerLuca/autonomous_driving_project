@@ -1,5 +1,7 @@
 #include <ros/ros.h>
 #include <std_msgs/Bool.h>
+#include <std_msgs/Float32MultiArray.h>
+#include <decisionmaker/BrakeCmd.h>
 #include <perception/CarArray.h>
 #include <perception/TrafficLightArray.h>
 
@@ -12,7 +14,7 @@
 class DecisionMaker {
  public:
   explicit DecisionMaker(ros::NodeHandle& nh)
-      : brake_pub_(nh.advertise<std_msgs::Bool>("/decisionmaker/brake_command", 10)),
+      : brake_client_(nh.serviceClient<decisionmaker::BrakeCmd>("/decisionmaker/brake_cmd")),
         red_frames_threshold_(5),
         green_frames_threshold_(5),
         center_tolerance_(20.0),
@@ -36,7 +38,7 @@ class DecisionMaker {
   // ROS Subscribers and Publisher
   ros::Subscriber traffic_sub_;
   ros::Subscriber car_pos_sub_;
-  ros::Publisher brake_pub_;
+  ros::ServiceClient brake_client_;
 
   // History of detected red traffic light frames
   std::deque<bool> red_frame_history_;
@@ -148,12 +150,13 @@ class DecisionMaker {
 
     if (should_brake != brake_command_) {
       brake_command_ = should_brake;
-
-      std_msgs::Bool msg_out;
-      msg_out.data = brake_command_;
-      brake_pub_.publish(msg_out);
-
-      ROS_INFO("[DM] Brake Decision: %s", brake_command_ ? "TRUE" : "FALSE");
+      decisionmaker::BrakeCmd srv;
+      srv.request.brake_cmd = brake_command_;
+      if (brake_client_.call(srv)) {
+        ROS_INFO("[DM] Brake Decision: %s (service success=%s)", brake_command_ ? "TRUE" : "FALSE", srv.response.success ? "TRUE" : "FALSE");
+      } else {
+        ROS_WARN("[DM] BrakeCmd service call failed!");
+      }
     }
   }
 };

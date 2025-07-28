@@ -37,5 +37,11 @@
             <arg name="path_file" value="$(arg path_file)"/>
             <arg name="enable_frenet_planner" value="true"/>
         </include>
+        
+        <!-- Trajectory Saver Node - only launch when Frenet planner is enabled -->
+        <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="screen">
+            <param name="current_trajectory_topic" value="/local_planner/current_trajectory" />
+            <param name="next_trajectory_topic" value="/local_planner/next_trajectory" />
+        </node>
     </group>
 </launch>

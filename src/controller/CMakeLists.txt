@@ -14,6 +14,16 @@ find_package(catkin REQUIRED COMPONENTS
   pathplanner
 )
 
+add_message_files(
+  FILES
+  TargetSpeed.msg
+)
+
+generate_messages(
+  DEPENDENCIES
+  std_msgs
+)
+
 # Catkin package
 catkin_package(
   INCLUDE_DIRS include
@@ -24,6 +34,8 @@ catkin_package(
     std_msgs
     simulation
     pathplanner
+    message_generation
+    message_runtime
 )
 
 # Include directories
@@ -40,6 +52,7 @@ add_dependencies(pid_controller_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catki
 # Install Python scripts
 catkin_install_python(PROGRAMS
   scripts/stanley_controller_node.py
+  scripts/target_pose_node.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

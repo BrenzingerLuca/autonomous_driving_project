@@ -177,6 +177,9 @@ class CarPositionEstimatorNode:
         car_info.x_global = float(med_x)
         car_info.y_global = float(med_y)
         car_info.speed = float(speed)
+        car_info.direction_x = float(direction[0])
+        car_info.direction_y = float(direction[1])
+        car_info.direction_z = float(direction[2])
         car_data.append(car_info)
 
         self.publish_marker("yolo_car_" + str(car_id), med_x, med_y, 0.5, 3.0, 3.0, 3.0,

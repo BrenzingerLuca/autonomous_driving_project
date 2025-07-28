@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Trajectory Saver Node -->
+  <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver_node" output="screen">
+    <param name="current_trajectory_topic" value="/local_planner/current_trajectory" />
+    <param name="next_trajectory_topic" value="/local_planner/next_trajectory" />
+    
+    <!-- Output topics will be:
+         ~/last_current_trajectory
+         ~/last_next_trajectory
+         ~/all_current_trajectories
+         ~/all_next_trajectories
+     -->
+  </node>
+</launch>
