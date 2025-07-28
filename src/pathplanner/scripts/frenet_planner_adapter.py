@@ -15,7 +15,7 @@ import numpy as np
 from nav_msgs.msg import Odometry, Path, OccupancyGrid
 from geometry_msgs.msg import PoseStamped, Twist, TwistStamped, Point
 from autoware_msgs.msg import DetectedObjectArray, DetectedObject, VehicleCmd
-from perception.msg import BoundingBoxes, Car
+from perception.msg import BoundingBoxes, Car, CarArray
 from std_msgs.msg import Float32MultiArray
 from simulation.msg import VehicleControl
 from visualization_msgs.msg import MarkerArray, Marker
@@ -66,7 +66,7 @@ class FrenetPlannerAdapter:
         self.global_path_sub = rospy.Subscriber('/planner_adapter/path/global_full_path', Path, self.global_path_callback)
         self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
-        self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', Car, self.car_positions_callback)
+        self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_positions_callback)
         self.map_sub = rospy.Subscriber('/map_los_filtered', OccupancyGrid, self.map_callback)
         
         # Subscribers from frenet planner outputs
@@ -260,44 +260,46 @@ class FrenetPlannerAdapter:
         self.publish_combined_obstacles()
 
     def car_positions_callback(self, msg):
-        """Process car positions from perception module using Car.msg format."""
+        """Process car positions from perception module using CarArray.msg format."""
         # Each car is assumed to be a 2m x 2m rectangle
         
-        car_id = msg.id
-        x = msg.x_global
-        y = msg.y_global
-        dir_x = msg.direction_x
-        dir_y = msg.direction_y
-        speed = msg.speed
-        confidence = msg.confidence
-        timestamp = rospy.Time.now()
+        # Clean up old car detections (older than 0.5 seconds)
+        current_time = rospy.Time.now()
+        expired_cars = []
+        for cid, car_data in self.detected_cars.items():
+            if (current_time - car_data['timestamp']).to_sec() >= 0.5:
+                expired_cars.append(cid)
         
-        # Only process cars with sufficient confidence
-        if confidence > 0.3:  # Adjust threshold as needed
-            # Store car information as a dictionary
-            self.detected_cars[car_id] = {
-                'x': x,
-                'y': y,
-                'speed': speed,
-                'timestamp': timestamp,
-                'dir_x': dir_x,
-                'dir_y': dir_y
-            }
+        for cid in expired_cars:
+            del self.detected_cars[cid]
+        
+        # Process each car in the array
+        for car in msg.cars:
+            car_id = car.id
+            x = car.x_global
+            y = car.y_global
+            dir_x = car.direction_x
+            dir_y = car.direction_y
+            speed = car.speed
+            confidence = car.confidence
+            timestamp = rospy.Time.now()
             
-            # Clean up old car detections (older than 0.5 seconds)
-            current_time = rospy.Time.now()
-            expired_cars = []
-            for cid, car_data in self.detected_cars.items():
-                if (current_time - car_data['timestamp']).to_sec() >= 0.5:
-                    expired_cars.append(cid)
-            
-            for cid in expired_cars:
-                del self.detected_cars[cid]
-            
-            # No need to explicitly call publish_combined_obstacles here
-            # as it will be called regularly by the timer
+            # Only process cars with sufficient confidence
+            if confidence > 0.3:  # Adjust threshold as needed
+                # Store car information as a dictionary
+                self.detected_cars[car_id] = {
+                    'x': x,
+                    'y': y,
+                    'speed': speed,
+                    'timestamp': timestamp,
+                    'dir_x': dir_x,
+                    'dir_y': dir_y
+                }
+        
+        # No need to explicitly call publish_combined_obstacles here
+        # as it will be called regularly by the timer
 
-    def publish_combined_obstacles(self, bounding_boxes=None, car_positions=None):
+    def publish_combined_obstacles(self):
         """Combine all obstacle sources and publish to frenet planner."""
         detected_objects = DetectedObjectArray()
         detected_objects.header.frame_id = self.frame_id
@@ -375,9 +377,7 @@ class FrenetPlannerAdapter:
         
         rospy.loginfo_throttle(5, f"Published {len(detected_objects.objects)} obstacles: "
                       f"{len(nearby_grid_obstacles)} static, "
-                      f"{len(self.detected_cars)} detected cars, "
-                      f"{1 if bounding_boxes and len(bounding_boxes.data) > 0 else 0} legacy detected, "
-                      f"{len(car_positions.data)//2 if car_positions else 0} legacy cars")
+                      f"{len(self.detected_cars)} detected cars")
 
     def publish_obstacle_markers(self, detected_objects):
         """Publish visualization markers for obstacles."""
