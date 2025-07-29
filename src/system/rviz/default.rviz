@@ -345,12 +345,12 @@ Visualization Manager:
       Class: rviz/PoseArray
       Color: 0; 255; 0
       Enabled: true
-      Head Length: 1
-      Head Radius: 1
+      Head Length: 0.05
+      Head Radius: 0.05
       Name: PoseArray
       Queue Size: 10
-      Shaft Length: 1
-      Shaft Radius: 0.5
+      Shaft Length: 0.1
+      Shaft Radius: 0.05
       Shape: Arrow (3D)
       Topic: /controller/trajectory_visualization
       Unreliable: false

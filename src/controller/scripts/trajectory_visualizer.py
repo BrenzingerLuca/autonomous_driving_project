@@ -24,6 +24,8 @@ class TrajectoryVisualizerNode:
         pose_array = PoseArray()
         pose_array.header = msg.header
         pose_array.poses = [pose.pose for pose in msg.poses]
+
+        pose_array.poses = pose_array.poses[::20]
         
         self.pose_array_pub.publish(pose_array)
         rospy.loginfo_throttle(5.0, f"Publishing trajectory with {len(pose_array.poses)} poses")

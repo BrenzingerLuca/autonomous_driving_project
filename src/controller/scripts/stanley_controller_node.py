@@ -88,7 +88,7 @@ class StanleyControllerNode:
         rospy.Subscriber('/local_planner/current_trajectory', Path, self.current_trajectory_cb)
         self.timer = rospy.Timer(rospy.Duration(self.dt), self.control_loop)
 
-        self.speed_pid = PIDController(Kp_speed, Ki_speed, Kd_speed, self.dt, output_limits=(0.0, 1.0))
+        self.speed_pid = PIDController(Kp_speed, Ki_speed, Kd_speed, self.dt, output_limits=(-1.0, 1.0))
         self.steer_pid = PIDController(Kp_steer, Ki_steer, Kd_steer, self.dt, output_limits=(-self.max_steer, self.max_steer))
 
         rospy.loginfo(f"Stanley Controller Node initialized with stanley gains: {self.k}.")
@@ -187,7 +187,7 @@ class StanleyControllerNode:
             brake = 1.0
             self.speed_pid.reset()
 
-        #print(f"Throttle: {throttle:.2f}, Target Speed: {target_speed:.2f}, Current Speed: {v:.2f}, Delta: {np.rad2deg(delta):.2f}")
+        # print(f"Throttle: {throttle:.2f}, Target Speed: {target_speed:.2f}, Current Speed: {v:.2f}, Delta: {np.rad2deg(delta):.2f}")
 
         # Publish control
         ctrl = VehicleControl()
