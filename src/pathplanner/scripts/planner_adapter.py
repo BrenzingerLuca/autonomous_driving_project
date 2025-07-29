@@ -25,6 +25,11 @@ import os
 
 
 class PlannerAdapter:
+    """
+    Planner adapter that connects Team23 system to ROS navigation stack.
+    Includes car trajectory prediction and map overlay functionality.
+    Uses los_filtered_map as a base and adds dynamic obstacles on top.
+    """
     def __init__(self):
         rospy.init_node('planner_adapter', anonymous=True)
         
@@ -47,6 +52,12 @@ class PlannerAdapter:
         
         # Publisher for obstacle visualization
         self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
+        
+        # Publisher for car prediction overlay map
+        self.prediction_time = rospy.get_param('~prediction_time', 1.0)  # How far to predict car positions (seconds)
+        self.prediction_steps = rospy.get_param('~prediction_steps', 5)  # Number of steps in prediction
+        self.prediction_map_pub = rospy.Publisher('/planner_adapter/predicted_obstacles_map', OccupancyGrid, queue_size=1, latch=True)
+        self.prediction_map_frame = self.frame_id  # Use the same frame_id for the prediction map
         
         # State variables - INITIALIZE BEFORE SUBSCRIBERS
         self.current_pose = None
@@ -80,7 +91,11 @@ class PlannerAdapter:
         # Timer for publishing obstacles regularly, even when no cars are detected
         self.obstacle_timer = rospy.Timer(rospy.Duration(0.5), self.timer_publish_obstacles)
         
+        # Dedicated timer for publishing the prediction map at a higher rate for RViz
+        self.prediction_map_timer = rospy.Timer(rospy.Duration(0.2), self.timer_publish_prediction_map)
+        
         rospy.loginfo("Planner Adapter initialized")
+        rospy.loginfo("Publishing prediction map to: /planner_adapter/predicted_obstacles_map")
         rospy.loginfo("Waiting for reference path and occupancy grid...")
         rospy.loginfo("Status: Path={}, Map={}".format(
             "✓" if self.reference_path else "✗", 
@@ -100,6 +115,9 @@ class PlannerAdapter:
             self.process_static_occupancy_grid()
             self.grid_processed = True
             rospy.loginfo(f"Static map processed: {len(self.static_grid_obstacles)} total obstacles found")
+            
+            # Publish prediction map after processing the map
+            self.publish_car_prediction_map()
 
     def pose_callback(self, msg):
         """Store current pose for odometry publishing."""
@@ -191,6 +209,7 @@ class PlannerAdapter:
             
         self.occupancy_grid = msg
         rospy.loginfo(f"Received occupancy grid: {msg.info.width}x{msg.info.height}, resolution: {msg.info.resolution}m/pixel")
+        rospy.loginfo(f"Map frame_id: {msg.header.frame_id}, origin: ({msg.info.origin.position.x}, {msg.info.origin.position.y})")
         rospy.loginfo("Status: Path={}, Map=✓".format("✓" if self.reference_path else "✗"))
         
         # If we have the reference path, process immediately
@@ -199,6 +218,9 @@ class PlannerAdapter:
             self.process_static_occupancy_grid()
             self.grid_processed = True
             rospy.loginfo(f"Static map processed: {len(self.static_grid_obstacles)} total obstacles found")
+            
+            # Publish prediction map once to ensure subscribers get it
+            self.publish_car_prediction_map()
         else:
             rospy.loginfo("Occupancy grid received, waiting for reference path before processing...")
 
@@ -264,6 +286,12 @@ class PlannerAdapter:
     def timer_publish_obstacles(self, event):
         """Timer callback to regularly publish obstacles, even when no cars are detected."""
         self.publish_combined_obstacles()
+        
+    def timer_publish_prediction_map(self, event):
+        """Timer callback dedicated to publishing the prediction map."""
+        # Always publish the prediction map, even if no cars are detected
+        # This ensures that RViz and other subscribers always get updated data
+        self.publish_car_prediction_map()
 
     def car_positions_callback(self, msg):
         """Process car positions from perception module using CarArray.msg format."""
@@ -432,6 +460,118 @@ class PlannerAdapter:
         marker_array.markers.append(delete_marker)
         
         self.obstacle_markers_pub.publish(marker_array)
+        
+    def publish_car_prediction_map(self):
+        """Generate and publish a map overlay with predicted car positions."""
+        # Check if we have the necessary data
+        if self.occupancy_grid is None:
+            return
+            
+        # Create a prediction map based on the existing los_filtered map
+        prediction_map = OccupancyGrid()
+        prediction_map.header.stamp = rospy.Time.now()
+        prediction_map.header.frame_id = self.occupancy_grid.header.frame_id  # Use same frame as original map
+        
+        # Copy the metadata from the original map
+        prediction_map.info = self.occupancy_grid.info
+        prediction_map.info.map_load_time = rospy.Time.now()
+        
+        # Initialize with a copy of the original map data
+        prediction_map.data = list(self.occupancy_grid.data)
+        
+        # Get map properties for coordinate conversion
+        resolution = prediction_map.info.resolution
+        origin_x = prediction_map.info.origin.position.x
+        origin_y = prediction_map.info.origin.position.y
+        width = prediction_map.info.width
+        
+        # Add car positions and predictions to the map (if any are detected)
+        if self.detected_cars:
+            for car_id, car_data in self.detected_cars.items():
+                # Mark current position with highest occupancy
+                self.mark_car_in_grid(prediction_map, car_data['x'], car_data['y'], 
+                                    car_data['dir_x'], car_data['dir_y'],
+                                    100, self.vehicle_width, self.vehicle_length)
+                
+                # Only predict for cars with sufficient speed and direction data
+                if car_data['speed'] > 0.5 and (abs(car_data['dir_x']) > 0.1 or abs(car_data['dir_y']) > 0.1):
+                    # Generate predicted positions
+                    for step in range(1, self.prediction_steps + 1):
+                        # Calculate time for this prediction step
+                        t = (step / float(self.prediction_steps)) * self.prediction_time
+                        
+                        # Predict position using constant velocity model
+                        pred_x = car_data['x'] + car_data['speed'] * car_data['dir_x'] * t
+                        pred_y = car_data['y'] + car_data['speed'] * car_data['dir_y'] * t
+                        
+                        # Decreasing certainty as we predict further
+                        occupancy = 100 - (step * 15)  # 100, 85, 70, 55, 40
+                        
+                        # Mark the predicted position on the map
+                        self.mark_car_in_grid(prediction_map, pred_x, pred_y, 
+                                            car_data['dir_x'], car_data['dir_y'],
+                                            occupancy, self.vehicle_width, self.vehicle_length)
+            
+            rospy.logdebug(f"Published car prediction map with {len(self.detected_cars)} cars")
+        else:
+            rospy.logdebug("Published prediction map with no cars detected")
+        
+        # Publish the prediction map
+        self.prediction_map_pub.publish(prediction_map)
+        
+        # Log publishing details periodically
+        rospy.loginfo_throttle(10, f"Published prediction map in frame '{prediction_map.header.frame_id}' "
+                              f"({prediction_map.info.width}x{prediction_map.info.height}, "
+                              f"res: {prediction_map.info.resolution}m, "
+                              f"cars: {len(self.detected_cars) if self.detected_cars else 0})")
+        
+    def mark_car_in_grid(self, grid, x, y, dir_x, dir_y, occupancy, width, length):
+        """Mark a car-sized rectangle in the grid at the specified position."""
+        # Convert world coordinates to grid indices
+        resolution = grid.info.resolution
+        origin_x = grid.info.origin.position.x
+        origin_y = grid.info.origin.position.y
+        grid_width = grid.info.width
+        
+        # Calculate grid indices for center position
+        grid_x = int((x - origin_x) / resolution)
+        grid_y = int((y - origin_y) / resolution)
+        
+        # Calculate car dimensions in grid cells
+        car_width_cells = max(1, int(width / resolution))
+        car_length_cells = max(1, int(length / resolution))
+        
+        # Calculate the car's orientation angle
+        theta = math.atan2(dir_y, dir_x) if (abs(dir_x) > 0.1 or abs(dir_y) > 0.1) else 0
+        
+        # Determine the area to mark
+        # This is a simplified approach - a more accurate approach would rotate the car shape
+        half_width = car_width_cells // 2
+        half_length = car_length_cells // 2
+        
+        # Convert grid.data to a list if it's not already one
+        if not isinstance(grid.data, list):
+            grid.data = list(grid.data)
+            
+        # Mark a rectangle of cells around the car's position
+        for dx in range(-half_length, half_length + 1):
+            for dy in range(-half_width, half_width + 1):
+                # Rotate the offset based on car orientation
+                rot_dx = dx * math.cos(theta) - dy * math.sin(theta)
+                rot_dy = dx * math.sin(theta) + dy * math.cos(theta)
+                
+                # Calculate grid position
+                cell_x = int(grid_x + rot_dx)
+                cell_y = int(grid_y + rot_dy)
+                
+                # Make sure the cell is within grid bounds
+                if 0 <= cell_x < grid.info.width and 0 <= cell_y < grid.info.height:
+                    # Calculate index in the 1D grid data array
+                    index = cell_y * grid_width + cell_x
+                    
+                    # Only mark if the cell isn't already marked with higher occupancy
+                    if index < len(grid.data) and grid.data[index] < occupancy:
+                        grid.data[index] = occupancy
 
 if __name__ == '__main__':
     try:
