@@ -56,7 +56,7 @@ class PlannerAdapter:
         self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
         
         # Publisher for car prediction overlay map
-        self.prediction_time = rospy.get_param('~prediction_time', 1.0)  # How far to predict car positions (seconds)
+        self.prediction_time = rospy.get_param('~prediction_time', 2.0)  # How far to predict car positions (seconds)
         self.prediction_steps = rospy.get_param('~prediction_steps', 5)  # Number of steps in prediction
         self.prediction_map_pub = rospy.Publisher('/planner_adapter/predicted_obstacles_map', OccupancyGrid, queue_size=1, latch=True)
         self.prediction_map_frame = self.frame_id  # Use the same frame_id for the prediction map
@@ -305,7 +305,7 @@ class PlannerAdapter:
         with self.detected_cars_lock:
             expired_cars = []
             for cid, car_data in self.detected_cars.items():
-                if (current_time - car_data['timestamp']).to_sec() >= 0.5:
+                if (current_time - car_data['timestamp']).to_sec() >= 2.0:
                     expired_cars.append(cid)
             for cid in expired_cars:
                 del self.detected_cars[cid]
@@ -481,8 +481,11 @@ class PlannerAdapter:
         # which could block other threads like car_positions_callback
         with self.detected_cars_lock:
             detected_cars_items = list(self.detected_cars.items())
+
         # Add car positions and predictions to the map (if any are detected)
         if detected_cars_items:
+
+            current_time = rospy.Time.now()
             for car_id, car_data in detected_cars_items:
                 # Mark current position with highest occupancy
                 self.mark_car_in_grid(prediction_map, car_data['x'], car_data['y'], 
@@ -493,7 +496,9 @@ class PlannerAdapter:
                     # Generate predicted positions
                     for step in range(1, self.prediction_steps + 1):
                         # Calculate time for this prediction step
-                        t = (step / float(self.prediction_steps)) * self.prediction_time #!!! update later to respect the last time the car was seen, because this might be a few seconds ago
+                        t_past = (current_time - car_data['timestamp']).to_sec()
+                        t_step = (step / float(self.prediction_steps)) * self.prediction_time
+                        t = t_past + t_step  
                         # Predict position using constant velocity model
                         pred_x = car_data['x'] + car_data['speed'] * car_data['dir_x'] * t
                         pred_y = car_data['y'] + car_data['speed'] * car_data['dir_y'] * t
