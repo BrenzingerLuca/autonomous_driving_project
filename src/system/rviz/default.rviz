@@ -9,9 +9,8 @@ Panels:
         - /Map1
         - /Marker1
         - /Marker2
-        - /Path3
-        - /Path4
-        - /Path5
+        - /Current Trajectory1
+        - /Path1
         - /MarkerArray2
         - /PoseArray1
         - /Map2
@@ -96,8 +95,6 @@ Visualization Manager:
         car_arrows: true
         yolo_car_0: true
         yolo_car_1: true
-        yolo_car_10: true
-        yolo_car_11: true
         yolo_car_2: true
         yolo_car_3: true
         yolo_car_4: true
@@ -105,7 +102,6 @@ Visualization Manager:
         yolo_car_6: true
         yolo_car_7: true
         yolo_car_8: true
-        yolo_car_9: true
       Queue Size: 100
       Value: true
     - Alpha: 1
@@ -220,7 +216,7 @@ Visualization Manager:
       Length: 0.30000001192092896
       Line Style: Lines
       Line Width: 0.029999999329447746
-      Name: Path
+      Name: Master Path
       Offset:
         X: 0
         Y: 0
@@ -244,7 +240,7 @@ Visualization Manager:
       Length: 0.30000001192092896
       Line Style: Lines
       Line Width: 0.029999999329447746
-      Name: Path
+      Name: Master Math Segment
       Offset:
         X: 0.10000000149011612
         Y: 0.10000000149011612
@@ -261,30 +257,6 @@ Visualization Manager:
     - Alpha: 1
       Buffer Length: 1
       Class: rviz/Path
-      Color: 85; 170; 127
-      Enabled: true
-      Head Diameter: 0.30000001192092896
-      Head Length: 0.20000000298023224
-      Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.029999999329447746
-      Name: Path
-      Offset:
-        X: 0.20000000298023224
-        Y: 0.20000000298023224
-        Z: 0.20000000298023224
-      Pose Color: 255; 85; 255
-      Pose Style: None
-      Queue Size: 10
-      Radius: 0.029999999329447746
-      Shaft Diameter: 0.10000000149011612
-      Shaft Length: 0.10000000149011612
-      Topic: /local_planner/ref_path
-      Unreliable: false
-      Value: true
-    - Alpha: 1
-      Buffer Length: 1
-      Class: rviz/Path
       Color: 255; 0; 127
       Enabled: true
       Head Diameter: 0.30000001192092896
@@ -292,7 +264,7 @@ Visualization Manager:
       Length: 0.30000001192092896
       Line Style: Lines
       Line Width: 0.029999999329447746
-      Name: Path
+      Name: Current Trajectory
       Offset:
         X: 0
         Y: 0
@@ -310,7 +282,7 @@ Visualization Manager:
       Buffer Length: 1
       Class: rviz/Path
       Color: 170; 0; 0
-      Enabled: true
+      Enabled: false
       Head Diameter: 0.30000001192092896
       Head Length: 0.20000000298023224
       Length: 0.30000001192092896
@@ -327,9 +299,9 @@ Visualization Manager:
       Radius: 0.029999999329447746
       Shaft Diameter: 0.10000000149011612
       Shaft Length: 0.10000000149011612
-      Topic: /local_planner/next_trajectory
+      Topic: /move_base/DWAPlannerROS/global_plan
       Unreliable: true
-      Value: true
+      Value: false
     - Class: rviz/MarkerArray
       Enabled: false
       Marker Topic: /local_planner/candidate_paths
@@ -344,17 +316,17 @@ Visualization Manager:
       Axes Radius: 0.009999999776482582
       Class: rviz/PoseArray
       Color: 0; 255; 0
-      Enabled: true
-      Head Length: 0.05
-      Head Radius: 0.05
+      Enabled: false
+      Head Length: 0.05000000074505806
+      Head Radius: 0.05000000074505806
       Name: PoseArray
       Queue Size: 10
-      Shaft Length: 0.1
-      Shaft Radius: 0.05
+      Shaft Length: 0.10000000149011612
+      Shaft Radius: 0.05000000074505806
       Shape: Arrow (3D)
       Topic: /controller/trajectory_visualization
       Unreliable: false
-      Value: true
+      Value: false
     - Alpha: 0.699999988079071
       Class: rviz/Map
       Color Scheme: map
@@ -393,7 +365,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 132.43955993652344
+      Distance: 76.73558044433594
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -401,9 +373,9 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 177.90240478515625
-        Y: 11.309574127197266
-        Z: 37.818294525146484
+        X: 32.06058120727539
+        Y: 20.923812866210938
+        Z: 15.184118270874023
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false

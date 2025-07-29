@@ -22,10 +22,8 @@
         <!-- Essential Topic Remappings -->
         <remap from="odom" to="/planner_adapter/true_odom"/>
         <remap from="cmd_vel" to="/local_planner/vehicle_command"/>
-        <!-- <remap from="~local_plan" to="/local_planner/current_trajectory"/> -->
         <!-- <remap from="/move_base/DWAPlannerROS/local_plan" to="/local_planner/current_trajectory"/> -->
         <remap from="/move_base/NavfnROS/plan" to="/local_planner/current_trajectory"/>
-        <remap from="global_plan" to="/planner_adapter/path/global_segment_path"/>
         <remap from="/move_base/global_plan" to="/planner_adapter/path/global_segment_path"/>
         <remap from="map" to="/map_los_filtered"/>
         <remap from="move_base_simple/goal" to="/planner_adapter/path_segment_goal"/>
@@ -59,18 +57,18 @@
                 topic: /perception/point_cloud_xyz, 
                 marking: true, 
                 clearing: true, 
-                min_obstacle_height: -10.0, 
-                max_obstacle_height: 10.0,
+                min_obstacle_height: -0.5, 
+                max_obstacle_height: 2.0,
                 expected_update_rate: 0.2,
-                observation_persistence: 0.0,
-                raytrace_range: 15.0,
-                obstacle_range: 12.0,
+                observation_persistence: 0.1,
+                raytrace_range: 20.0,
+                obstacle_range: 15.0,
                 mark_threshold: 1,
                 clear_threshold: 1
               }
-              max_obstacle_height: 10.0
-              obstacle_range: 12.0
-              raytrace_range: 15.0
+              max_obstacle_height: 2.0
+              obstacle_range: 15.0
+              raytrace_range: 20.0
               track_unknown_space: false
               combination_method: 1
             
@@ -104,14 +102,14 @@
                 marking: true, 
                 clearing: true,
                 expected_update_rate: 0.2,
-                observation_persistence: 0.0,
-                raytrace_range: 15.0,
-                obstacle_range: 12.0
+                observation_persistence: 0.1,
+                raytrace_range: 20.0,
+                obstacle_range: 15.0
               }
-              max_obstacle_height: 10.0
-              obstacle_range: 12.0
-              raytrace_range: 15.0
-            
+              max_obstacle_height: 2.0
+              obstacle_range: 15.0
+              raytrace_range: 20.0
+
             inflation:
               inflation_radius: 3.5  # Inflate obstacles by this radius
         </rosparam>
@@ -130,15 +128,15 @@
             min_vel_y: 0.0                # No lateral motion
             max_vel_trans: $(arg max_speed) # Same as max_vel_x
             min_vel_trans: $(arg min_speed) # Same as min_vel_x
-            max_vel_theta: 0.8            # Maximum turning rate (rad/s)
-            min_vel_theta: -0.8           # Allow reversing steering
+            max_vel_theta: 0.4            # Maximum turning rate (rad/s)
+            min_vel_theta: -0.4           # Allow reversing steering
             
             # Vehicle footprint - Kept from original
             footprint: [
-                [2.3, 1.1],               # Front right
-                [2.3, -1.1],              # Front left
-                [-2.3, -1.1],             # Rear left
-                [-2.3, 1.1]               # Rear right
+                [2.5, 1.5],               # Front right
+                [2.5, -1.5],              # Front left
+                [-2.5, -1.5],             # Rear left
+                [-2.5, 1.5]               # Rear right
             ]
             
             # Path following parameters - Balanced approach
@@ -168,8 +166,8 @@
         <param name="recovery_behavior_enabled" value="false"/>
         
         <!-- Use the provided global path -->
-        <param name="planner_frequency" value="0.0"/>
-        <param name="controller_frequency" value="20.0"/>   <!-- Increased from 10.0 for more reactive control -->
+        <param name="planner_frequency" value="10.0"/>
+        <param name="controller_frequency" value="10.0"/>   <!-- Increased from 10.0 for more reactive control -->
         <param name="shutdown_costmaps" value="false"/>
         <param name="planner_patience" value="5.0"/>
         <param name="controller_patience" value="15.0"/>
