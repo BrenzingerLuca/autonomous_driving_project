@@ -38,8 +38,8 @@
             publish_frequency: 5.0        # Increased from 2.0 for more responsive visualization
             static_map: true        
             rolling_window: true
-            width: 30.0
-            height: 30.0
+            width: 60.0
+            height: 60.0
             resolution: 0.5
             transform_tolerance: 0.5
             
@@ -75,7 +75,7 @@
               combination_method: 1
             
             inflation:
-              inflation_radius: 2.5
+              inflation_radius: 3.5
         </rosparam>
         
         <rosparam ns="global_costmap">
@@ -113,7 +113,7 @@
               raytrace_range: 15.0
             
             inflation:
-              inflation_radius: 2.5  # Inflate obstacles by this radius
+              inflation_radius: 3.5  # Inflate obstacles by this radius
         </rosparam>
         
         <!-- DWA Planner Parameters -->
@@ -135,10 +135,10 @@
             
             # Vehicle footprint - Kept from original
             footprint: [
-                [2.2, 1.0],               # Front right
-                [2.2, -1.0],              # Front left
-                [-2.2, -1.0],             # Rear left
-                [-2.2, 1.0]               # Rear right
+                [2.3, 1.1],               # Front right
+                [2.3, -1.1],              # Front left
+                [-2.3, -1.1],             # Rear left
+                [-2.3, 1.1]               # Rear right
             ]
             
             # Path following parameters - Balanced approach
