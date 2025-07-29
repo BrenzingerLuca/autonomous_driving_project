@@ -73,7 +73,7 @@ Visualization Manager:
       Draw Behind: false
       Enabled: true
       Name: Map
-      Topic: /map
+      Topic: /planner_adapter/predicted_obstacles_map
       Unreliable: false
       Use Timestamp: false
       Value: true
@@ -97,11 +97,6 @@ Visualization Manager:
         yolo_car_1: true
         yolo_car_2: true
         yolo_car_3: true
-        yolo_car_4: true
-        yolo_car_5: true
-        yolo_car_6: true
-        yolo_car_7: true
-        yolo_car_8: true
       Queue Size: 100
       Value: true
     - Alpha: 1
@@ -373,9 +368,9 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 32.06058120727539
-        Y: 20.923812866210938
-        Z: 15.184118270874023
+        X: -34.58879470825195
+        Y: 31.382400512695312
+        Z: 7.6743998527526855
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false

@@ -69,10 +69,10 @@
         </node>
         
         <!-- Trajectory Saver Node - only launch when Frenet planner is enabled -->
-        <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="$(arg output)">
+        <!-- <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="$(arg output)">
             <param name="current_trajectory_topic" value="/local_planner/current_trajectory" />
             <param name="next_trajectory_topic" value="/local_planner/next_trajectory" />
-        </node>
+        </node> -->
     </group>
 
     <!-- DWA Planner (optional) -->
@@ -81,13 +81,13 @@
         <include file="$(find pathplanner)/launch/ros_dwa_planner.launch">
             <arg name="max_speed" value="5.0"/>
             <arg name="min_speed" value="1.5"/>
-            <arg name="output" value="$(arg output)"/>
+            <arg name="output" value="log"/>
         </include>
         
         <!-- Trajectory Saver Node - also launch when DWA planner is enabled -->
-        <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="$(arg output)">
+        <!-- <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="$(arg output)">
             <param name="current_trajectory_topic" value="/local_planner/current_trajectory" />
             <param name="next_trajectory_topic" value="/local_planner/next_trajectory" />
-        </node>
+        </node> -->
     </group>
 </launch>
