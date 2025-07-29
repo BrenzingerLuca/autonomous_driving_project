@@ -6,6 +6,7 @@ from controller.msg import TargetSpeed
 import math
 import tf.transformations
 from scipy import interpolate
+from perception.msg import CarArray, TrafficLightArray
 
 class TargetPoseNode:
     def __init__(self):
@@ -14,11 +15,14 @@ class TargetPoseNode:
         # Parameters
         self.dt = rospy.get_param('~dt', 0.05)
         self.L = rospy.get_param('~wheelbase', 1.28)
-        self.target_distance_threshold = rospy.get_param('~target_distance_threshold', 0.5)
+        # Distance threshold to switch to global path after passing last point on current trajectory:
+        self.target_distance_threshold = rospy.get_param('~target_distance_threshold', 0.5) 
+        # max. distance to target point to discard point as infeasible and switch to global path:
+        self.target_distance_limit = rospy.get_param('~target_distance_limit', 6.0)
         self.max_target_speed = rospy.get_param('~max_target_speed', 5.0)
         if not rospy.has_param('~max_target_speed'):
             rospy.set_param('~max_target_speed', self.max_target_speed)
-        self.min_target_speed = rospy.get_param('~min_target_speed', 1.7)
+        self.min_target_speed = rospy.get_param('~min_target_speed', 1.0)
         if not rospy.has_param('~min_target_speed'):
             rospy.set_param('~min_target_speed', self.min_target_speed)
         self.max_curvature = rospy.get_param('~max_curvature', 0.07)
@@ -28,18 +32,24 @@ class TargetPoseNode:
 
         # State
         self.pose = None
-        self.trajectory = None
+        self.current_trajectory = None
         self.global_segment_path = None
         self.cx, self.cy = [], []
         self.gx, self.gy = [], []
         self.track_completed = False
+        self.last_time = rospy.Time.now()
+
+        self.car_info = []
+        self.traffic_light_info = []
 
         # ROS initialization
         self.target_pose_pub = rospy.Publisher('/controller/target_pose', PoseStamped, queue_size=1)
         self.target_speed_pub = rospy.Publisher('/controller/target_speed', TargetSpeed, queue_size=1)
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_cb)
-        rospy.Subscriber('/local_planner/current_trajectory', Path, self.trajectory_cb)
+        rospy.Subscriber('/local_planner/current_trajectory', Path, self.current_trajectory_cb)
         rospy.Subscriber('/planner_adapter/path/global_segment_path', Path, self.global_segment_path_cb)
+        rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_array_cb)
+        rospy.Subscriber('/perception/traffic_light_estimator/traffic_light_status', TrafficLightArray, self.traffic_light_array_cb)
         self.timer = rospy.Timer(rospy.Duration(self.dt), self.update)
 
         rospy.loginfo("Target Pose Node with spline fitting and global path fallback initialized.")
@@ -47,19 +57,27 @@ class TargetPoseNode:
     def pose_cb(self, msg):
         self.pose = msg
 
-    def trajectory_cb(self, msg):
-        if len(msg.poses) > 2:
-            self.trajectory = msg
-            self.cx = np.array([p.pose.position.x for p in msg.poses])
-            self.cy = np.array([p.pose.position.y for p in msg.poses])
+    def current_trajectory_cb(self, msg):
+        if len(msg.poses) > 3:
+            self.current_trajectory = msg
+            cx = np.array([p.pose.position.x for p in msg.poses])
+            cy = np.array([p.pose.position.y for p in msg.poses])
+            self.cx, self.cy = self.filter_distant_points(cx, cy)
 
     def global_segment_path_cb(self, msg):
-        if len(msg.poses) > 2:
+        if (len(msg.poses) > 5) and (msg.poses is not None):
             self.global_segment_path = msg
             self.gx = np.array([p.pose.position.x for p in msg.poses])
             self.gy = np.array([p.pose.position.y for p in msg.poses])
 
+    def car_array_cb(self, msg):
+        self.car_info = msg.cars if msg.cars else []
+
+    def traffic_light_array_cb(self, msg):
+        self.traffic_light_info = msg.traffic_lights if msg.traffic_lights else []
+
     def get_state(self):
+        """Get the current state of the vehicle from latest pose"""
         x = self.pose.pose.position.x
         y = self.pose.pose.position.y
         q = self.pose.pose.orientation
@@ -67,6 +85,7 @@ class TargetPoseNode:
         return {'x': x, 'y': y, 'yaw': yaw}
     
     def get_front_axle_xy(self):
+        """Calculate the front axle position based on current pose and wheelbase"""
         state = self.get_state()
         fx = state['x'] + self.L * np.cos(state['yaw'])
         fy = state['y'] + self.L * np.sin(state['yaw'])
@@ -77,6 +96,7 @@ class TargetPoseNode:
         return yaw
 
     def fit_spline(self, cx, cy):
+        """Fit a spline to the given x and y coordinates."""
         if len(cx) < 4:
             return None
         try:
@@ -87,6 +107,7 @@ class TargetPoseNode:
             return None
 
     def get_target_from_spline(self, state, tck, num_points):
+        """Get target point from spline based on current state."""
         u_fine = np.linspace(0, 1, num_points)
         x_fine, y_fine = interpolate.splev(u_fine, tck)
         fx, fy = self.get_front_axle_xy()
@@ -98,6 +119,7 @@ class TargetPoseNode:
         return x_fine[idx], y_fine[idx], target_yaw, idx, x_fine, y_fine
     
     def compute_local_curvature(self, tck, x_fine, y_fine, u_fine, lookahead_distance):
+        """Compute local curvature based on spline and lookahead distance."""
         fx, fy = self.get_front_axle_xy()
         dists_from_vehicle = np.hypot(np.array(x_fine) - fx, np.array(y_fine) - fy)
         local_indices = np.where(dists_from_vehicle <= lookahead_distance)[0]
@@ -110,41 +132,87 @@ class TargetPoseNode:
         return np.max(np.abs(curvature))
 
     def adjust_target_speed(self, curvature, max_speed, min_speed=1.0, max_curvature=0.07):
-        """Smoother speed adjustment based on curvature"""
+        """Speed adjustment based on curvature"""
         if curvature <= max_curvature:
             return max_speed
         
         # Exponential decay for smoother speed reduction
-        decay_factor = np.exp(-2.0 * (curvature - max_curvature))
+        decay_factor = np.exp(-4.0 * (curvature - max_curvature))
         speed = max_speed * decay_factor
         return np.clip(speed, min_speed, max_speed)
     
     def check_point_behind_vehicle(self, target_x, target_y):
+        """Check if the target point is behind the vehicle's front axle."""
         state = self.get_state()
-        fx = state['x'] + self.L * np.cos(state['yaw'])
-        fy = state['y'] + self.L * np.sin(state['yaw'])
+        fx, fy = self.get_front_axle_xy()
         dx = target_x - fx
         dy = target_y - fy
         front_axle_forward_vec = [np.cos(state['yaw']), np.sin(state['yaw'])]
         dist_long_front_axle = np.dot([dx, dy], front_axle_forward_vec)
-        return dist_long_front_axle < self.target_distance_threshold
+        return dist_long_front_axle < -self.target_distance_threshold
+    
+    def publish_target_pose(self, target_x, target_y, target_yaw):
+        target_pose_msg = PoseStamped()
+        target_pose_msg.header.stamp = rospy.Time.now()
+        target_pose_msg.header.frame_id = "world"
+        target_pose_msg.pose.position.x = target_x
+        target_pose_msg.pose.position.y = target_y
+        target_pose_msg.pose.position.z = 0
+        q = tf.transformations.quaternion_from_euler(0, 0, target_yaw)
+        target_pose_msg.pose.orientation.x = q[0]
+        target_pose_msg.pose.orientation.y = q[1]
+        target_pose_msg.pose.orientation.z = q[2]
+        target_pose_msg.pose.orientation.w = q[3]
+        self.target_pose_pub.publish(target_pose_msg)
+
+    def publish_target_speed(self, speed):
+        speed_msg = TargetSpeed()
+        speed_msg.speed = speed
+        self.target_speed_pub.publish(speed_msg)
+
+    def filter_distant_points(self, x_coords, y_coords, max_distance=3.0):
+        if len(x_coords) < 2:
+            return x_coords, y_coords
+            
+        filtered_x, filtered_y = [x_coords[0]], [y_coords[0]]
+        
+        for i in range(1, len(x_coords)):
+            dist = np.hypot(x_coords[i] - filtered_x[-1], y_coords[i] - filtered_y[-1])
+            if dist <= max_distance:
+                filtered_x.append(x_coords[i])
+                filtered_y.append(y_coords[i])
+            else:
+                rospy.logwarn_throttle(1.0, f"Discarding distant point: distance={dist:.2f}m > threshold={max_distance:.2f}m")
+        
+        return np.array(filtered_x), np.array(filtered_y)
 
     def update(self, event):
         if self.pose is None:
             return
+        
+        # if rospy.Time.now() - self.last_time > rospy.Duration(self.dt):
+            # rospy.logwarn(f"control loop took longer than required. Target: {1/self.dt:.4f} Hz, Actual: {1/(rospy.Time.now() - self.last_time).to_sec():.4f} Hz")
+
+        self.last_time = rospy.Time.now()
 
         state = self.get_state()
         tck = None
         target_x, target_y = None, None
 
-        if self.trajectory is not None and len(self.cx) > 3:
-            tck = self.fit_spline(self.cx, self.cy)
+        if self.current_trajectory is not None and len(self.cx) > 3:
+            tck = self.fit_spline(self.cx[::22], self.cy[::22])  # downsample for spline fitting
             if tck:
                 target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(state, tck, self.num_points)
+                # rospy.loginfo(f"Current trajectory spline fitting successful, target index: {target_idx}, total points: {len(x_fine)}")
                 # Check if target is behind the vehicle
-                if self.check_point_behind_vehicle(x_fine[-1], y_fine[-1]):
-                    # rospy.loginfo("Switching to global segment path due to forward progress.")
+                if self.check_point_behind_vehicle(x_fine[-1], y_fine[-1]) and (target_idx >= len(x_fine)-1):
                     tck = None  # force fallback to global path
+                    rospy.loginfo("Target point is behind the vehicle, switching to global segment path.")
+                elif np.hypot(target_x - state['x'], target_y - state['y']) > self.target_distance_limit:
+                    tck = None
+                    rospy.loginfo("Switching to global segment path due to distance limit.")
+            else:
+                rospy.logwarn("Current trajectory spline fitting failed, switching to global segment path.")
 
         if tck is None and self.global_segment_path is not None and len(self.gx) > 3:
             #print(len(self.gx), len(self.gy))
@@ -164,38 +232,25 @@ class TargetPoseNode:
             return
 
         # Publish target pose
-        target_pose_msg = PoseStamped()
-        target_pose_msg.header.stamp = rospy.Time.now()
-        target_pose_msg.header.frame_id = "world"
-        target_pose_msg.pose.position.x = target_x
-        target_pose_msg.pose.position.y = target_y
-        target_pose_msg.pose.position.z = 0
-        q = tf.transformations.quaternion_from_euler(0, 0, target_yaw)
-        target_pose_msg.pose.orientation.x = q[0]
-        target_pose_msg.pose.orientation.y = q[1]
-        target_pose_msg.pose.orientation.z = q[2]
-        target_pose_msg.pose.orientation.w = q[3]
-        self.target_pose_pub.publish(target_pose_msg)
+        self.publish_target_pose(target_x, target_y, target_yaw)
 
         # Publish target speed
         if not self.track_completed:
             u_fine = np.linspace(0, 1, self.num_points)
             curvature = self.compute_local_curvature(tck, x_fine, y_fine, u_fine, self.lookahead_distance)
             target_speed_val = self.adjust_target_speed(curvature, self.max_target_speed, self.min_target_speed, self.max_curvature)
+            print(f"Target Speed: {target_speed_val:.2f} m/s, Curvature: {curvature:.3f}")
+            self.publish_target_speed(target_speed_val)
         else:
             target_speed_val = 0.0
             curvature = 0.0
-
-        speed_msg = TargetSpeed()
-        speed_msg.speed = target_speed_val
-        self.target_speed_pub.publish(speed_msg)
-
-        #rospy.loginfo_throttle(1.0, f"[TPN] Curvature: {curvature:.3f}, Target Speed: {target_speed_val:.2f}")
-
-        if self.track_completed:
+            self.publish_target_speed(target_speed_val)
             rospy.loginfo("Track completed, shutting down target pose node.")
             rospy.signal_shutdown("Track completed")
             return
+
+
+        #rospy.loginfo_throttle(1.0, f"[TPN] Curvature: {curvature:.3f}, Target Speed: {target_speed_val:.2f}")
     
 if __name__ == '__main__':
     try:

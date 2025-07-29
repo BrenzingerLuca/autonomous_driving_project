@@ -4,10 +4,10 @@
     <!-- Launch Target Pose Node -->
     <node pkg="controller" type="target_pose_node.py" name="target_pose_node" output="screen">
         <param name="target_distance_threshold" value="0.5"/>
-        <param name="max_target_speed" value="50.0"/>
-        <param name="min_target_speed" value="1.7"/>
-        <param name="max_curvature" value="0.07"/>
-        <param name="lookahead_distance" value="6.0"/>
+        <param name="max_target_speed" value="10"/>
+        <param name="min_target_speed" value="1"/>
+        <param name="max_curvature" value="0.1"/>
+        <param name="lookahead_distance" value="8.0"/>
     </node>
 
     <!-- Launch Stanley Controller Node -->
