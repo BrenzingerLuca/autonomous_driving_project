@@ -56,8 +56,8 @@ class PlannerAdapter:
         self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
         
         # Publisher for car prediction overlay map
-        self.prediction_time = rospy.get_param('~prediction_time', 2.0)  # How far to predict car positions (seconds)
-        self.prediction_steps = rospy.get_param('~prediction_steps', 5)  # Number of steps in prediction
+        self.prediction_time = rospy.get_param('~prediction_time', 1.0)  # How far to predict car positions (seconds)
+        self.prediction_steps = rospy.get_param('~prediction_steps', 3)  # Number of steps in prediction
         self.prediction_map_pub = rospy.Publisher('/planner_adapter/predicted_obstacles_map', OccupancyGrid, queue_size=1, latch=True)
         self.prediction_map_frame = self.frame_id  # Use the same frame_id for the prediction map
         
@@ -92,7 +92,7 @@ class PlannerAdapter:
         self.timer = rospy.Timer(rospy.Duration(0.1), self.publish_odometry)
         
         # Timer for publishing obstacles regularly, even when no cars are detected
-        self.obstacle_timer = rospy.Timer(rospy.Duration(0.5), self.timer_publish_obstacles)
+        # self.obstacle_timer = rospy.Timer(rospy.Duration(0.5), self.timer_publish_obstacles)
         
         # Dedicated timer for publishing the prediction map at a higher rate for RViz
         self.prediction_map_timer = rospy.Timer(rospy.Duration(0.2), self.timer_publish_prediction_map)
@@ -503,7 +503,7 @@ class PlannerAdapter:
                         pred_x = car_data['x'] + car_data['speed'] * car_data['dir_x'] * t
                         pred_y = car_data['y'] + car_data['speed'] * car_data['dir_y'] * t
                         # Decreasing certainty as we predict further
-                        occupancy = max(30, 100 - (step * 10))  # slight decrease in occupancy for each step, with a minimum of 30%
+                        occupancy = max(100, 100 - (step * 10))  # slight decrease in occupancy for each step, with a minimum of 30% # current occupancy is 100%
                         # Mark the predicted position on the map
                         self.mark_car_in_grid(prediction_map, pred_x, pred_y, 
                                             car_data['dir_x'], car_data['dir_y'],

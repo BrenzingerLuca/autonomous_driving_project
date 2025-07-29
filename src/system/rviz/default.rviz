@@ -13,7 +13,6 @@ Panels:
         - /Path1
         - /MarkerArray2
         - /PoseArray1
-        - /Map2
       Splitter Ratio: 0.5
     Tree Height: 521
   - Class: rviz/Selection
@@ -73,7 +72,7 @@ Visualization Manager:
       Draw Behind: false
       Enabled: true
       Name: Map
-      Topic: /planner_adapter/predicted_obstacles_map
+      Topic: /move_base/global_costmap/costmap
       Unreliable: false
       Use Timestamp: false
       Value: true
@@ -322,16 +321,6 @@ Visualization Manager:
       Topic: /controller/trajectory_visualization
       Unreliable: false
       Value: false
-    - Alpha: 0.699999988079071
-      Class: rviz/Map
-      Color Scheme: map
-      Draw Behind: false
-      Enabled: true
-      Name: Map
-      Topic: /move_base/local_costmap/costmap
-      Unreliable: false
-      Use Timestamp: false
-      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -368,17 +357,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: -34.58879470825195
-        Y: 31.382400512695312
-        Z: 7.6743998527526855
+        X: -45.221275329589844
+        Y: 10.570841789245605
+        Z: -7.543991565704346
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.1047965288162231
+      Pitch: 0.9897963404655457
       Target Frame: <Fixed Frame>
-      Yaw: 4.333568096160889
+      Yaw: 4.368568420410156
     Saved: ~
 Window Geometry:
   Displays:

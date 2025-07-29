@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <launch>
     <!-- Arguments -->
-    <arg name="max_speed" default="8.5" doc="Maximum velocity in m/s"/>
-    <arg name="min_speed" default="0.0" doc="Minimum velocity in m/s"/>
+    <arg name="max_speed" default="1.0" doc="Maximum velocity in m/s"/>
+    <arg name="min_speed" default="-1.0" doc="Minimum velocity in m/s"/>
     <arg name="output" default="screen" doc="Output type for DWA planner nodes"/>
     
     <!-- Move Base with DWA Local Planner -->
@@ -22,7 +22,7 @@
         
         <!-- Essential Topic Remappings -->
         <remap from="odom" to="/planner_adapter/true_odom"/>
-        <remap from="cmd_vel" to="/local_planner/vehicle_command"/>
+        <remap from="cmd_vel" to="/local_planner/cmd_vel"/>
         <!-- <remap from="/move_base/DWAPlannerROS/local_plan" to="/local_planner/current_trajectory"/> -->
         <remap from="/move_base/NavfnROS/plan" to="/local_planner/current_trajectory"/>
         <remap from="/move_base/global_plan" to="/planner_adapter/path/global_segment_path"/>
@@ -74,8 +74,6 @@
               track_unknown_space: false
               combination_method: 1
             
-            inflation:
-              inflation_radius: 3.5
         </rosparam>
         
         <rosparam ns="global_costmap">
@@ -113,8 +111,6 @@
               obstacle_range: 15.0
               raytrace_range: 20.0
 
-            inflation:
-              inflation_radius: 3.5  # Inflate obstacles by this radius
         </rosparam>
         
         <!-- DWA Planner Parameters -->
@@ -134,43 +130,25 @@
             max_vel_theta: 0.4            # Maximum turning rate (rad/s)
             min_vel_theta: -0.4           # Allow reversing steering
             
-            # Vehicle footprint - Kept from original
-            footprint: [
-                [2.5, 1.5],               # Front right
-                [2.5, -1.5],              # Front left
-                [-2.5, -1.5],             # Rear left
-                [-2.5, 1.5]               # Rear right
-            ]
-            
             # Path following parameters - Balanced approach
-            path_distance_bias: 28.0      # How much to follow the path (original was 32)
-            goal_distance_bias: 28.0      # How much to aim for goal (original was 24)
-            occdist_scale: 0.7            # Weight for obstacle avoidance (middle ground)
+            path_distance_bias: 10      # How much to follow the path (original was 32)
+            goal_distance_bias: 1      # How much to aim for goal (original was 24)
+            occdist_scale: 1            # Weight for obstacle avoidance (middle ground)
             
             # Trajectory evaluation - Better sampling from new version
             vx_samples: 20                # More velocity samples
             vy_samples: 0                 # Non-holonomic robot
             vth_samples: 30               # More angular velocity samples
+
             
-            # Planning parameters - From new version
-            sim_time: 2.5                 # Time to simulate forward (middle ground)
-            
-            # Goal tolerance - From new version
-            yaw_goal_tolerance: 0.3       # Radians
-            xy_goal_tolerance: 0.5        # Meters
-            latch_xy_goal_tolerance: false
-            
-            # Debugging
-            publish_traj_pc: true
-            publish_cost_grid_pc: true
         </rosparam>
         
         <!-- Disable recovery behaviors -->
-        <param name="recovery_behavior_enabled" value="false"/>
+        <param name="recovery_behavior_enabled" value="true"/>
         
         <!-- Use the provided global path -->
-        <param name="planner_frequency" value="10.0"/>
-        <param name="controller_frequency" value="10.0"/>   <!-- Increased from 10.0 for more reactive control -->
+        <param name="planner_frequency" value="0.0"/>
+        <param name="controller_frequency" value="2.0"/>   <!-- Increased from 10.0 for more reactive control -->
         <param name="shutdown_costmaps" value="false"/>
         <param name="planner_patience" value="5.0"/>
         <param name="controller_patience" value="15.0"/>
