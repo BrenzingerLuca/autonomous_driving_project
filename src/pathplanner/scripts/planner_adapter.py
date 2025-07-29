@@ -41,8 +41,8 @@ class PlannerAdapter:
         
         # Parameters
         self.frame_id = rospy.get_param('~frame_id', 'world')
-        self.vehicle_width = rospy.get_param('~vehicle_width', 2.5)
-        self.vehicle_length = rospy.get_param('~vehicle_length', 4.5)
+        self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
+        self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
         self.path_segment_length = rospy.get_param('~path_segment_length', 200)  # Number of points in path segment to publish
         
         # Publishers for planner inputs
@@ -514,50 +514,40 @@ class PlannerAdapter:
                               f"cars: {len(detected_cars_items)})")
         
     def mark_car_in_grid(self, grid, x, y, dir_x, dir_y, occupancy, width, length):
-        """Mark a car-sized rectangle in the grid at the specified position."""
-        # Convert world coordinates to grid indices
         resolution = grid.info.resolution
         origin_x = grid.info.origin.position.x
         origin_y = grid.info.origin.position.y
         grid_width = grid.info.width
-        
-        # Calculate grid indices for center position
+        grid_height = grid.info.height
+
         grid_x = int((x - origin_x) / resolution)
         grid_y = int((y - origin_y) / resolution)
-        
-        # Calculate car dimensions in grid cells
+
         car_width_cells = max(1, int(width / resolution))
         car_length_cells = max(1, int(length / resolution))
         
-        # Calculate the car's orientation angle
-        theta = math.atan2(dir_y, dir_x) if (abs(dir_x) > 0.1 or abs(dir_y) > 0.1) else 0
-        
-        # Determine the area to mark
-        # This is a simplified approach - a more accurate approach would rotate the car shape
         half_width = car_width_cells // 2
         half_length = car_length_cells // 2
-        
-        # Convert grid.data to a list if it's not already one
+
+        theta = math.atan2(dir_y, dir_x) if (abs(dir_x) > 0.1 or abs(dir_y) > 0.1) else 0.0
+        cos_theta = math.cos(theta)
+        sin_theta = math.sin(theta)
+
         if not isinstance(grid.data, list):
             grid.data = list(grid.data)
-            
-        # Mark a rectangle of cells around the car's position
+
         for dx in range(-half_length, half_length + 1):
             for dy in range(-half_width, half_width + 1):
-                # Rotate the offset based on car orientation
-                rot_dx = dx * math.cos(theta) - dy * math.sin(theta)
-                rot_dy = dx * math.sin(theta) + dy * math.cos(theta)
-                
-                # Calculate grid position
+                # Apply rotation
+                rot_dx = dx * cos_theta - dy * sin_theta
+                rot_dy = dx * sin_theta + dy * cos_theta
+
                 cell_x = int(grid_x + rot_dx)
                 cell_y = int(grid_y + rot_dy)
-                
-                # Make sure the cell is within grid bounds
-                if 0 <= cell_x < grid.info.width and 0 <= cell_y < grid.info.height:
-                    # Calculate index in the 1D grid data array
+
+                # Fast bounds check
+                if 0 <= cell_x < grid_width and 0 <= cell_y < grid_height:
                     index = cell_y * grid_width + cell_x
-                    
-                    # Only mark if the cell isn't already marked with higher occupancy
                     if index < len(grid.data) and grid.data[index] < occupancy:
                         grid.data[index] = occupancy
 
