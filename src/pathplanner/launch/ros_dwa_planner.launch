@@ -61,16 +61,16 @@
                 min_obstacle_height: -0.5, 
                 max_obstacle_height: 2.0,
                 expected_update_rate: 0.2,
-                observation_persistence: 0.1,
-                raytrace_range: 20.0,
-                obstacle_range: 15.0,
+                observation_persistence: 0.0,
+                raytrace_range: 30.0,
+                obstacle_range: 25.0,
                 mark_threshold: 1,
                 clear_threshold: 1
               }
               # We'll use a different approach for prediction maps
               max_obstacle_height: 2.0
-              obstacle_range: 15.0
-              raytrace_range: 20.0
+              obstacle_range: 25.0
+              raytrace_range: 30.0
               track_unknown_space: false
               combination_method: 1
             
@@ -102,14 +102,14 @@
                 marking: true, 
                 clearing: true,
                 expected_update_rate: 0.2,
-                observation_persistence: 0.1,
-                raytrace_range: 20.0,
-                obstacle_range: 15.0
+                observation_persistence: 0.0,
+                raytrace_range: 30.0,
+                obstacle_range: 25.0
               }
               # We'll use a different approach for prediction maps
               max_obstacle_height: 2.0
-              obstacle_range: 15.0
-              raytrace_range: 20.0
+              obstacle_range: 25.0
+              raytrace_range: 30.0
 
         </rosparam>
         
