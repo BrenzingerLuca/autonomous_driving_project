@@ -48,7 +48,7 @@
               - {name: inflation, type: "costmap_2d::InflationLayer"}
             
             static_layer:
-              map_topic: /map_los_filtered
+              map_topic: /planner_adapter/predicted_obstacles_map
               subscribe_to_updates: true
             
             obstacles:
@@ -93,7 +93,7 @@
             - {name: inflation, type: "costmap_2d::InflationLayer"}
             
             static_layer:
-              map_topic: /map_los_filtered
+              map_topic: /planner_adapter/predicted_obstacles_map
               subscribe_to_updates: true
             
             obstacles:
