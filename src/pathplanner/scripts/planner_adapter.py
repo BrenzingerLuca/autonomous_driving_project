@@ -43,8 +43,7 @@ class PlannerAdapter:
         self.frame_id = rospy.get_param('~frame_id', 'world')
         self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
         self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
-        self.path_segment_length = rospy.get_param('~path_segment_length', 100)  # Number of points in path segment to publish
-        self.look_ahead_distance = rospy.get_param('~look_ahead_distance', 50.0)  # Distance ahead to set goal
+        self.path_segment_length = rospy.get_param('~path_segment_length', 200)  # Number of points in path segment to publish
         
         # Publishers for planner inputs
         self.odom_pub = rospy.Publisher('/planner_adapter/true_odom', Odometry, queue_size=10)
