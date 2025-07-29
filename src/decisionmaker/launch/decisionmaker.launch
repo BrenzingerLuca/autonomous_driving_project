@@ -1,6 +1,9 @@
 <!-- launch/decisionmaker.launch -->
 <launch>
-  <node pkg="decisionmaker" type="decisionmaker_node" name="decisionmaker" output="screen">
+  <!-- Arguments -->
+  <arg name="output" default="screen" doc="Output type for decisionmaker nodes"/>
+  
+  <node pkg="decisionmaker" type="decisionmaker_node" name="decisionmaker" output="$(arg output)">
     <param name="stop_duration" value="5.0"/>
     <param name="cooldown_duration" value="10.0"/>
   </node>

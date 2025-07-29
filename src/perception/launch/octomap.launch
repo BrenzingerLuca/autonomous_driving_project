@@ -1,7 +1,10 @@
 <?xml version="1.0"?>
 <launch>
+    <!-- Arguments -->
+    <arg name="output" default="screen" doc="Output type for octomap nodes"/>
+    
     <!-- OctoMap server launch file for perfect simulation data -->
-    <node pkg="octomap_server" type="octomap_server_node" name="octomap_server" output="screen">
+    <node pkg="octomap_server" type="octomap_server_node" name="octomap_server" output="$(arg output)">
         <remap from="cloud_in" to="/perception/point_cloud_xyz"/>
         <param name="resolution" value="0.2"/>
         <param name="frame_id" value="world"/>

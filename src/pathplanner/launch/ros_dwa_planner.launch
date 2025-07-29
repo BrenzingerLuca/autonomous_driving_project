@@ -3,9 +3,10 @@
     <!-- Arguments -->
     <arg name="max_speed" default="8.5" doc="Maximum velocity in m/s"/>
     <arg name="min_speed" default="0.0" doc="Minimum velocity in m/s"/>
+    <arg name="output" default="screen" doc="Output type for DWA planner nodes"/>
     
     <!-- Move Base with DWA Local Planner -->
-    <node pkg="move_base" type="move_base" name="move_base" output="screen">
+    <node pkg="move_base" type="move_base" name="move_base" output="$(arg output)">
         <!-- Use DWA Local Planner -->
         <param name="base_local_planner" value="dwa_local_planner/DWAPlannerROS"/>
 

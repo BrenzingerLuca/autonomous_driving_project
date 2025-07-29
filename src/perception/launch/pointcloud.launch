@@ -1,14 +1,17 @@
 <?xml version="1.0"?>
 <launch>
+  <!-- Arguments -->
+  <arg name="output" default="screen" doc="Output type for pointcloud nodes"/>
+  
   <!-- Load the nodelet manager -->
-  <node name="nodelet_manager" pkg="nodelet" type="nodelet" args="manager" output="screen" />
+  <node name="nodelet_manager" pkg="nodelet" type="nodelet" args="manager" output="$(arg output)" />
 
   <!-- Also republish camera info to the expected topic -->
   <node name="camera_info_relay" pkg="topic_tools" type="relay" 
         args="/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info /perception/camera_info" />
 
   <!-- Convert float depth image to PointCloud2 -->
-  <node name="point_cloud_xyz" pkg="nodelet" type="nodelet" args="load depth_image_proc/point_cloud_xyz nodelet_manager" output="screen">
+  <node name="point_cloud_xyz" pkg="nodelet" type="nodelet" args="load depth_image_proc/point_cloud_xyz nodelet_manager" output="$(arg output)">
     <remap from="image_rect" to="/perception/depth_image_float" />
     <!-- We need to keep the default camera_info topic that the nodelet expects -->
     <!-- <remap from="camera_info" to="/Unity_ROS_message_Rx/OurCar/Sensors/DepthCamera/camera_info" /> -->

@@ -7,10 +7,11 @@
     <arg name="enable_dwa_planner" default="false" doc="Enable DWA planner for trajectory planning"/>
     <arg name="path_file" default="$(find pathplanner)/paths/octo_based/smoothed_v1.csv" doc="Path to path file"/>
     <arg name="filter_distance" default="0.1" doc="Minimum distance between path points (meters)"/>
+    <arg name="output" default="screen" doc="Output type for pathplanner nodes"/>
 
     <!-- Launch the pose logger -->
     <group if="$(arg enable_pose_logging)">
-        <node pkg="pathplanner" type="pose_logger_node" name="pose_logger" output="screen">
+        <node pkg="pathplanner" type="pose_logger_node" name="pose_logger" output="$(arg output)">
             <!-- Pose topic to log -->
             <param name="pose_topic" value="/Unity_ROS_message_Rx/OurCar/CoM/pose"/>
             <!-- Minimum distance between logged poses (meters) -->
@@ -20,7 +21,7 @@
     
     <!-- Launch the path loader (loads path once as MarkerArray) -->
     <group if="$(arg enable_path_posting)">
-        <node pkg="pathplanner" type="path_loader.py" name="path_loader" output="screen">
+        <node pkg="pathplanner" type="path_loader.py" name="path_loader" output="$(arg output)">
             <param name="path_file" value="$(arg path_file)"/>
             <param name="frame_id" value="world"/>
             <param name="filter_distance" value="$(arg filter_distance)"/>
@@ -28,7 +29,7 @@
     </group>
 
     <!-- Planner Adapter (common for all trajectory planners) -->
-    <node name="planner_adapter" pkg="pathplanner" type="planner_adapter.py" output="screen">
+    <node name="planner_adapter" pkg="pathplanner" type="planner_adapter.py" output="$(arg output)">
         <param name="path_file" value="$(arg path_file)"/>
         <param name="frame_id" value="world"/>
         <param name="vehicle_width" value="2.0"/>
@@ -42,7 +43,7 @@
     
     <!-- Frenet Optimal Planner (optional) -->
     <group if="$(arg enable_frenet_planner)">
-        <node name="frenet_optimal_planner_node" pkg="frenet_optimal_planner" type="frenet_optimal_planner_node" output="log">
+        <node name="frenet_optimal_planner_node" pkg="frenet_optimal_planner" type="frenet_optimal_planner_node" output="$(arg output)">
             <!-- Load all parameters from YAML configuration file -->
             <rosparam file="$(find pathplanner)/config/frenet_planner_params.yaml" command="load" />
             
@@ -68,7 +69,7 @@
         </node>
         
         <!-- Trajectory Saver Node - only launch when Frenet planner is enabled -->
-        <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="screen">
+        <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="$(arg output)">
             <param name="current_trajectory_topic" value="/local_planner/current_trajectory" />
             <param name="next_trajectory_topic" value="/local_planner/next_trajectory" />
         </node>
@@ -80,10 +81,11 @@
         <include file="$(find pathplanner)/launch/ros_dwa_planner.launch">
             <arg name="max_speed" value="5.0"/>
             <arg name="min_speed" value="1.5"/>
+            <arg name="output" value="$(arg output)"/>
         </include>
         
         <!-- Trajectory Saver Node - also launch when DWA planner is enabled -->
-        <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="screen">
+        <node pkg="pathplanner" type="trajectory_saver_node" name="trajectory_saver" output="$(arg output)">
             <param name="current_trajectory_topic" value="/local_planner/current_trajectory" />
             <param name="next_trajectory_topic" value="/local_planner/next_trajectory" />
         </node>

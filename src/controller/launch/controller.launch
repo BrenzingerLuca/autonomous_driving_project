@@ -1,8 +1,13 @@
 <?xml version="1.0"?>
 <launch>
+    <!-- Arguments -->
+    <arg name="output" default="screen" doc="Output type for controller nodes"/>
+    
     <!-- Controller launch file -->
     <!-- This file launches the main controller for the autonomous vehicle -->
     
     <!-- Include the preferred controller -->
-    <include file="$(find controller)/launch/stanley_controller.launch"/>
+    <include file="$(find controller)/launch/stanley_controller.launch">
+        <arg name="output" value="$(arg output)"/>
+    </include>
 </launch>

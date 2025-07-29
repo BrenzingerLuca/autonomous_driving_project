@@ -16,21 +16,33 @@
   <arg name="enable_rviz" default="true" doc="Start RViz with default config" />
   <arg name="robot_model" default="$(find system)/urdf/ourcar.urdf" />
   <arg name="enable_model_display" default="true" doc="Enable robot model and TF publishing"/>
+  
+  <!-- Output arguments -->
+  <arg name="decisionmaker_output" default="log" doc="Output type for decisionmaker nodes"/>
+  <arg name="perception_output" default="log" doc="Output type for perception nodes"/>
+  <arg name="pathplanner_output" default="log" doc="Output type for pathplanner nodes"/>
+  <arg name="controller_output" default="log" doc="Output type for controller nodes"/>
+  <arg name="robot_state_publisher_output" default="log" doc="Output type for robot_state_publisher"/>
+  <arg name="rviz_output" default="log" doc="Output type for rviz"/>
 
   <!-- Simulation -->
   <group if="$(arg enable_simulation)">
-    <include file="$(find simulation)/launch/simulation.launch"/>
+    <include file="$(find simulation)/launch/simulation.launch">
+    </include>
   </group>
 
   <!-- decisionmaker -->
   <group if="$(arg enable_decisionmaker)">
-    <include file="$(find decisionmaker)/launch/decisionmaker.launch"/>
+    <include file="$(find decisionmaker)/launch/decisionmaker.launch">
+      <arg name="output" value="$(arg decisionmaker_output)"/>
+    </include>
   </group>
 
   <!-- Perception -->
   <group if="$(arg enable_perception)">
     <include file="$(find perception)/launch/perception.launch">
         <arg name="generate_octomap" value="$(arg generate_octomap)" />
+        <arg name="output" value="$(arg perception_output)"/>
     </include>
   </group>
 
@@ -42,11 +54,14 @@
     <arg name="enable_dwa_planner" value="$(arg enable_dwa_planner)"/>
     <arg name="path_file" value="$(arg path_file)"/>
     <arg name="filter_distance" value="$(arg filter_distance)"/>
+    <arg name="output" value="$(arg pathplanner_output)"/>
   </include>
 
   <!-- Controller -->
   <group if="$(arg enable_controller)">
-    <include file="$(find controller)/launch/controller.launch"/>
+    <include file="$(find controller)/launch/controller.launch">
+      <arg name="output" value="$(arg controller_output)"/>
+    </include>
   </group>
 
   <!-- Conditionally load URDF model into robot_description -->
@@ -55,7 +70,7 @@
 
     <!-- Robot model publisher -->
     <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"
-          output="screen">
+          output="$(arg robot_state_publisher_output)">
       <param name="publish_frequency" type="double" value="10.0"/>
     </node>
   </group>
@@ -64,7 +79,7 @@
   <group if="$(arg enable_rviz)">
     <node name="rviz" pkg="rviz" type="rviz"
           args="-d $(find system)/rviz/default.rviz"
-          output="screen" />
+          output="$(arg rviz_output)" />
   </group>
 
 </launch>
