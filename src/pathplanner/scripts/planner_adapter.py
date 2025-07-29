@@ -41,8 +41,8 @@ class PlannerAdapter:
         
         # Parameters
         self.frame_id = rospy.get_param('~frame_id', 'world')
-        self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
-        self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
+        self.vehicle_width = rospy.get_param('~vehicle_width', 2.5)
+        self.vehicle_length = rospy.get_param('~vehicle_length', 4.5)
         self.path_segment_length = rospy.get_param('~path_segment_length', 200)  # Number of points in path segment to publish
         
         # Publishers for planner inputs
@@ -470,11 +470,6 @@ class PlannerAdapter:
         prediction_map.info.map_load_time = rospy.Time.now()
         # Initialize with a copy of the original map data
         prediction_map.data = list(self.occupancy_grid.data)
-        # Get map properties for coordinate conversion
-        resolution = prediction_map.info.resolution
-        origin_x = prediction_map.info.origin.position.x
-        origin_y = prediction_map.info.origin.position.y
-        width = prediction_map.info.width
         # Thread-safe access to detected_cars. creating a copy to lock for less time
         # This avoids holding the lock while processing the map
         # which could block other threads like car_positions_callback
@@ -502,7 +497,7 @@ class PlannerAdapter:
                         pred_x = car_data['x'] + car_data['speed'] * car_data['dir_x'] * t
                         pred_y = car_data['y'] + car_data['speed'] * car_data['dir_y'] * t
                         # Decreasing certainty as we predict further
-                        occupancy = max(100, 100 - (step * 10))  # slight decrease in occupancy for each step, with a minimum of 30% # current occupancy is 100%
+                        occupancy = max(70, 100 - (step * 10))  # slight decrease in occupancy for each step, with a minimum limit
                         # Mark the predicted position on the map
                         self.mark_car_in_grid(prediction_map, pred_x, pred_y, 
                                             car_data['dir_x'], car_data['dir_y'],
