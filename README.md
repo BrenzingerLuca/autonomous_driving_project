@@ -65,10 +65,13 @@ This repository includes code from external sources that has been integrated dir
 ---
 
 
+## Running the system
 
-
-
-## Quick Start
+### Installing Dependencies
+```bash
+./setup/setup_environment.sh
+```
+### Quick Start
 
 ```bash
 # Build the project
