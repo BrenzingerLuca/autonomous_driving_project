@@ -17,6 +17,7 @@ ros-noetic-octomap-rviz-plugins
 
 # Pathplanning packages
 ros-noetic-dwa-local-planner
+ros-noetic-teb-local-planner
 
 # Depth image processing
 ros-noetic-depth-image-proc

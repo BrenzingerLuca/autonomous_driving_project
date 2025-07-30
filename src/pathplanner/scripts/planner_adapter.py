@@ -42,8 +42,8 @@ class PlannerAdapter:
         # Parameters
         self.frame_id = rospy.get_param('~frame_id', 'world')
         self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
-        self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
-        self.path_segment_length = rospy.get_param('~path_segment_length', 200)  # Number of points in path segment to publish
+        self.vehicle_length = rospy.get_param('~vehicle_length', 2.0)
+        self.path_segment_length = rospy.get_param('~path_segment_length', 100)  # Number of points in path segment to publish
         
         # Publishers for planner inputs
         self.odom_pub = rospy.Publisher('/planner_adapter/true_odom', Odometry, queue_size=10)
@@ -55,8 +55,8 @@ class PlannerAdapter:
         self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
         
         # Publisher for car prediction overlay map
-        self.prediction_time = rospy.get_param('~prediction_time', 1.0)  # How far to predict car positions (seconds)
-        self.prediction_steps = rospy.get_param('~prediction_steps', 3)  # Number of steps in prediction
+        self.prediction_time = rospy.get_param('~prediction_time', 0.0)  # How far to predict car positions (seconds)
+        self.prediction_steps = rospy.get_param('~prediction_steps', 0)  # Number of steps in prediction
         self.prediction_map_pub = rospy.Publisher('/planner_adapter/predicted_obstacles_map', OccupancyGrid, queue_size=1, latch=True)
         self.prediction_map_frame = self.frame_id  # Use the same frame_id for the prediction map
         
@@ -82,7 +82,7 @@ class PlannerAdapter:
         self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
         self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_positions_callback)
-        self.map_sub = rospy.Subscriber('/map_los_filtered', OccupancyGrid, self.map_callback)
+        self.map_sub = rospy.Subscriber('/map', OccupancyGrid, self.map_callback)
         
         # Publishers for your system outputs
         self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
@@ -94,7 +94,7 @@ class PlannerAdapter:
         # self.obstacle_timer = rospy.Timer(rospy.Duration(0.5), self.timer_publish_obstacles)
         
         # Dedicated timer for publishing the prediction map at a higher rate for RViz
-        self.prediction_map_timer = rospy.Timer(rospy.Duration(0.2), self.timer_publish_prediction_map)
+        self.prediction_map_timer = rospy.Timer(rospy.Duration(0.25), self.timer_publish_prediction_map)
         
         rospy.loginfo("Planner Adapter initialized")
         rospy.loginfo("Publishing prediction map to: /planner_adapter/predicted_obstacles_map")
@@ -470,6 +470,7 @@ class PlannerAdapter:
         prediction_map.info.map_load_time = rospy.Time.now()
         # Initialize with a copy of the original map data
         prediction_map.data = list(self.occupancy_grid.data)
+        grid_np = np.array(prediction_map.data, dtype=np.int8).reshape((prediction_map.info.height, prediction_map.info.width))
         # Thread-safe access to detected_cars. creating a copy to lock for less time
         # This avoids holding the lock while processing the map
         # which could block other threads like car_positions_callback
@@ -482,74 +483,91 @@ class PlannerAdapter:
             current_time = rospy.Time.now()
             for car_id, car_data in detected_cars_items:
                 # Mark current position with highest occupancy
-                self.mark_car_in_grid(prediction_map, car_data['x'], car_data['y'], 
+                self.mark_car_in_grid(grid_np, prediction_map.info, car_data['x'], car_data['y'], 
                                     car_data['dir_x'], car_data['dir_y'],
                                     100, self.vehicle_width, self.vehicle_length)
                 # Only predict for cars with sufficient speed and direction data
                 if car_data['speed'] > 0.5 and (abs(car_data['dir_x']) > 0.1 or abs(car_data['dir_y']) > 0.1):
                     # Generate predicted positions
-                    for step in range(1, self.prediction_steps + 1):
-                        # Calculate time for this prediction step
-                        t_past = (current_time - car_data['timestamp']).to_sec()
-                        t_step = (step / float(self.prediction_steps)) * self.prediction_time
-                        t = t_past + t_step  
-                        # Predict position using constant velocity model
-                        pred_x = car_data['x'] + car_data['speed'] * car_data['dir_x'] * t
-                        pred_y = car_data['y'] + car_data['speed'] * car_data['dir_y'] * t
-                        # Decreasing certainty as we predict further
-                        occupancy = max(70, 100 - (step * 10))  # slight decrease in occupancy for each step, with a minimum limit
+
+                    step_factors = np.linspace(1, self.prediction_steps, self.prediction_steps) / self.prediction_steps
+                    t_passed = (current_time - car_data['timestamp']).to_sec()
+                    t_steps = t_passed + step_factors * self.prediction_time
+
+                    pred_x = car_data['x'] + car_data['speed'] * car_data['dir_x'] * t_steps
+                    pred_y = car_data['y'] + car_data['speed'] * car_data['dir_y'] * t_steps
+                    occupancies = np.clip(100 - step_factors * self.prediction_steps * 10, 100, 100).astype(np.int8)
+
+                    # Mark predicted positions with decreasing occupancy
+                    for step, (x, y, occupancy) in enumerate(zip(pred_x, pred_y, occupancies)):
                         # Mark the predicted position on the map
-                        self.mark_car_in_grid(prediction_map, pred_x, pred_y, 
+                        self.mark_car_in_grid(grid_np, prediction_map.info, x, y,
                                             car_data['dir_x'], car_data['dir_y'],
                                             occupancy, self.vehicle_width, self.vehicle_length)
+
+
+
             rospy.logdebug(f"Published car prediction map with {len(detected_cars_items)} cars")
         else:
             rospy.logdebug("Published prediction map with no cars detected")
         # Publish the prediction map
+
+        prediction_map.data = grid_np.flatten().tolist()  # Convert back to list
         self.prediction_map_pub.publish(prediction_map)
         # Log publishing details periodically
         rospy.loginfo_throttle(10, f"Published prediction map in frame '{prediction_map.header.frame_id}' "
                               f"({prediction_map.info.width}x{prediction_map.info.height}, "
                               f"res: {prediction_map.info.resolution}m, "
                               f"cars: {len(detected_cars_items)})")
-        
-    def mark_car_in_grid(self, grid, x, y, dir_x, dir_y, occupancy, width, length):
-        resolution = grid.info.resolution
-        origin_x = grid.info.origin.position.x
-        origin_y = grid.info.origin.position.y
-        grid_width = grid.info.width
-        grid_height = grid.info.height
 
-        grid_x = int((x - origin_x) / resolution)
-        grid_y = int((y - origin_y) / resolution)
+    def mark_car_in_grid(self, grid_array, grid_info, x, y, dir_x, dir_y, occupancy, width, length):
+        res = grid_info.resolution
+        ox = grid_info.origin.position.x
+        oy = grid_info.origin.position.y
+        grid_w = grid_info.width
+        grid_h = grid_info.height
 
-        car_width_cells = max(1, int(width / resolution))
-        car_length_cells = max(1, int(length / resolution))
-        
-        half_width = car_width_cells // 2
-        half_length = car_length_cells // 2
+        # Convert car center to grid coords
+        center_x = int((x - ox) / res)
+        center_y = int((y - oy) / res)
 
-        theta = math.atan2(dir_y, dir_x) if (abs(dir_x) > 0.1 or abs(dir_y) > 0.1) else 0.0
-        cos_theta = math.cos(theta)
-        sin_theta = math.sin(theta)
+        # Rectangle size in cells
+        w_cells = int(np.ceil(width / res))
+        l_cells = int(np.ceil(length / res))
 
-        if not isinstance(grid.data, list):
-            grid.data = list(grid.data)
+        # Local rectangle coordinates centered at (0, 0)
+        x_rect, y_rect = np.mgrid[-l_cells//2:l_cells//2+1, -w_cells//2:w_cells//2+1]
+        coords = np.stack([x_rect.ravel(), y_rect.ravel()], axis=0)  # shape: (2, N)
 
-        for dx in range(-half_length, half_length + 1):
-            for dy in range(-half_width, half_width + 1):
-                # Apply rotation
-                rot_dx = dx * cos_theta - dy * sin_theta
-                rot_dy = dx * sin_theta + dy * cos_theta
+        # Normalize and build rotation matrix
+        norm = np.hypot(dir_x, dir_y)
+        if norm < 1e-6:
+            return  # skip invalid directions
 
-                cell_x = int(grid_x + rot_dx)
-                cell_y = int(grid_y + rot_dy)
+        cos_theta = dir_x / norm
+        sin_theta = dir_y / norm
+        rot = np.array([[cos_theta, -sin_theta], [sin_theta, cos_theta]])  # 2×2
 
-                # Fast bounds check
-                if 0 <= cell_x < grid_width and 0 <= cell_y < grid_height:
-                    index = cell_y * grid_width + cell_x
-                    if index < len(grid.data) and grid.data[index] < occupancy:
-                        grid.data[index] = occupancy
+        # Rotate, round and cast to integer indices
+        rotated = rot @ coords                        # (2, N) float
+        rotated = np.round(rotated).astype(np.intp)   # now int
+
+        # Translate into grid coordinates
+        rotated[0] += center_x
+        rotated[1] += center_y
+
+        # Mask valid grid bounds
+        mask = (
+            (0 <= rotated[0]) & (rotated[0] < grid_w) &
+            (0 <= rotated[1]) & (rotated[1] < grid_h)
+        )
+
+        x_valid = rotated[0][mask]
+        y_valid = rotated[1][mask]
+
+        mask_current = grid_array[y_valid, x_valid] < occupancy
+        grid_array[y_valid[mask_current], x_valid[mask_current]] = occupancy
+
 
 if __name__ == '__main__':
     try:

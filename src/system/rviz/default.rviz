@@ -10,9 +10,10 @@ Panels:
         - /Marker1
         - /Marker2
         - /Current Trajectory1
-        - /Path1
         - /MarkerArray2
         - /PoseArray1
+        - /Polygon1
+        - /Map2
       Splitter Ratio: 0.5
     Tree Height: 521
   - Class: rviz/Selection
@@ -94,30 +95,26 @@ Visualization Manager:
         car_arrows: true
         yolo_car_0: true
         yolo_car_1: true
-        yolo_car_2: true
-        yolo_car_3: true
+        yolo_car_5: true
+        yolo_car_6: true
+        yolo_car_7: true
       Queue Size: 100
       Value: true
     - Alpha: 1
       Class: rviz/RobotModel
       Collision Enabled: false
-      Enabled: true
+      Enabled: false
       Links:
         All Links Enabled: true
         Expand Joint Details: false
         Expand Link Details: false
         Expand Tree: false
         Link Tree Style: Links in Alphabetic Order
-        OurCar/INS:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
       Name: RobotModel
       Robot Description: robot_description
       TF Prefix: ""
       Update Interval: 0
-      Value: true
+      Value: false
       Visual Enabled: true
     - Alpha: 1
       Buffer Length: 100
@@ -272,30 +269,6 @@ Visualization Manager:
       Topic: /local_planner/current_trajectory
       Unreliable: false
       Value: true
-    - Alpha: 1
-      Buffer Length: 1
-      Class: rviz/Path
-      Color: 170; 0; 0
-      Enabled: false
-      Head Diameter: 0.30000001192092896
-      Head Length: 0.20000000298023224
-      Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.029999999329447746
-      Name: Path
-      Offset:
-        X: 0
-        Y: 0
-        Z: 0
-      Pose Color: 255; 85; 255
-      Pose Style: None
-      Queue Size: 10
-      Radius: 0.029999999329447746
-      Shaft Diameter: 0.10000000149011612
-      Shaft Length: 0.10000000149011612
-      Topic: /move_base/DWAPlannerROS/global_plan
-      Unreliable: true
-      Value: false
     - Class: rviz/MarkerArray
       Enabled: false
       Marker Topic: /local_planner/candidate_paths
@@ -321,6 +294,25 @@ Visualization Manager:
       Topic: /controller/trajectory_visualization
       Unreliable: false
       Value: false
+    - Alpha: 1
+      Class: rviz/Polygon
+      Color: 25; 255; 0
+      Enabled: true
+      Name: Polygon
+      Queue Size: 10
+      Topic: /move_base/global_costmap/footprint
+      Unreliable: false
+      Value: true
+    - Alpha: 0.699999988079071
+      Class: rviz/Map
+      Color Scheme: map
+      Draw Behind: false
+      Enabled: true
+      Name: Map
+      Topic: /move_base/local_costmap/costmap
+      Unreliable: false
+      Use Timestamp: false
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -349,7 +341,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 76.73558044433594
+      Distance: 79.74751281738281
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -357,17 +349,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: -45.221275329589844
-        Y: 10.570841789245605
-        Z: -7.543991565704346
+        X: -38.05432891845703
+        Y: 12.14229679107666
+        Z: -4.638848781585693
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.9897963404655457
+      Pitch: 0.9947963356971741
       Target Frame: <Fixed Frame>
-      Yaw: 4.368568420410156
+      Yaw: 4.363568305969238
     Saved: ~
 Window Geometry:
   Displays:
