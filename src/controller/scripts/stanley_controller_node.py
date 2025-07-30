@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 
+import sys
+import os
+# Add the current script directory to Python path
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
 import rospy
 import numpy as np
 from geometry_msgs.msg import PoseStamped, TwistStamped, PointStamped
@@ -8,45 +13,11 @@ from simulation.msg import VehicleControl
 from pathplanner.msg import FrenetTrajectory
 from decisionmaker.srv import BrakeCmd
 from controller.msg import TargetSpeed
+from controller_utils import PIDController
 
 import math
 from pprint import pprint
 import tf.transformations
-
-
-class PIDController:
-    def __init__(self, Kp, Ki, Kd, dt, output_limits=(None, None)):
-        self.Kp = Kp
-        self.Ki = Ki
-        self.Kd = Kd
-        self.dt = dt
-        self.integral = 0.0
-        self.prev_error = 0.0
-        self.min_output, self.max_output = output_limits
-
-    def reset(self):
-        self.integral = 0.0
-        self.prev_error = 0.0
-
-    def compute(self, error):
-        derivative = (error - self.prev_error) / self.dt
-        output = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
-
-        # Pre-saturation output
-        pre_sat_output = output
-
-        # Apply output limits
-        if self.max_output is not None:
-            output = min(output, self.max_output)
-        if self.min_output is not None:
-            output = max(output, self.min_output)
-
-        # Anti-windup: only integrate if not saturated or if error would help
-        if output == pre_sat_output or (output == self.max_output and error < 0) or (output == self.min_output and error > 0):
-            self.integral += error * self.dt
-
-        self.prev_error = error
-        return output
 
 
 class StanleyControllerNode:
@@ -54,7 +25,7 @@ class StanleyControllerNode:
         rospy.init_node('stanley_controller_node')
 
         # Parameters
-        self.k = rospy.get_param('~k', 1.4)  # Stanley gain
+        self.k = rospy.get_param('~k', 1.2)  # Stanley gain
         self.L = rospy.get_param('~wheelbase', 1.28)
         self.max_steer = rospy.get_param('~max_steer_deg', 20.76) * np.pi / 180.0
         self.dt = rospy.get_param('~dt', 0.05)
