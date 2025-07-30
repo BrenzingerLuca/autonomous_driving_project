@@ -1,12 +1,20 @@
+#!/usr/bin/env python3
+
+import sys
+import os
+# Add the current script directory to Python path
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
 import rospy
 import numpy as np
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import PoseStamped, TwistStamped
 from nav_msgs.msg import Path
 from controller.msg import TargetSpeed
 import math
 import tf.transformations
 from scipy import interpolate
 from perception.msg import CarArray, TrafficLightArray
+from controller_utils import PIDController 
 
 class TargetPoseNode:
     def __init__(self):
@@ -29,7 +37,20 @@ class TargetPoseNode:
         self.lookahead_distance = rospy.get_param('~lookahead_distance', 6.0)
         self.num_points = rospy.get_param('~num_points', 200)
         self.global_tck = None
+        
+        # ACC
+        Kp_distance = rospy.get_param('~Kp_distance', 1.4)
+        Ki_distance = rospy.get_param('~Ki_distance', 0.1)
+        Kd_distance = rospy.get_param('~Kd_distance', 0.15)
 
+        self.acc_target_speed = self.max_target_speed
+        self.acc_lead_car_id = None
+
+        self.acc_follow_distance = rospy.get_param('~acc_follow_distance', 8.0)
+
+        self.distance_pid = PIDController(Kp_distance, Ki_distance, Kd_distance, self.dt, 
+                                         output_limits=(self.min_target_speed, self.max_target_speed))
+        
         # State
         self.pose = None
         self.current_trajectory = None
@@ -38,14 +59,16 @@ class TargetPoseNode:
         self.gx, self.gy = [], []
         self.track_completed = False
         self.last_time = rospy.Time.now()
+        self.velocity = None
 
-        self.car_info = []
+        self.car_array = []
         self.traffic_light_info = []
 
         # ROS initialization
         self.target_pose_pub = rospy.Publisher('/controller/target_pose', PoseStamped, queue_size=1)
         self.target_speed_pub = rospy.Publisher('/controller/target_speed', TargetSpeed, queue_size=1)
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_cb)
+        rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.velocity_cb)
         rospy.Subscriber('/local_planner/current_trajectory', Path, self.current_trajectory_cb)
         rospy.Subscriber('/planner_adapter/path/global_segment_path', Path, self.global_segment_path_cb)
         rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_array_cb)
@@ -56,6 +79,9 @@ class TargetPoseNode:
 
     def pose_cb(self, msg):
         self.pose = msg
+
+    def velocity_cb(self, msg):
+        self.velocity = msg
 
     def current_trajectory_cb(self, msg):
         if len(msg.poses) > 3:
@@ -71,7 +97,7 @@ class TargetPoseNode:
             self.gy = np.array([p.pose.position.y for p in msg.poses])
 
     def car_array_cb(self, msg):
-        self.car_info = msg.cars if msg.cars else []
+        self.car_array = msg.cars if msg.cars else []
 
     def traffic_light_array_cb(self, msg):
         self.traffic_light_info = msg.traffic_lights if msg.traffic_lights else []
@@ -106,7 +132,7 @@ class TargetPoseNode:
             rospy.logwarn("Failed to fit spline.")
             return None
 
-    def get_target_from_spline(self, state, tck, num_points):
+    def get_target_from_spline(self, tck, num_points):
         """Get target point from spline based on current state."""
         u_fine = np.linspace(0, 1, num_points)
         x_fine, y_fine = interpolate.splev(u_fine, tck)
@@ -141,6 +167,51 @@ class TargetPoseNode:
         speed = max_speed * decay_factor
         return np.clip(speed, min_speed, max_speed)
     
+    def check_cars_on_trajectory(self, tck, car_trajecory_offset):
+        """Check if any car is on the current trajectory."""
+        if not self.car_array:
+            return []
+        cars_on_trajectory = []
+        for cars in self.car_array:
+            car_x = cars.x_global
+            car_y = cars.y_global
+            if tck is not None and not self.check_point_behind_vehicle(car_x, car_y): #can't use get_target_from_spline function because it is only applicable to self
+                u_fine = np.linspace(0, 1, self.num_points)
+                x_fine, y_fine = interpolate.splev(u_fine, tck)
+                dists = np.hypot(x_fine - car_x, y_fine - car_y)
+                #print(f"Car position: ({car_x:.2f}, {car_y:.2f}), Distances: {dists}")
+                if np.any(dists < car_trajecory_offset):
+                    cars_on_trajectory.append(cars)
+        return cars_on_trajectory
+    
+    def acc(self, cars_on_trajectory):
+        if not cars_on_trajectory:
+            self.acc_target_speed = self.max_target_speed
+            self.distance_pid.reset()
+            return self.acc_target_speed
+        
+        # Find the closest car
+        state = self.get_state()
+        distances = np.array([np.hypot(car.x_global - state['x'], car.y_global - state['y']) for car in cars_on_trajectory])
+        closest_car_idx = np.argmin(distances)
+        closest_car_id = cars_on_trajectory[closest_car_idx].id
+        
+        if self.acc_lead_car_id is not None and closest_car_id != self.acc_lead_car_id:
+            rospy.loginfo(f"Lead car changed from {self.acc_lead_car_id} to {closest_car_id}. Resetting distance PID.")
+            self.distance_pid.reset()
+        self.acc_lead_car_id = closest_car_id
+        
+        car_distance = distances[closest_car_idx]
+        distance_error = car_distance - self.acc_follow_distance
+        
+        # PID output is the target speed directly
+        target_speed = self.distance_pid.compute(distance_error)
+        self.acc_target_speed = np.clip(target_speed, self.min_target_speed, self.max_target_speed)
+        
+        print(f"Cars on trajectory: {len(cars_on_trajectory)}, Distance: {car_distance:.2f}m, Error: {distance_error:.2f}m, Target speed: {self.acc_target_speed:.2f}m/s")
+        
+        return self.acc_target_speed
+
     def check_point_behind_vehicle(self, target_x, target_y):
         """Check if the target point is behind the vehicle's front axle."""
         state = self.get_state()
@@ -202,7 +273,7 @@ class TargetPoseNode:
         if self.current_trajectory is not None and len(self.cx) > 3:
             tck = self.fit_spline(self.cx[::22], self.cy[::22])  # downsample for spline fitting
             if tck:
-                target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(state, tck, self.num_points)
+                target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(tck, self.num_points)
                 # rospy.loginfo(f"Current trajectory spline fitting successful, target index: {target_idx}, total points: {len(x_fine)}")
                 # Check if target is behind the vehicle
                 if self.check_point_behind_vehicle(x_fine[-1], y_fine[-1]) and (target_idx >= len(x_fine)-1):
@@ -218,12 +289,13 @@ class TargetPoseNode:
             #print(len(self.gx), len(self.gy))
             tck = self.fit_spline(self.gx[::20], self.gy[::20]) # downsample for spline fitting
             if tck:
-                target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(state, tck, self.num_points)
+                target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(tck, self.num_points)
                 # print(f"Point behind vehicle: {self.check_point_behind_vehicle(x_fine[-1], y_fine[-1])}, Target index: {target_idx}, Total points: {len(x_fine)}")
                 self.global_tck = tck
             else:
                 # rospy.logwarn("Global path spline fitting failed.")
                 tck = self.global_tck  # Use previous global path if available
+                target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(tck, self.num_points)
             if self.check_point_behind_vehicle(x_fine[-1], y_fine[-1]) and (target_idx >= len(x_fine)-1):
                 self.track_completed = True
                 rospy.loginfo("Vehicle has reached the end.")
@@ -238,8 +310,10 @@ class TargetPoseNode:
         if not self.track_completed:
             u_fine = np.linspace(0, 1, self.num_points)
             curvature = self.compute_local_curvature(tck, x_fine, y_fine, u_fine, self.lookahead_distance)
-            target_speed_val = self.adjust_target_speed(curvature, self.max_target_speed, self.min_target_speed, self.max_curvature)
-            print(f"Target Speed: {target_speed_val:.2f} m/s, Curvature: {curvature:.3f}")
+            curv_target_speed = self.adjust_target_speed(curvature, self.max_target_speed, self.min_target_speed, self.max_curvature)
+            acc_target_speed = self.acc(self.check_cars_on_trajectory(tck, 4.0))  # 3.0 is the car trajectory offset
+            target_speed_val = min(curv_target_speed, acc_target_speed)
+            #print(f"Target Speed: {target_speed_val:.2f} m/s, Curvature: {curvature:.3f}")
             self.publish_target_speed(target_speed_val)
         else:
             target_speed_val = 0.0

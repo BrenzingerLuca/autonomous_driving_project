@@ -4,7 +4,6 @@
 #include <decisionmaker/BrakeCmd.h>
 #include <perception/CarArray.h>
 #include <perception/TrafficLightArray.h>
-
 #include <cmath>
 #include <deque>
 #include <limits>
@@ -17,12 +16,14 @@ class DecisionMaker {
       : brake_client_(nh.serviceClient<decisionmaker::BrakeCmd>("/decisionmaker/brake_cmd")),
         red_frames_threshold_(5),
         green_frames_threshold_(5),
-        center_tolerance_(20.0),
+        center_tolerance_(30.0),
         brake_command_(false),
         car_brake_(false),
         traffic_brake_(false),
+        traffic_light_status_red_(false),
         car_distance_threshold_(5.0),
-        car_center_tolerance_(1.5) {
+        car_center_tolerance_(1.5),
+        traffic_light_distance_threshold_(35.0) {
     // Subscribe to traffic light status
     traffic_sub_ = nh.subscribe(
         "/perception/traffic_light_estimator/traffic_light_status", 10,
@@ -49,11 +50,13 @@ class DecisionMaker {
   float center_tolerance_;           // Tolerance for lateral center position (%)
   float car_distance_threshold_;     // Max distance to consider for braking (meters)
   float car_center_tolerance_;       // Max lateral offset to consider for central detection (meters)
+  float traffic_light_distance_threshold_; // Max distance to consider traffic light for braking (meters)
 
   // Internal state
   bool brake_command_;
   bool car_brake_;
   bool traffic_brake_;
+  bool traffic_light_status_red_;
 
   // Callback for traffic light messages
   void TrafficCallback(const perception::TrafficLightArray::ConstPtr& msg) {
@@ -61,15 +64,18 @@ class DecisionMaker {
 
     float min_abs_rel_x = std::numeric_limits<float>::max();
     int best_status = -1;
+    float closest_distance = std::numeric_limits<float>::max();
 
     // Find the traffic light status closest to the ego car's center
     for (const auto& light : msg->traffic_lights) {
       int status_numeric = light.status_numeric; // 0: red, 1: green
       float rel_x_percent = light.lateral_offset_percent;
+      float distance = light.distance_from_ego_car;
 
       if (std::abs(rel_x_percent) < min_abs_rel_x) {
         min_abs_rel_x = std::abs(rel_x_percent);
         best_status = status_numeric;
+        closest_distance = distance;
       }
     }
 
@@ -79,6 +85,7 @@ class DecisionMaker {
     }
 
     bool is_red = (best_status == 0);
+    traffic_light_status_red_ = is_red;  // Store status independent of distance
 
     // Update history of red frames
     red_frame_history_.push_back(is_red);
@@ -96,18 +103,29 @@ class DecisionMaker {
         green_count++;
     }
 
-    // Apply hysteresis to avoid flickering brake state
+    // Determine traffic light brake status based on hysteresis
+    bool traffic_light_brake_status = false;
     if (red_count >= red_frames_threshold_) {
-      traffic_brake_ = true;
+      traffic_light_brake_status = true;
     } else if (green_count >= green_frames_threshold_) {
+      traffic_light_brake_status = false;
+    } else {
+      traffic_light_brake_status = traffic_brake_;  // Keep current state
+    }
+
+    // Apply distance check as final condition
+    if (traffic_light_brake_status && closest_distance <= traffic_light_distance_threshold_) {
+      traffic_brake_ = true;
+    } else {
       traffic_brake_ = false;
     }
 
     UpdateBrakeDecision();
 
-    ROS_INFO("[DM] Traffic Light: abs(rel_x)=%.2f%%, Status=%s, Brake(TL)=%s",
+    ROS_INFO("[DM] Traffic Light: abs(rel_x)=%.2f%%, Status=%s, Distance=%.2fm, Brake(TL)=%s",
              min_abs_rel_x,
              is_red ? "RED" : "GREEN",
+             closest_distance,
              traffic_brake_ ? "TRUE" : "FALSE");
   }
 

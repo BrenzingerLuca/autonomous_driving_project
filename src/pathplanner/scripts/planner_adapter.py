@@ -82,7 +82,7 @@ class PlannerAdapter:
         self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
         self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_positions_callback)
-        self.map_sub = rospy.Subscriber('/map', OccupancyGrid, self.map_callback)
+        self.map_sub = rospy.Subscriber('/map_los_filtered', OccupancyGrid, self.map_callback)
         
         # Publishers for your system outputs
         self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
