@@ -31,6 +31,7 @@
             height: 300.0
             resolution: 0.2
             transform_tolerance: 0.5
+            footprint: [[2.5, 1.25], [2.5, -1.25], [-2.5, -1.25], [-2.5, 1.25]]
 
             plugins:
               - {name: static_layer, type: "costmap_2d::StaticLayer"}
@@ -67,20 +68,40 @@
         <rosparam ns="global_costmap">
             global_frame: world
             robot_base_frame: OurCar/INS
-            update_frequency: 10.0
-            publish_frequency: 3.0
+            update_frequency: 10.0         # Increased from 2.0
+            publish_frequency: 3.0        # Increased from 1.0
             static_map: true
             rolling_window: false
             transform_tolerance: 1.0
+            # Vehicle footprint
+            footprint: [[2.5, 1.25], [2.5, -1.25], [-2.5, -1.25], [-2.5, 1.25]]
+            acc_lim_th: 0.5               # Angular acceleration (rad/s²) - middle ground
+            
+
             plugins:
             - {name: static_layer, type: "costmap_2d::StaticLayer"}
             - {name: obstacles, type: "costmap_2d::ObstacleLayer"}
             - {name: inflation, type: "costmap_2d::InflationLayer"}
+            
             static_layer:
-              map_topic: /map
+              map_topic: /planner_adapter/predicted_obstacles_map
               subscribe_to_updates: true
-
-            robot_radius: 2.0
+            
+            obstacles:
+              observation_sources: obstacle_source
+              obstacle_source: {
+                data_type: PointCloud2, 
+                topic: /perception/point_cloud_xyz, 
+                marking: true, 
+                clearing: true,
+                expected_update_rate: 0.1,
+                observation_persistence: 0.0,
+                raytrace_range: 15.0,
+                obstacle_range: 15.0
+              }
+              max_obstacle_height: 2.0
+              obstacle_range: 15.0
+              raytrace_range: 15.0
             
         </rosparam>
 
@@ -100,7 +121,8 @@
             free_goal_vel: false
             dt_ref: 0.3
             dt_hysteresis: 0.1
-            max_global_plan_lookahead_dist: 20.0
+            max_global_plan_lookahead_dist: 60.0  # Increase to match or exceed your segment length
+            global_plan_viapoint_sep: 0.5         # Add viapoints every 0.5m to keep trajectory close to reference
             global_plan_overwrite_orientation: true
             allow_init_with_backwards_motion: true
             min_obstacle_dist: 1.0
@@ -108,6 +130,7 @@
             include_costmap_obstacles: true
             costmap_obstacles_behind_robot_dist: 1.0
             obstacle_poses_affected: 20
+            dynamic_obstacle_inflation_dist: 2.0   # Inflate dynamic obstacles more for safety
             weight_max_vel_x: 2
             weight_max_vel_theta: 1
             weight_acc_lim_x: 1
@@ -115,9 +138,10 @@
             weight_kinematics_nh: 1000
             weight_kinematics_forward_drive: 1
             weight_optimaltime: 1
-            weight_obstacle: 50
-            weight_dynamic_obstacle: 10
-            weight_dynamic_obstacle_inflation: 0.2
+            weight_obstacle: 80                    # Increase to prioritize obstacle avoidance
+            weight_viapoint: 30                    # Encourage following the reference path
+            weight_dynamic_obstacle: 30            # Stronger penalty for dynamic obstacles
+            weight_dynamic_obstacle_inflation: 1.0 # Stronger penalty for dynamic obstacle inflation
             enable_homotopy_class_planning: false
             enable_multithreading: true
 
