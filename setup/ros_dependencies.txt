@@ -16,6 +16,7 @@ ros-noetic-octomap-server
 ros-noetic-octomap-rviz-plugins
 
 # Pathplanning packages
+ros-noetic-move-base
 ros-noetic-dwa-local-planner
 ros-noetic-teb-local-planner
 
