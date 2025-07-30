@@ -99,28 +99,31 @@ This node performs 2D object detection on an incoming image stream. It uses a YO
 
 This node estimates the 3D position, velocity, and direction of detected cars. It synchronizes bounding box detections with depth images to perform this calculation and tracks cars over time.
 
+#### Configuration Parameters
+
+* `min_speed_threshold` (default: 1): Minimum speed threshold for car tracking
+* `max_track_distance` (default: 2): Maximum distance for associating detections with existing tracks
+
 * **Subscribed Topics:**
     * `/perception/object_detector/detections` (`perception/BoundingBoxes`): The 2D detections from the `object_detector` node.
     * `/perception/depth_image_float` (`sensor_msgs/Image`): The depth image corresponding to the detections.
     * `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info` (`sensor_msgs/CameraInfo`): Camera intrinsic parameters.
 * **Published Topics:**
-    * `/perception/car_position_detector/yolo/car_positions` (`std_msgs/Float32MultiArray`): An array containing the distance, confidence, 3D world coordinates, and speed for each tracked car.
+    * `/perception/car_position_detector/car_positions` (`perception/CarArray`): Structured array containing detailed information for each tracked car including ID, confidence, distance from ego car, lateral offset, global coordinates, speed, and direction vectors.
     * `/perception/car_position_detector/car_markers` (`visualization_msgs/Marker`): Publishes cube markers for cars and arrow markers for their velocity for visualization in RViz.
-* **Published TFs:**
-    * Broadcasts a dynamic TF from `world` to `yolo_car_<id>` for each tracked car.
 
 ### `traffic_light_estimator.py`
 
-This node is responsible for finding traffic lights, determining their 3D position, and identifying their current state (red or green).
+This node is responsible for finding traffic lights, determining their 3D position, and identifying their current state (red or green). It analyzes the RGB values within detected traffic light bounding boxes to determine their color status.
 
 * **Subscribed Topics:**
-    * `/perception/object_detector/detections` (`perception/BoundingBoxes`): The 2D detections.
+    * `/perception/object_detector/detections` (`perception/BoundingBoxes`): The 2D detections from the object_detector node.
     * `/perception/depth_image_aligned` (`sensor_msgs/Image`): The depth image, aligned with the RGB camera.
     * `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/image_raw` (`sensor_msgs/Image`): The RGB image, used for color analysis of the traffic light.
     * `/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/camera_info` (`sensor_msgs/CameraInfo`): Camera intrinsic parameters.
 * **Published Topics:**
-    * `/perception/traffic_light_estimator/traffic_light_status` (`std_msgs/Float32MultiArray`): An array containing detailed information for each detected light, including its status (red/green), position, and pixel counts for red/green colors.
-    * `/perception/traffic_light_estimator/traffic_light_markers` (`visualization_msgs/Marker`): Publishes sphere markers in RViz at the traffic light's position, colored according to its detected state.
+    * `/perception/traffic_light_estimator/traffic_light_status` (`perception/TrafficLightArray`): Structured array containing detailed information for each detected traffic light, including ID, status (red/green), confidence, lateral offset percentage, pixel counts for red/green colors, global coordinates, and distance from ego car.
+    * `/perception/traffic_light_estimator/traffic_light_markers` (`visualization_msgs/Marker`): Publishes sphere markers in RViz at the traffic light's position, colored according to its detected state (red or green).
 
 ---
 
