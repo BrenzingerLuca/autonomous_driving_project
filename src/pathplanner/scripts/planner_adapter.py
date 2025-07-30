@@ -144,7 +144,13 @@ class PlannerAdapter:
         
         # Copy twist
         odom.twist.twist = self.current_twist
-        
+
+        # # Move pose in direction of twist by 0.5 units
+        # twist = np.array([self.current_twist.linear.x, self.current_twist.linear.y])
+        # twist_normed = twist / np.linalg.norm(twist)
+        # odom.pose.pose.position.x += twist_normed[0] * 1.0
+        # odom.pose.pose.position.y += twist_normed[1] * 1.0
+
         self.odom_pub.publish(odom)
         
         self.publish_path_segment()
