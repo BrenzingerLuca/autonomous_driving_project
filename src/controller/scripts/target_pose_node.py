@@ -271,7 +271,7 @@ class TargetPoseNode:
         target_x, target_y = None, None
 
         if self.current_trajectory is not None and len(self.cx) > 3:
-            tck = self.fit_spline(self.cx[::22], self.cy[::22])  # downsample for spline fitting
+            tck = self.fit_spline(self.cx[::3], self.cy[::3])  # downsample for spline fitting
             if tck:
                 target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(tck, self.num_points)
                 # rospy.loginfo(f"Current trajectory spline fitting successful, target index: {target_idx}, total points: {len(x_fine)}")

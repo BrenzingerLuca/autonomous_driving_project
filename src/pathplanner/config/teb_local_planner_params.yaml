@@ -1,0 +1,30 @@
+TebLocalPlannerROS:
+  # Robot footprint (rectangle: x, y pairs, counter-clockwise)
+  footprint: [[-1.35, -1.0], [-1.35, 1.0], [1.28, 1.0], [1.28, -1.0]]
+  # Kinematic car-like model
+  odom_topic: odom
+  max_vel_x: 8.5
+  max_acc_x: 1.89
+  max_vel_theta: 0.7  # Set a reasonable value for angular velocity
+  acc_lim_theta: 0.7  # Set a reasonable value for angular acceleration
+  min_turning_radius: 2.0  # Estimate, can be tuned
+  wheelbase: 2.63  # 1.35 + 1.28
+  # Steering limits
+  max_steering_angle: 0.349  # 20 deg in radians
+  min_steering_angle: -0.349
+  # Other important params
+  xy_goal_tolerance: 20.0
+  yaw_goal_tolerance: 3.14 # Full circle tolerance
+  # Optimization
+  weight_kinematics_nh: 1000
+  weight_kinematics_forward_drive: 1
+  weight_kinematics_turning_radius: 1
+  # Obstacles
+  min_obstacle_dist: 2.0  # Increase to keep a larger distance from obstacles
+  inflation_dist: 2.5     # Increase to start reacting earlier
+  include_dynamic_obstacles: true
+  # Advanced (optional, not all used by default)
+  # mass: 1600  # Only if using inertia/dynamics constraints
+  # inertia: 3000  # Example value, tune if needed
+
+  max_global_plan_lookahead_dist: 20.0 

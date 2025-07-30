@@ -29,6 +29,10 @@
         </node>
     </group>
 
+    <!-- Launch the waypoint poster -->
+    <node pkg="pathplanner" type="waypoint_poster.py" name="waypoint_poster" output="$(arg output)">
+    </node>
+
     <!-- Planner Adapter (common for all trajectory planners) -->
     <node name="planner_adapter" pkg="pathplanner" type="planner_adapter.py" output="$(arg output)">
         <param name="path_file" value="$(arg path_file)"/>
@@ -95,9 +99,6 @@
     <!-- TEB Planner (optional) -->
     <group if="$(arg enable_teb_planner)">
         <include file="$(find pathplanner)/launch/teb_planner.launch">
-            <arg name="max_speed" value="5.0"/>
-            <arg name="min_speed" value="1.5"/>
-            <arg name="output" value="log"/>
         </include>
     </group>
 </launch>

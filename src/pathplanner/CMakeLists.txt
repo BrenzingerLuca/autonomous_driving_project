@@ -95,6 +95,7 @@ add_dependencies(trajectory_saver_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${cat
 catkin_install_python(PROGRAMS
   scripts/path_loader.py
   scripts/planner_adapter.py
+  scripts/waypoint_poster.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
