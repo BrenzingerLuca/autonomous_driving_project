@@ -1,11 +1,12 @@
 <?xml version="1.0"?>
 <launch>
     <!-- Arguments -->
-    <arg name="max_speed" default="8.5" doc="Maximum velocity in m/s"/>
-    <arg name="min_speed" default="0.0" doc="Minimum velocity in m/s"/>
+    <arg name="max_speed" default="1.0" doc="Maximum velocity in m/s"/>
+    <arg name="min_speed" default="-1.0" doc="Minimum velocity in m/s"/>
+    <arg name="output" default="screen" doc="Output type for DWA planner nodes"/>
     
     <!-- Move Base with DWA Local Planner -->
-    <node pkg="move_base" type="move_base" name="move_base" output="screen">
+    <node pkg="move_base" type="move_base" name="move_base" output="$(arg output)">
         <!-- Use DWA Local Planner -->
         <param name="base_local_planner" value="dwa_local_planner/DWAPlannerROS"/>
 
@@ -38,62 +39,48 @@
             publish_frequency: 5.0        # Increased from 2.0 for more responsive visualization
             static_map: true        
             rolling_window: true
-            width: 30.0
-            height: 30.0
-            resolution: 0.5
-            transform_tolerance: 0.5
-            
+            width: 60.0
+            height: 60.0
+            resolution: 0.2
+            transform_tolerance: 0.1
+            # Vehicle footprint
+            footprint: [[3.0, 1.25], [3.0, -1.25], [-3.0, -1.25], [-3.0, 1.25]]
+            acc_lim_th: 0.2               # Angular acceleration (rad/s²) -
+
             plugins:
               - {name: static_layer, type: "costmap_2d::StaticLayer"}
               - {name: obstacles, type: "costmap_2d::ObstacleLayer"}
               - {name: inflation, type: "costmap_2d::InflationLayer"}
             
             static_layer:
-              map_topic: /map_los_filtered
+              map_topic: /move_base/global_costmap/costmap
               subscribe_to_updates: true
+
+                        # Planning parameters - From new version
+            sim_time: 3.0                 # Time to simulate forward (middle ground)
             
-            obstacles:
-              observation_sources: obstacle_source
-              obstacle_source: {
-                data_type: PointCloud2, 
-                topic: /perception/point_cloud_xyz, 
-                marking: true, 
-                clearing: true, 
-                min_obstacle_height: -10.0, 
-                max_obstacle_height: 10.0,
-                expected_update_rate: 0.2,
-                observation_persistence: 0.0,
-                raytrace_range: 15.0,
-                obstacle_range: 12.0,
-                mark_threshold: 1,
-                clear_threshold: 1
-              }
-              max_obstacle_height: 10.0
-              obstacle_range: 12.0
-              raytrace_range: 15.0
-              track_unknown_space: false
-              combination_method: 1
-            
-            inflation:
-              inflation_radius: 2.5
         </rosparam>
         
         <rosparam ns="global_costmap">
             global_frame: world
             robot_base_frame: OurCar/INS
-            update_frequency: 5.0         # Increased from 2.0
-            publish_frequency: 2.0        # Increased from 1.0
+            update_frequency: 10.0         # Increased from 2.0
+            publish_frequency: 3.0        # Increased from 1.0
             static_map: true
             rolling_window: false
             transform_tolerance: 1.0
+            # Vehicle footprint
+            footprint: [[3.0, 1.25], [3.0, -1.25], [-3.0, -1.25], [-3.0, 1.25]]
+            acc_lim_th: 0.5               # Angular acceleration (rad/s²) - middle ground
             
+
             plugins:
             - {name: static_layer, type: "costmap_2d::StaticLayer"}
             - {name: obstacles, type: "costmap_2d::ObstacleLayer"}
             - {name: inflation, type: "costmap_2d::InflationLayer"}
             
             static_layer:
-              map_topic: /map_los_filtered
+              map_topic: /planner_adapter/predicted_obstacles_map
               subscribe_to_updates: true
             
             obstacles:
@@ -103,25 +90,23 @@
                 topic: /perception/point_cloud_xyz, 
                 marking: true, 
                 clearing: true,
-                expected_update_rate: 0.2,
+                expected_update_rate: 0.1,
                 observation_persistence: 0.0,
                 raytrace_range: 15.0,
-                obstacle_range: 12.0
+                obstacle_range: 15.0
               }
-              max_obstacle_height: 10.0
-              obstacle_range: 12.0
+              max_obstacle_height: 2.0
+              obstacle_range: 15.0
               raytrace_range: 15.0
             
-            inflation:
-              inflation_radius: 2.5  # Inflate obstacles by this radius
         </rosparam>
         
         <!-- DWA Planner Parameters -->
         <rosparam ns="DWAPlannerROS">
             # Robot Configuration - Optimized for your vehicle
-            acc_lim_x: 2.0                # Linear acceleration (m/s²) - slightly higher than original
+            acc_lim_x: 1.8                # Linear acceleration (m/s²) - slightly higher than original
             acc_lim_y: 0.0                # No lateral motion
-            acc_lim_th: 1.0               # Angular acceleration (rad/s²) - middle ground
+            acc_lim_th: 0.5               # Angular acceleration (rad/s²) - middle ground
             
             # Velocity limits
             max_vel_x: $(arg max_speed)   # Use argument for easy configuration
@@ -130,29 +115,24 @@
             min_vel_y: 0.0                # No lateral motion
             max_vel_trans: $(arg max_speed) # Same as max_vel_x
             min_vel_trans: $(arg min_speed) # Same as min_vel_x
-            max_vel_theta: 0.8            # Maximum turning rate (rad/s)
-            min_vel_theta: -0.8           # Allow reversing steering
+            max_vel_theta: 0.5            # Maximum turning rate (rad/s)
+            min_vel_theta: -0.5           # Allow reversing steering
             
-            # Vehicle footprint - Kept from original
-            footprint: [
-                [2.2, 1.0],               # Front right
-                [2.2, -1.0],              # Front left
-                [-2.2, -1.0],             # Rear left
-                [-2.2, 1.0]               # Rear right
-            ]
+            # Vehicle footprint
+            footprint: [[3.0, 1.25], [3.0, -1.25], [-3.0, -1.25], [-3.0, 1.25]]
             
             # Path following parameters - Balanced approach
-            path_distance_bias: 28.0      # How much to follow the path (original was 32)
-            goal_distance_bias: 28.0      # How much to aim for goal (original was 24)
+            path_distance_bias: 40.0      # How much to follow the path (original was 32)
+            goal_distance_bias: 10.0      # How much to aim for goal (original was 24)
             occdist_scale: 0.7            # Weight for obstacle avoidance (middle ground)
             
             # Trajectory evaluation - Better sampling from new version
             vx_samples: 20                # More velocity samples
             vy_samples: 0                 # Non-holonomic robot
-            vth_samples: 30               # More angular velocity samples
+            vth_samples: 20               # More angular velocity samples
             
             # Planning parameters - From new version
-            sim_time: 2.5                 # Time to simulate forward (middle ground)
+            sim_time: 3.0                 # Time to simulate forward (middle ground)
             
             # Goal tolerance - From new version
             yaw_goal_tolerance: 0.3       # Radians

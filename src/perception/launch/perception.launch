@@ -1,29 +1,36 @@
 <?xml version="1.0"?>
 <launch>
-
+    <!-- Arguments -->
     <arg name="enable_map" default="true"/>
     <arg name="enable_traffic_light_estimator" default="true"/>
     <arg name="enable_car_position_estimator" default="true"/>
     <arg name="generate_octomap" default="false"/>
+    <arg name="output" default="screen" doc="Output type for perception nodes"/>
     
     <!-- Perception module launch file -->
     <!-- Broadcasts static transforms for camera sensors and processes occupancy mapping -->
     
     <!-- Camera transform broadcaster -->
-    <node pkg="perception" type="camera_tf_broadcaster" name="camera_tf_broadcaster" output="screen">
+    <node pkg="perception" type="camera_tf_broadcaster" name="camera_tf_broadcaster" output="$(arg output)">
         <!-- This node publishes static transforms from OurCar/INS to all camera frames -->
     </node>
 
     <!-- RGB projection node -->
-    <include file="$(find perception)/launch/camera_projection.launch" />
+    <include file="$(find perception)/launch/camera_projection.launch">
+        <arg name="output" value="$(arg output)"/>
+    </include>
 
 
     <!-- Depth image processing pipeline -->
-    <include file="$(find perception)/launch/pointcloud.launch" />
+    <include file="$(find perception)/launch/pointcloud.launch">
+        <arg name="output" value="$(arg output)"/>
+    </include>
     
     <group if="$(arg generate_octomap)">
         <!-- OctoMap server for 3D occupancy mapping -->
-        <include file="$(find perception)/launch/octomap.launch" />
+        <include file="$(find perception)/launch/octomap.launch">
+            <arg name="output" value="$(arg output)"/>
+        </include>
     </group>
 
     <!-- Optional map server + static tf -->
@@ -31,12 +38,12 @@
         <!-- Original full octomap -->
         <node name="map_server" pkg="map_server" type="map_server"
             args="$(find perception)/data/octomap_2d.yaml"
-            output="screen" />
+            output="$(arg output)" />
         
         <!-- Line-of-sight filtered octomap -->
         <node name="map_server_los_filtered" pkg="map_server" type="map_server"
             args="$(find perception)/data/octomap_2d_los_filtered.yaml"
-            output="screen">
+            output="$(arg output)">
             <remap from="map" to="map_los_filtered"/>
             <remap from="map_metadata" to="map_los_filtered_metadata"/>
         </node>
@@ -49,7 +56,7 @@
 
     <!-- Object detector node (YOLOv8) -->
     <arg name="object_detector_model_path" default="$(find perception)/data/models/best.pt"/>
-    <node pkg="perception" type="object_detector.py" name="object_detector_node" output="screen">
+    <node pkg="perception" type="object_detector.py" name="object_detector_node" output="$(arg output)">
         <param name="image_topic" value="/Unity_ROS_message_Rx/OurCar/Sensors/RGBCameraRight/image_raw"/>
         <param name="class1" value="2"/>
         <param name="class2" value="9"/>
@@ -58,13 +65,13 @@
 
     <!-- Traffic Light Estimator -->
     <group if="$(arg enable_traffic_light_estimator)">
-        <node pkg="perception" type="traffic_light_estimator.py" name="traffic_light_estimator_node" output="screen">
+        <node pkg="perception" type="traffic_light_estimator.py" name="traffic_light_estimator_node" output="$(arg output)">
         </node>
     </group>
 
     <!-- Car Position Estimator -->
     <group if="$(arg enable_car_position_estimator)">
-        <node pkg="perception" type="car_position_estimator.py" name="car_position_estimator_node" output="screen">
+        <node pkg="perception" type="car_position_estimator.py" name="car_position_estimator_node" output="$(arg output)">
         <param name="min_speed_threshold" value="0.25"/>
         </node>
     </group>

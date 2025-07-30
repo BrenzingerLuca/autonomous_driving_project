@@ -1,8 +1,10 @@
 <?xml version="1.0"?>
 <launch>
+    <!-- Arguments -->
+    <arg name="output" default="screen" doc="Output type for stanley controller nodes"/>
 
     <!-- Launch Target Pose Node -->
-    <node pkg="controller" type="target_pose_node.py" name="target_pose_node" output="screen">
+    <node pkg="controller" type="target_pose_node.py" name="target_pose_node" output="$(arg output)">
         <param name="target_distance_threshold" value="0.5"/>
         <param name="max_target_speed" value="10"/>
         <param name="min_target_speed" value="1"/>
@@ -11,7 +13,7 @@
     </node>
 
     <!-- Launch Stanley Controller Node -->
-    <node pkg="controller" type="stanley_controller_node.py" name="stanley_controller_node" output="screen">
+    <node pkg="controller" type="stanley_controller_node.py" name="stanley_controller_node" output="$(arg output)">
         <param name="k" value= "1"/>
         <param name="Kp" value="1.2"/>
         <param name="wheelbase" value="1.28"/>

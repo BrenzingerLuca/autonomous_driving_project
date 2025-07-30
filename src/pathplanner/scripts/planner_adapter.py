@@ -21,10 +21,17 @@ from simulation.msg import VehicleControl
 from visualization_msgs.msg import MarkerArray, Marker
 import math
 import pandas as pd
+import threading
+
 import os
 
 
 class PlannerAdapter:
+    """
+    Planner adapter that connects Team23 system to ROS navigation stack.
+    Includes car trajectory prediction and map overlay functionality.
+    Uses los_filtered_map as a base and adds dynamic obstacles on top.
+    """
     def __init__(self):
         rospy.init_node('planner_adapter', anonymous=True)
         
@@ -35,9 +42,8 @@ class PlannerAdapter:
         # Parameters
         self.frame_id = rospy.get_param('~frame_id', 'world')
         self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
-        self.vehicle_length = rospy.get_param('~vehicle_length', 4.0)
-        self.path_segment_length = rospy.get_param('~path_segment_length', 65)
-        self.look_ahead_distance = rospy.get_param('~look_ahead_distance', 50.0)  # Distance ahead to set goal
+        self.vehicle_length = rospy.get_param('~vehicle_length', 2.0)
+        self.path_segment_length = rospy.get_param('~path_segment_length', 100)  # Number of points in path segment to publish
         
         # Publishers for planner inputs
         self.odom_pub = rospy.Publisher('/planner_adapter/true_odom', Odometry, queue_size=10)
@@ -47,6 +53,12 @@ class PlannerAdapter:
         
         # Publisher for obstacle visualization
         self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
+        
+        # Publisher for car prediction overlay map
+        self.prediction_time = rospy.get_param('~prediction_time', 0.0)  # How far to predict car positions (seconds)
+        self.prediction_steps = rospy.get_param('~prediction_steps', 0)  # Number of steps in prediction
+        self.prediction_map_pub = rospy.Publisher('/planner_adapter/predicted_obstacles_map', OccupancyGrid, queue_size=1, latch=True)
+        self.prediction_map_frame = self.frame_id  # Use the same frame_id for the prediction map
         
         # State variables - INITIALIZE BEFORE SUBSCRIBERS
         self.current_pose = None
@@ -58,6 +70,7 @@ class PlannerAdapter:
         self.static_grid_obstacles = []  # Pre-processed static obstacles
         self.grid_processed = False  # Flag to track if static map was processed
         self.detected_cars = {}  # Store detected cars {car_id: {x, y, speed, timestamp, dir_x, dir_y}}
+        self.detected_cars_lock = threading.Lock()  # Lock for thread safety
         
         # Parameters for grid processing
         self.grid_obstacle_threshold = rospy.get_param('~grid_obstacle_threshold', 50)  # Higher threshold = fewer obstacles
@@ -69,7 +82,7 @@ class PlannerAdapter:
         self.pose_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_callback)
         self.twist_sub = rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.twist_callback)
         self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_positions_callback)
-        self.map_sub = rospy.Subscriber('/map_los_filtered', OccupancyGrid, self.map_callback)
+        self.map_sub = rospy.Subscriber('/map', OccupancyGrid, self.map_callback)
         
         # Publishers for your system outputs
         self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
@@ -78,9 +91,13 @@ class PlannerAdapter:
         self.timer = rospy.Timer(rospy.Duration(0.1), self.publish_odometry)
         
         # Timer for publishing obstacles regularly, even when no cars are detected
-        self.obstacle_timer = rospy.Timer(rospy.Duration(0.5), self.timer_publish_obstacles)
+        # self.obstacle_timer = rospy.Timer(rospy.Duration(0.5), self.timer_publish_obstacles)
+        
+        # Dedicated timer for publishing the prediction map at a higher rate for RViz
+        self.prediction_map_timer = rospy.Timer(rospy.Duration(0.25), self.timer_publish_prediction_map)
         
         rospy.loginfo("Planner Adapter initialized")
+        rospy.loginfo("Publishing prediction map to: /planner_adapter/predicted_obstacles_map")
         rospy.loginfo("Waiting for reference path and occupancy grid...")
         rospy.loginfo("Status: Path={}, Map={}".format(
             "✓" if self.reference_path else "✗", 
@@ -100,6 +117,9 @@ class PlannerAdapter:
             self.process_static_occupancy_grid()
             self.grid_processed = True
             rospy.loginfo(f"Static map processed: {len(self.static_grid_obstacles)} total obstacles found")
+            
+            # Publish prediction map after processing the map
+            self.publish_car_prediction_map()
 
     def pose_callback(self, msg):
         """Store current pose for odometry publishing."""
@@ -124,7 +144,13 @@ class PlannerAdapter:
         
         # Copy twist
         odom.twist.twist = self.current_twist
-        
+
+        # # Move pose in direction of twist by 0.5 units
+        # twist = np.array([self.current_twist.linear.x, self.current_twist.linear.y])
+        # twist_normed = twist / np.linalg.norm(twist)
+        # odom.pose.pose.position.x += twist_normed[0] * 1.0
+        # odom.pose.pose.position.y += twist_normed[1] * 1.0
+
         self.odom_pub.publish(odom)
         
         self.publish_path_segment()
@@ -191,6 +217,7 @@ class PlannerAdapter:
             
         self.occupancy_grid = msg
         rospy.loginfo(f"Received occupancy grid: {msg.info.width}x{msg.info.height}, resolution: {msg.info.resolution}m/pixel")
+        rospy.loginfo(f"Map frame_id: {msg.header.frame_id}, origin: ({msg.info.origin.position.x}, {msg.info.origin.position.y})")
         rospy.loginfo("Status: Path={}, Map=✓".format("✓" if self.reference_path else "✗"))
         
         # If we have the reference path, process immediately
@@ -199,6 +226,9 @@ class PlannerAdapter:
             self.process_static_occupancy_grid()
             self.grid_processed = True
             rospy.loginfo(f"Static map processed: {len(self.static_grid_obstacles)} total obstacles found")
+            
+            # Publish prediction map once to ensure subscribers get it
+            self.publish_car_prediction_map()
         else:
             rospy.loginfo("Occupancy grid received, waiting for reference path before processing...")
 
@@ -264,6 +294,12 @@ class PlannerAdapter:
     def timer_publish_obstacles(self, event):
         """Timer callback to regularly publish obstacles, even when no cars are detected."""
         self.publish_combined_obstacles()
+        
+    def timer_publish_prediction_map(self, event):
+        """Timer callback dedicated to publishing the prediction map."""
+        # Always publish the prediction map, even if no cars are detected
+        # This ensures that RViz and other subscribers always get updated data
+        self.publish_car_prediction_map()
 
     def car_positions_callback(self, msg):
         """Process car positions from perception module using CarArray.msg format."""
@@ -271,37 +307,34 @@ class PlannerAdapter:
         
         # Clean up old car detections (older than 0.5 seconds)
         current_time = rospy.Time.now()
-        expired_cars = []
-        for cid, car_data in self.detected_cars.items():
-            if (current_time - car_data['timestamp']).to_sec() >= 0.5:
-                expired_cars.append(cid)
-        
-        for cid in expired_cars:
-            del self.detected_cars[cid]
-        
-        # Process each car in the array
-        for car in msg.cars:
-            car_id = car.id
-            confidence = car.confidence
-            timestamp = rospy.Time.now()
-            
-            # Only process cars with sufficient confidence
-            if confidence > 0.3:  # Adjust threshold as needed
-                # Store all car information
-                self.detected_cars[car_id] = {
-                    'id': car.id,
-                    'confidence': car.confidence,
-                    'distance_from_ego_car': car.distance_from_ego_car,
-                    'lateral_offset_from_ego_car': car.lateral_offset_from_ego_car,
-                    'x': car.x_global,
-                    'y': car.y_global,
-                    'speed': car.speed,
-                    'dir_x': car.direction_x,
-                    'dir_y': car.direction_y,
-                    'dir_z': car.direction_z,
-                    'timestamp': timestamp
-                }
-        
+        with self.detected_cars_lock:
+            expired_cars = []
+            for cid, car_data in self.detected_cars.items():
+                if (current_time - car_data['timestamp']).to_sec() >= 2.0:
+                    expired_cars.append(cid)
+            for cid in expired_cars:
+                del self.detected_cars[cid]
+            # Process each car in the array
+            for car in msg.cars:
+                car_id = car.id
+                confidence = car.confidence
+                timestamp = rospy.Time.now()
+                # Only process cars with sufficient confidence
+                if confidence > 0.3:  # Adjust threshold as needed
+                    # Store all car information
+                    self.detected_cars[car_id] = {
+                        'id': car.id,
+                        'confidence': car.confidence,
+                        'distance_from_ego_car': car.distance_from_ego_car,
+                        'lateral_offset_from_ego_car': car.lateral_offset_from_ego_car,
+                        'x': car.x_global,
+                        'y': car.y_global,
+                        'speed': car.speed,
+                        'dir_x': car.direction_x,
+                        'dir_y': car.direction_y,
+                        'dir_z': car.direction_z,
+                        'timestamp': timestamp
+                    }
         # No need to explicitly call publish_combined_obstacles here
         # as it will be called regularly by the timer
 
@@ -344,36 +377,32 @@ class PlannerAdapter:
         
         # 2. Add detected cars from Car.msg format
         current_time = rospy.Time.now()
-        for car_id, car_data in self.detected_cars.items():
-            # Skip expired cars (shouldn't happen due to cleanup, but safety check)
-            if (current_time - car_data['timestamp']).to_sec() > 2.0:
-                continue
-                
-            detected_obj = DetectedObject()
-            detected_obj.header.frame_id = self.frame_id
-            detected_obj.header.stamp = rospy.Time.now()
-            detected_obj.id = obstacle_id
-            detected_obj.label = "car"
-            detected_obj.score = 1.0
-            
-            # Set position
-            detected_obj.pose.position.x = car_data['x']
-            detected_obj.pose.position.y = car_data['y']
-            detected_obj.pose.position.z = 0.0
-            detected_obj.pose.orientation.w = 1.0
-            
-            # Set dimensions - assume 2m x 2m rectangle for all cars
-            detected_obj.dimensions.x = 2.0
-            detected_obj.dimensions.y = 2.0
-            detected_obj.dimensions.z = 1.5
-            
-            # Set velocity using speed and direction
-            detected_obj.velocity.linear.x = car_data['speed'] * car_data['dir_x'] if car_data['dir_x'] else car_data['speed']
-            detected_obj.velocity.linear.y = car_data['speed'] * car_data['dir_y'] if car_data['dir_y'] else 0.0
-            detected_obj.velocity.linear.z = 0.0
-            
-            detected_objects.objects.append(detected_obj)
-            obstacle_id += 1
+        with self.detected_cars_lock:
+            for car_id, car_data in self.detected_cars.items():
+                # Skip expired cars (shouldn't happen due to cleanup, but safety check)
+                if (current_time - car_data['timestamp']).to_sec() > 2.0:
+                    continue
+                detected_obj = DetectedObject()
+                detected_obj.header.frame_id = self.frame_id
+                detected_obj.header.stamp = rospy.Time.now()
+                detected_obj.id = obstacle_id
+                detected_obj.label = "car"
+                detected_obj.score = 1.0
+                # Set position
+                detected_obj.pose.position.x = car_data['x']
+                detected_obj.pose.position.y = car_data['y']
+                detected_obj.pose.position.z = 0.0
+                detected_obj.pose.orientation.w = 1.0
+                # Set dimensions - assume 2m x 2m rectangle for all cars
+                detected_obj.dimensions.x = 2.0
+                detected_obj.dimensions.y = 2.0
+                detected_obj.dimensions.z = 1.5
+                # Set velocity using speed and direction
+                detected_obj.velocity.linear.x = car_data['speed'] * car_data['dir_x'] if car_data['dir_x'] else car_data['speed']
+                detected_obj.velocity.linear.y = car_data['speed'] * car_data['dir_y'] if car_data['dir_y'] else 0.0
+                detected_obj.velocity.linear.z = 0.0
+                detected_objects.objects.append(detected_obj)
+                obstacle_id += 1
         
         # Publish combined obstacles
         self.obstacles_pub.publish(detected_objects)
@@ -432,6 +461,119 @@ class PlannerAdapter:
         marker_array.markers.append(delete_marker)
         
         self.obstacle_markers_pub.publish(marker_array)
+        
+    def publish_car_prediction_map(self):
+        """Generate and publish a map overlay with predicted car positions."""
+        # Check if we have the necessary data
+        if self.occupancy_grid is None:
+            return
+        # Create a prediction map based on the existing los_filtered map
+        prediction_map = OccupancyGrid()
+        prediction_map.header.stamp = rospy.Time.now()
+        prediction_map.header.frame_id = self.occupancy_grid.header.frame_id  # Use same frame as original map
+        # Copy the metadata from the original map
+        prediction_map.info = self.occupancy_grid.info
+        prediction_map.info.map_load_time = rospy.Time.now()
+        # Initialize with a copy of the original map data
+        prediction_map.data = list(self.occupancy_grid.data)
+        grid_np = np.array(prediction_map.data, dtype=np.int8).reshape((prediction_map.info.height, prediction_map.info.width))
+        # Thread-safe access to detected_cars. creating a copy to lock for less time
+        # This avoids holding the lock while processing the map
+        # which could block other threads like car_positions_callback
+        with self.detected_cars_lock:
+            detected_cars_items = list(self.detected_cars.items())
+
+        # Add car positions and predictions to the map (if any are detected)
+        if detected_cars_items:
+
+            current_time = rospy.Time.now()
+            for car_id, car_data in detected_cars_items:
+                # Mark current position with highest occupancy
+                self.mark_car_in_grid(grid_np, prediction_map.info, car_data['x'], car_data['y'], 
+                                    car_data['dir_x'], car_data['dir_y'],
+                                    100, self.vehicle_width, self.vehicle_length)
+                # Only predict for cars with sufficient speed and direction data
+                if car_data['speed'] > 0.5 and (abs(car_data['dir_x']) > 0.1 or abs(car_data['dir_y']) > 0.1):
+                    # Generate predicted positions
+
+                    step_factors = np.linspace(1, self.prediction_steps, self.prediction_steps) / self.prediction_steps
+                    t_passed = (current_time - car_data['timestamp']).to_sec()
+                    t_steps = t_passed + step_factors * self.prediction_time
+
+                    pred_x = car_data['x'] + car_data['speed'] * car_data['dir_x'] * t_steps
+                    pred_y = car_data['y'] + car_data['speed'] * car_data['dir_y'] * t_steps
+                    occupancies = np.clip(100 - step_factors * self.prediction_steps * 10, 100, 100).astype(np.int8)
+
+                    # Mark predicted positions with decreasing occupancy
+                    for step, (x, y, occupancy) in enumerate(zip(pred_x, pred_y, occupancies)):
+                        # Mark the predicted position on the map
+                        self.mark_car_in_grid(grid_np, prediction_map.info, x, y,
+                                            car_data['dir_x'], car_data['dir_y'],
+                                            occupancy, self.vehicle_width, self.vehicle_length)
+
+
+
+            rospy.logdebug(f"Published car prediction map with {len(detected_cars_items)} cars")
+        else:
+            rospy.logdebug("Published prediction map with no cars detected")
+        # Publish the prediction map
+
+        prediction_map.data = grid_np.flatten().tolist()  # Convert back to list
+        self.prediction_map_pub.publish(prediction_map)
+        # Log publishing details periodically
+        rospy.loginfo_throttle(10, f"Published prediction map in frame '{prediction_map.header.frame_id}' "
+                              f"({prediction_map.info.width}x{prediction_map.info.height}, "
+                              f"res: {prediction_map.info.resolution}m, "
+                              f"cars: {len(detected_cars_items)})")
+
+    def mark_car_in_grid(self, grid_array, grid_info, x, y, dir_x, dir_y, occupancy, width, length):
+        res = grid_info.resolution
+        ox = grid_info.origin.position.x
+        oy = grid_info.origin.position.y
+        grid_w = grid_info.width
+        grid_h = grid_info.height
+
+        # Convert car center to grid coords
+        center_x = int((x - ox) / res)
+        center_y = int((y - oy) / res)
+
+        # Rectangle size in cells
+        w_cells = int(np.ceil(width / res))
+        l_cells = int(np.ceil(length / res))
+
+        # Local rectangle coordinates centered at (0, 0)
+        x_rect, y_rect = np.mgrid[-l_cells//2:l_cells//2+1, -w_cells//2:w_cells//2+1]
+        coords = np.stack([x_rect.ravel(), y_rect.ravel()], axis=0)  # shape: (2, N)
+
+        # Normalize and build rotation matrix
+        norm = np.hypot(dir_x, dir_y)
+        if norm < 1e-6:
+            return  # skip invalid directions
+
+        cos_theta = dir_x / norm
+        sin_theta = dir_y / norm
+        rot = np.array([[cos_theta, -sin_theta], [sin_theta, cos_theta]])  # 2×2
+
+        # Rotate, round and cast to integer indices
+        rotated = rot @ coords                        # (2, N) float
+        rotated = np.round(rotated).astype(np.intp)   # now int
+
+        # Translate into grid coordinates
+        rotated[0] += center_x
+        rotated[1] += center_y
+
+        # Mask valid grid bounds
+        mask = (
+            (0 <= rotated[0]) & (rotated[0] < grid_w) &
+            (0 <= rotated[1]) & (rotated[1] < grid_h)
+        )
+
+        x_valid = rotated[0][mask]
+        y_valid = rotated[1][mask]
+
+        mask_current = grid_array[y_valid, x_valid] < occupancy
+        grid_array[y_valid[mask_current], x_valid[mask_current]] = occupancy
+
 
 if __name__ == '__main__':
     try:
