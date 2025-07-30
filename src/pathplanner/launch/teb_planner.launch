@@ -1,0 +1,140 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- Arguments -->
+    <arg name="max_speed" default="1.0" doc="Maximum velocity in m/s"/>
+    <arg name="min_speed" default="-1.0" doc="Minimum velocity in m/s"/>
+    <arg name="output" default="screen" doc="Output type for TEB planner node"/>
+
+    <!-- Move Base with TEB Local Planner -->
+    <node pkg="move_base" type="move_base" name="move_base_teb" output="$(arg output)">
+        <!-- Use TEB Local Planner -->
+        <param name="base_local_planner" value="teb_local_planner/TebLocalPlannerROS"/>
+
+        <!-- Essential Topic Remappings -->
+        <remap from="odom" to="/planner_adapter/true_odom"/>
+        <remap from="cmd_vel" to="/local_planner/vehicle_command"/>
+        <remap from="/move_base_teb/TebLocalPlannerROS/global_plan" to="/local_planner/current_trajectory"/>
+        <remap from="global_plan" to="/planner_adapter/path/global_segment_path"/>
+        <remap from="/move_base/global_plan" to="/planner_adapter/path/global_segment_path"/>
+        <remap from="map" to="/map_los_filtered"/>
+        <remap from="move_base_simple/goal" to="/planner_adapter/path_segment_goal"/>
+
+        <!-- Costmap Configuration (reuse from DWA example) -->
+        <rosparam ns="local_costmap">
+            global_frame: world
+            robot_base_frame: OurCar/INS
+            update_frequency: 10.0
+            publish_frequency: 5.0
+            static_map: true
+            rolling_window: true
+            width: 60.0
+            height: 300.0
+            resolution: 0.2
+            transform_tolerance: 0.5
+
+            plugins:
+              - {name: static_layer, type: "costmap_2d::StaticLayer"}
+              - {name: obstacles, type: "costmap_2d::ObstacleLayer"}
+              - {name: inflation, type: "costmap_2d::InflationLayer"}
+            static_layer:
+              map_topic: /map
+              subscribe_to_updates: true
+            obstacles:
+              observation_sources: obstacle_source
+              obstacle_source: {
+                data_type: PointCloud2,
+                topic: /perception/point_cloud_xyz,
+                marking: true,
+                clearing: true,
+                min_obstacle_height: -1.0,
+                max_obstacle_height: 2.0,
+                expected_update_rate: 0.2,
+                observation_persistence: 0.0,
+                raytrace_range: 20.0,
+                obstacle_range: 20.0,
+                mark_threshold: 1,
+                clear_threshold: 1
+              }
+              max_obstacle_height: 2.0
+              obstacle_range: 20.0
+              raytrace_range: 20.0
+              track_unknown_space: false
+              combination_method: 1
+            inflation:
+              inflation_radius: 7.5
+        </rosparam>
+
+        <rosparam ns="global_costmap">
+            global_frame: world
+            robot_base_frame: OurCar/INS
+            update_frequency: 10.0
+            publish_frequency: 3.0
+            static_map: true
+            rolling_window: false
+            transform_tolerance: 1.0
+            plugins:
+            - {name: static_layer, type: "costmap_2d::StaticLayer"}
+            - {name: obstacles, type: "costmap_2d::ObstacleLayer"}
+            - {name: inflation, type: "costmap_2d::InflationLayer"}
+            static_layer:
+              map_topic: /map
+              subscribe_to_updates: true
+
+            robot_radius: 2.0
+            
+        </rosparam>
+
+        <!-- TEB Planner Parameters (basic example, tune as needed) -->
+        <rosparam ns="TebLocalPlannerROS">
+            odom_topic: /planner_adapter/true_odom
+            map_frame: world
+            max_vel_x: $(arg max_speed)
+            max_vel_x_backwards: 1.0
+            max_vel_theta: 0.8
+            acc_lim_x: 2.0
+            acc_lim_theta: 1.0
+            min_turning_radius: 3.0
+            
+            xy_goal_tolerance: 0.5
+            yaw_goal_tolerance: 0.3
+            free_goal_vel: false
+            dt_ref: 0.3
+            dt_hysteresis: 0.1
+            max_global_plan_lookahead_dist: 20.0
+            global_plan_overwrite_orientation: true
+            allow_init_with_backwards_motion: true
+            min_obstacle_dist: 1.0
+            inflation_dist: 1.5
+            include_costmap_obstacles: true
+            costmap_obstacles_behind_robot_dist: 1.0
+            obstacle_poses_affected: 20
+            weight_max_vel_x: 2
+            weight_max_vel_theta: 1
+            weight_acc_lim_x: 1
+            weight_acc_lim_theta: 1
+            weight_kinematics_nh: 1000
+            weight_kinematics_forward_drive: 1
+            weight_optimaltime: 1
+            weight_obstacle: 50
+            weight_dynamic_obstacle: 10
+            weight_dynamic_obstacle_inflation: 0.2
+            enable_homotopy_class_planning: false
+            enable_multithreading: true
+
+
+            sim_granularity: 0.025
+            vx_samples: 20
+            vtheta_samples: 40
+            sim_time: 2.0
+        </rosparam>
+
+        <!-- Disable recovery behaviors -->
+        <param name="recovery_behavior_enabled" value="false"/>
+        <param name="planner_frequency" value="0.0"/>
+        <param name="controller_frequency" value="20.0"/>
+        <param name="shutdown_costmaps" value="false"/>
+        <param name="planner_patience" value="5.0"/>
+        <param name="controller_patience" value="15.0"/>
+        <param name="conservative_reset_dist" value="3.0"/>
+    </node>
+</launch>
