@@ -22,8 +22,8 @@ class DecisionMaker {
         traffic_brake_(false),
         traffic_light_status_red_(false),
         car_distance_threshold_(5.0),
-        car_center_tolerance_(1.5),
-        traffic_light_distance_threshold_(35.0) {
+        car_center_tolerance_(1.0),
+        traffic_light_distance_threshold_(25.0) {
     // Subscribe to traffic light status
     traffic_sub_ = nh.subscribe(
         "/perception/traffic_light_estimator/traffic_light_status", 10,
