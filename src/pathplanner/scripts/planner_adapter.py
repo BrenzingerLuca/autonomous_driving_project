@@ -19,7 +19,6 @@ from perception.msg import BoundingBoxes, Car, CarArray
 from std_msgs.msg import Float32MultiArray
 from simulation.msg import VehicleControl
 from visualization_msgs.msg import MarkerArray, Marker
-from teb_local_planner.msg import ViaPointArray
 import math
 import pandas as pd
 import threading
