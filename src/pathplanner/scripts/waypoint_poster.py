@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 import rospy
 import numpy as np
+import yaml
 from geometry_msgs.msg import PoseStamped
 from actionlib_msgs.msg import GoalStatusArray
 
-# Replace with your actual waypoints (in meters, map frame)
-points = np.array([
-    [-13. ,  52.6],
-    [164.6,  52.4],
-    [233.4,  22.8],
-    [134. ,   2.6],
-    [122.4,  47. ],
-    [ 45. ,  52.6],
-    [ 32.4,   3.6],
-    [-61.6,   0.6],
-    [-62.8, -25.4],
-    ])
+
+import os
+def load_waypoints():
+    default_path = os.path.join(os.path.dirname(__file__), '../config/waypoints.yaml')
+    waypoints_path = rospy.get_param('~waypoints_file', default_path)
+    if not os.path.isabs(waypoints_path):
+        # If a relative path is given, resolve relative to this script
+        waypoints_path = os.path.join(os.path.dirname(__file__), waypoints_path)
+    rospy.loginfo(f"Loading waypoints from: {waypoints_path}")
+    with open(waypoints_path, 'r') as f:
+        waypoints_yaml = yaml.safe_load(f)
+    return np.array(waypoints_yaml['waypoints'])
+
+points = load_waypoints()
 
 class WaypointFollower:
     def __init__(self, points):
@@ -38,13 +41,15 @@ class WaypointFollower:
         if self.index >= len(self.points):
             rospy.loginfo("All waypoints reached!")
             return
+        x, y, yaw = self.points[self.index]
         pose = PoseStamped()
         pose.header.frame_id = "world"
         pose.header.stamp = rospy.Time.now()
-        pose.pose.position.x = float(self.points[self.index][0])
-        pose.pose.position.y = float(self.points[self.index][1])
+        pose.pose.position.x = float(x)
+        pose.pose.position.y = float(y)
         pose.pose.position.z = 0.0
-        pose.pose.orientation.w = 1.0  # Facing forward
+        pose.pose.orientation.z = float(np.sin(yaw / 2))
+        pose.pose.orientation.w = float(np.cos(yaw / 2))
         self.pub.publish(pose)
         rospy.loginfo(f"Sent goal {self.index+1}/{len(self.points)}: {self.points[self.index]}")
     

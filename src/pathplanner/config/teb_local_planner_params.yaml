@@ -1,30 +1,46 @@
 TebLocalPlannerROS:
   # Robot footprint (rectangle: x, y pairs, counter-clockwise)
-  footprint: [[-1.35, -1.0], [-1.35, 1.0], [1.28, 1.0], [1.28, -1.0]]
+  footprint: [[-0.885, -1.0], [-0.885, 1.0], [3.515, 1.0], [3.515, -1.0]]
   # Kinematic car-like model
   odom_topic: odom
   max_vel_x: 8.5
-  max_acc_x: 1.89
-  max_vel_theta: 0.7  # Set a reasonable value for angular velocity
-  acc_lim_theta: 0.7  # Set a reasonable value for angular acceleration
-  min_turning_radius: 2.0  # Estimate, can be tuned
+  acc_lim_x: 1.89
+  max_vel_theta: 0.3  # Set a reasonable value for angular velocity
+  acc_lim_theta: 0.5  # Set a reasonable value for angular acceleration
+  max_vel_x_backwards : 0.0  # No backwards motion
+  min_turning_radius: 5 #7.23 is mathematically correct, but 5 compensates for slacky control
   wheelbase: 2.63  # 1.35 + 1.28
   # Steering limits
-  max_steering_angle: 0.349  # 20 deg in radians
-  min_steering_angle: -0.349
+  max_steering_angle:  0.60 #mathematically correct  0.349 adjusted for overshooting controller # 20 deg in radians
+  min_steering_angle: -0.60 #mathematically correct -0.349 adjusted for overshooting controller
+
   # Other important params
   xy_goal_tolerance: 20.0
   yaw_goal_tolerance: 3.14 # Full circle tolerance
+  free_goal_vel: true # Allow free velocity at goal
   # Optimization
   weight_kinematics_nh: 1000
   weight_kinematics_forward_drive: 1
   weight_kinematics_turning_radius: 1
   # Obstacles
-  min_obstacle_dist: 2.0  # Increase to keep a larger distance from obstacles
+  min_obstacle_dist: 0.5  # Increase to keep a larger distance from obstacles
+  inflation_dist: 1.0    # Increase to start reacting earlier
+  costmap_obstacles_behind_robot_dist: 2.0  # Distance to consider obstacles behind the robot
   inflation_dist: 2.5     # Increase to start reacting earlier
-  include_dynamic_obstacles: true
+  include_dynamic_obstacles: true #!!! no dynamic obstacles in the costmap, but we want to include them in future
   # Advanced (optional, not all used by default)
   # mass: 1600  # Only if using inertia/dynamics constraints
   # inertia: 3000  # Example value, tune if needed
 
+  global_plan_overwrite_orientation: true
+
+
+  # global_plan_viapoint_sep: 0.2 # Separation distance between global plan via points
   max_global_plan_lookahead_dist: 20.0 
+
+  allow_init_with_backwards_motion: false  # Disable initial backwards motion
+  weight_kinematics_forward_drive: 1000 # Almost certainly force forward motion
+  weight_kinematics_turning_radius: 1.0
+  weight_optimaltime: 1.0
+  weight_obstacle: 50.0
+  weight_viapoint: 1.0

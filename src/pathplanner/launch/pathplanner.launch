@@ -29,9 +29,7 @@
         </node>
     </group>
 
-    <!-- Launch the waypoint poster -->
-    <node pkg="pathplanner" type="waypoint_poster.py" name="waypoint_poster" output="$(arg output)">
-    </node>
+    
 
     <!-- Planner Adapter (common for all trajectory planners) -->
     <node name="planner_adapter" pkg="pathplanner" type="planner_adapter.py" output="$(arg output)">
@@ -39,6 +37,7 @@
         <param name="frame_id" value="world"/>
         <param name="vehicle_width" value="2.0"/>
         <param name="vehicle_length" value="4.4"/>
+        <param name="frenet_planner_enabled" value="$(arg enable_frenet_planner)"/>
         
         <!-- Grid obstacle processing parameters -->
         <param name="grid_obstacle_threshold" value="50"/>      <!-- Higher threshold = fewer obstacles -->
@@ -97,8 +96,13 @@
     </group>
 
     <!-- TEB Planner (optional) -->
+    <arg name="waypoints_file" default="$(find pathplanner)/config/waypoints.yaml" doc="Path to waypoints YAML file"/>
     <group if="$(arg enable_teb_planner)">
         <include file="$(find pathplanner)/launch/teb_planner.launch">
         </include>
+        <!-- Launch the waypoint poster -->
+        <node pkg="pathplanner" type="waypoint_poster.py" name="waypoint_poster" output="$(arg output)">
+            <param name="waypoints_file" value="$(arg waypoints_file)"/>
+        </node>
     </group>
 </launch>

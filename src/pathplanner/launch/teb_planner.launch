@@ -7,7 +7,7 @@
     <param name="robot_base_frame" value="OurCar/INS"/>
 
     <!-- <remap from="move_base_simple/goal" to="/planner_adapter/path_segment_goal"/> -->
-    <remap from="/move_base/TebLocalPlannerROS/local_plan" to="/local_planner/current_trajectory"/>
+    <!-- <remap from="/move_base/TebLocalPlannerROS/local_plan" to="/local_planner/current_trajectory"/> -->
 
 
     <!-- costmap params here -->
@@ -19,14 +19,14 @@
       static_map: true
       transform_tolerance: 0.5
 
-      footprint: [[-1.35, -1.0], [-1.35, 1.0], [1.28, 1.0], [1.28, -1.0]]
+      footprint: [[-0.885, -1.0], [-0.885, 1.0], [3.515, 1.0], [3.515, -1.0]]
 
       plugins:
         - {name: static_layer, type: "costmap_2d::StaticLayer"}
         - {name: inflation_layer, type: "costmap_2d::InflationLayer"}
 
       static_layer:
-        map_topic: /map
+        map_topic: /map_los_filtered
         subscribe_to_updates: true
 
       inflation_layer:
@@ -52,7 +52,7 @@
       resolution: 1.0
       transform_tolerance: 0.5
 
-      footprint: [[-1.35, -1.0], [-1.35, 1.0], [1.28, 1.0], [1.28, -1.0]]
+      footprint: [[-0.885, -1.0], [-0.885, 1.0], [3.515, 1.0], [3.515, -1.0]]
 
       plugins:
         - {name: obstacle_layer, type: "costmap_2d::ObstacleLayer"}
