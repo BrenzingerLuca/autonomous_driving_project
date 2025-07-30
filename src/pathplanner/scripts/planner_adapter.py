@@ -55,8 +55,8 @@ class PlannerAdapter:
         self.obstacle_markers_pub = rospy.Publisher('/planner_adapter/obstacles/visualization', MarkerArray, queue_size=10)
         
         # Publisher for car prediction overlay map
-        self.prediction_time = rospy.get_param('~prediction_time', 0.0)  # How far to predict car positions (seconds)
-        self.prediction_steps = rospy.get_param('~prediction_steps', 0)  # Number of steps in prediction
+        self.prediction_time = rospy.get_param('~prediction_time', 1.0)  # How far to predict car positions (seconds)
+        self.prediction_steps = rospy.get_param('~prediction_steps', 2)  # Number of steps in prediction
         self.prediction_map_pub = rospy.Publisher('/planner_adapter/predicted_obstacles_map', OccupancyGrid, queue_size=1, latch=True)
         self.prediction_map_frame = self.frame_id  # Use the same frame_id for the prediction map
         
