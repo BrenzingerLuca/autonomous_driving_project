@@ -17,7 +17,7 @@ class DecisionMaker {
       : brake_client_(nh.serviceClient<decisionmaker::BrakeCmd>("/decisionmaker/brake_cmd")),
         red_frames_threshold_(5),
         green_frames_threshold_(5),
-        center_tolerance_(20.0),
+        center_tolerance_(30.0),
         brake_command_(false),
         car_brake_(false),
         traffic_brake_(false),
