@@ -69,7 +69,7 @@ stateDiagram-v2
     Perception --> PathPlanner: 2d occupancy map, <br> obstacle states, <br> pointcloud
     Perception --> DecisionMaking: 2d occupancy map, <br> obstacle states, <br> traffic light states
     PathPlanner --> Control: Trajectory
-    DecisionMaking --> PathPlanner: brake command to stop at traffic light and prevent collisions
+    DecisionMaking --> PathPlanner: brake command to stop at <br> traffic light and prevent <br> collisions
   }
 
   state "External Analysis" as Analysis {
