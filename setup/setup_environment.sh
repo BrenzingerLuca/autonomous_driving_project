@@ -280,7 +280,13 @@ main() {
     
     # Test installation
     test_ros_installation
-    
+
+    # export DISABLE_ROS1_EOL_WARNINGS=1
+    if ! grep -q "export DISABLE_ROS1_EOL_WARNINGS=1" ~/.bashrc; then
+        echo "export DISABLE_ROS1_EOL_WARNINGS=1" >> ~/.bashrc
+        print_status "Added DISABLE_ROS1_EOL_WARNINGS to ~/.bashrc"
+    fi
+
     print_status "================================================================"
     print_status "Setup completed!"
     print_status "Please run 'source ~/.bashrc' or restart your terminal"
@@ -293,33 +299,6 @@ main() {
     print_status "2. Install missing packages manually"
 }
 
-# Handle command line arguments
-case "${1:-}" in
-    "--help"|"-h")
-        echo "Team23 I2ROS 2025 Environment Setup Script (Improved)"
-        echo "Usage: $0 [OPTIONS]"
-        echo "Options:"
-        echo "  --help, -h     Show this help message"
-        echo "  --ros-only     Only install ROS packages"
-        echo "  --python-only  Only install Python packages"
-        exit 0
-        ;;
-    "--ros-only")
-        print_status "Installing ROS packages only..."
-        check_ubuntu_version
-        update_system
-        install_ros_noetic
-        fix_rqt_graph
-        test_ros_installation
-        exit 0
-        ;;
-    "--python-only")
-        print_status "Installing Python packages only..."
-        update_pip
-        install_python_dependencies
-        exit 0
-        ;;
-esac
 
 # Run main setup
 main

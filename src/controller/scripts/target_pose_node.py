@@ -69,8 +69,8 @@ class TargetPoseNode:
         self.target_speed_pub = rospy.Publisher('/controller/target_speed', TargetSpeed, queue_size=1)
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_cb)
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.velocity_cb)
-        rospy.Subscriber('/local_planner/current_trajectory', Path, self.current_trajectory_cb)
-        rospy.Subscriber('/planner_adapter/path/global_segment_path', Path, self.global_segment_path_cb)
+        rospy.Subscriber('/move_base/TebLocalPlannerROS/local_plan', Path, self.current_trajectory_cb)
+        rospy.Subscriber('/move_base/NavfnROS/plan', Path, self.global_segment_path_cb)
         rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_array_cb)
         rospy.Subscriber('/perception/traffic_light_estimator/traffic_light_status', TrafficLightArray, self.traffic_light_array_cb)
         self.timer = rospy.Timer(rospy.Duration(self.dt), self.update)
@@ -271,7 +271,7 @@ class TargetPoseNode:
         target_x, target_y = None, None
 
         if self.current_trajectory is not None and len(self.cx) > 3:
-            tck = self.fit_spline(self.cx[::22], self.cy[::22])  # downsample for spline fitting
+            tck = self.fit_spline(self.cx[::4], self.cy[::4])  # downsample for spline fitting
             if tck:
                 target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(tck, self.num_points)
                 # rospy.loginfo(f"Current trajectory spline fitting successful, target index: {target_idx}, total points: {len(x_fine)}")
@@ -296,9 +296,9 @@ class TargetPoseNode:
                 # rospy.logwarn("Global path spline fitting failed.")
                 tck = self.global_tck  # Use previous global path if available
                 target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(tck, self.num_points)
-            if self.check_point_behind_vehicle(x_fine[-1], y_fine[-1]) and (target_idx >= len(x_fine)-1):
-                self.track_completed = True
-                rospy.loginfo("Vehicle has reached the end.")
+            #if self.check_point_behind_vehicle(x_fine[-1], y_fine[-1]) and (target_idx >= len(x_fine)-1):
+                #self.track_completed = True
+                #rospy.loginfo("Vehicle has reached the end.")
         elif tck is None:
             rospy.logwarn("No valid path or spline to follow.")
             return
@@ -320,7 +320,7 @@ class TargetPoseNode:
             curvature = 0.0
             self.publish_target_speed(target_speed_val)
             rospy.loginfo("Track completed, shutting down target pose node.")
-            rospy.signal_shutdown("Track completed")
+            #rospy.signal_shutdown("Track completed")
             return
 
 

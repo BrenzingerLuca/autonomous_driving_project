@@ -43,7 +43,7 @@ class PlannerAdapter:
         self.frame_id = rospy.get_param('~frame_id', 'world')
         self.vehicle_width = rospy.get_param('~vehicle_width', 2.0)
         self.vehicle_length = rospy.get_param('~vehicle_length', 2.0)
-        self.path_segment_length = rospy.get_param('~path_segment_length', 100)  # Number of points in path segment to publish
+        self.path_segment_length = rospy.get_param('~path_segment_length', 200)  # Number of points in path segment to publish
         
         # Publishers for planner inputs
         self.odom_pub = rospy.Publisher('/planner_adapter/true_odom', Odometry, queue_size=10)
@@ -76,6 +76,7 @@ class PlannerAdapter:
         self.grid_obstacle_threshold = rospy.get_param('~grid_obstacle_threshold', 50)  # Higher threshold = fewer obstacles
         self.grid_sample_rate = rospy.get_param('~grid_sample_rate', 3)  # Sample every N pixels
         self.grid_search_radius = rospy.get_param('~grid_search_radius', 50.0)  # Search radius for nearby obstacles
+        self.frenet_planner_enabled = rospy.get_param('~frenet_planner_enabled', False)  # Enable/disable Frenet planner
             
         # Subscribers to your system
         self.global_path_sub = rospy.Subscriber('/planner_adapter/path/global_full_path', Path, self.global_path_callback)
@@ -84,9 +85,6 @@ class PlannerAdapter:
         self.car_positions_sub = rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_positions_callback)
         self.map_sub = rospy.Subscriber('/map_los_filtered', OccupancyGrid, self.map_callback)
         
-        # Publishers for your system outputs
-        self.car_cmd_pub = rospy.Publisher('/car_command', VehicleControl, queue_size=10)
-        
         # Timer for publishing odometry (grid processing only when car moves)
         self.timer = rospy.Timer(rospy.Duration(0.1), self.publish_odometry)
         
@@ -94,8 +92,9 @@ class PlannerAdapter:
         # self.obstacle_timer = rospy.Timer(rospy.Duration(0.5), self.timer_publish_obstacles)
         
         # Dedicated timer for publishing the prediction map at a higher rate for RViz
-        self.prediction_map_timer = rospy.Timer(rospy.Duration(0.25), self.timer_publish_prediction_map)
-        
+        if self.frenet_planner_enabled:
+            self.prediction_map_timer = rospy.Timer(rospy.Duration(0.25), self.timer_publish_prediction_map)
+
         rospy.loginfo("Planner Adapter initialized")
         rospy.loginfo("Publishing prediction map to: /planner_adapter/predicted_obstacles_map")
         rospy.loginfo("Waiting for reference path and occupancy grid...")
@@ -119,7 +118,8 @@ class PlannerAdapter:
             rospy.loginfo(f"Static map processed: {len(self.static_grid_obstacles)} total obstacles found")
             
             # Publish prediction map after processing the map
-            self.publish_car_prediction_map()
+            if self.frenet_planner_enabled:
+                self.publish_car_prediction_map()
 
     def pose_callback(self, msg):
         """Store current pose for odometry publishing."""
@@ -228,7 +228,8 @@ class PlannerAdapter:
             rospy.loginfo(f"Static map processed: {len(self.static_grid_obstacles)} total obstacles found")
             
             # Publish prediction map once to ensure subscribers get it
-            self.publish_car_prediction_map()
+            if self.frenet_planner_enabled:
+                self.publish_car_prediction_map()
         else:
             rospy.loginfo("Occupancy grid received, waiting for reference path before processing...")
 
@@ -299,7 +300,9 @@ class PlannerAdapter:
         """Timer callback dedicated to publishing the prediction map."""
         # Always publish the prediction map, even if no cars are detected
         # This ensures that RViz and other subscribers always get updated data
-        self.publish_car_prediction_map()
+        if self.frenet_planner_enabled: #theoretically this should always be true if this function gets called
+            rospy.logdebug("Publishing car prediction map...")
+            self.publish_car_prediction_map()
 
     def car_positions_callback(self, msg):
         """Process car positions from perception module using CarArray.msg format."""

@@ -14,13 +14,13 @@ filtered_obstacles: !!python/object/apply:numpy.core.multiarray.scalar
   - -1
   - 0
 - !!binary |
-  oB0AAAAAAAA=
+  CR4AAAAAAAA=
 interval: 1
-max_ray_distance: 100
+max_ray_distance: 400
 original_obstacles: !!python/object/apply:numpy.core.multiarray.scalar
 - *id001
 - !!binary |
-  hf0EAAAAAAA=
+  2Q8FAAAAAAA=
 ray_angles_deg:
 - 0
 - 45
@@ -47,4 +47,4 @@ reduction_percent: !!python/object/apply:numpy.core.multiarray.scalar
   - -1
   - 0
 - !!binary |
-  Hm2ZX5ZrWEA=
+  MYlsKqlrWEA=
