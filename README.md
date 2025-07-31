@@ -1,6 +1,7 @@
 # Team23_I2Ros_2025
 ## Running the system
 ### Installing Dependencies
+In the team23_i2ros_2025 folder execute the following command:
 
 ```bash
 ./setup/setup_environment.sh
