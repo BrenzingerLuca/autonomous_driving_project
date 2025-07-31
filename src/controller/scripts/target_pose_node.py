@@ -296,9 +296,9 @@ class TargetPoseNode:
                 # rospy.logwarn("Global path spline fitting failed.")
                 tck = self.global_tck  # Use previous global path if available
                 target_x, target_y, target_yaw, target_idx, x_fine, y_fine = self.get_target_from_spline(tck, self.num_points)
-            if self.check_point_behind_vehicle(x_fine[-1], y_fine[-1]) and (target_idx >= len(x_fine)-1):
-                self.track_completed = True
-                rospy.loginfo("Vehicle has reached the end.")
+            #if self.check_point_behind_vehicle(x_fine[-1], y_fine[-1]) and (target_idx >= len(x_fine)-1):
+                #self.track_completed = True
+                #rospy.loginfo("Vehicle has reached the end.")
         elif tck is None:
             rospy.logwarn("No valid path or spline to follow.")
             return
@@ -320,7 +320,7 @@ class TargetPoseNode:
             curvature = 0.0
             self.publish_target_speed(target_speed_val)
             rospy.loginfo("Track completed, shutting down target pose node.")
-            rospy.signal_shutdown("Track completed")
+            #rospy.signal_shutdown("Track completed")
             return
 
 
