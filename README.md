@@ -27,8 +27,8 @@ roslaunch system autonomous_system.launch
 | `enable_pose_logging`            | `false`                                                        | Enable pose logging                                              |
 | `enable_path_posting`            | `true`                                                         | Enable path posting                                              |
 | `enable_frenet_planner`          | `false`                                                        | Enable frenet optimal planner for trajectory planning            |
-| `enable_dwa_planner`             | `true`                                                         | Enable DWA planner for trajectory planning                       |
-| `enable_teb_planner`             | `false`                                                        | Enable TEB planner for trajectory planning                       |
+| `enable_dwa_planner`             | `false`                                                         | Enable DWA planner for trajectory planning                       |
+| `enable_teb_planner`             | `true`                                                        | Enable TEB planner for trajectory planning                       |
 | `enable_controller`              | `true`                                                         | Enable controller module                                         |
 | `path_file`                      | `$(find pathplanner)` `/paths/octo_based/` `smoothed_v1.csv`         | Path to path file to use as fallback in case the trajectory planner lacks compute                                               |
 | `filter_distance`                | `0.1`                                                          | Minimum distance between path points (meters)                    |

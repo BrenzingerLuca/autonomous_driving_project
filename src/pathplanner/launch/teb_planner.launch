@@ -2,6 +2,7 @@
   <node pkg="move_base" type="move_base" name="move_base">
     <param name="base_global_planner" value="navfn/NavfnROS"/>
     <param name="base_local_planner" value="teb_local_planner/TebLocalPlannerROS"/>
+    <param name="recovery_behavior_enabled" value="false"/>
     <!-- Critical Frame IDs -->
     <param name="global_frame" value="world"/>
     <param name="robot_base_frame" value="OurCar/INS"/>
