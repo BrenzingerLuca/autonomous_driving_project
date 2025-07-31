@@ -113,6 +113,6 @@ This repository includes code from external sources that has been integrated dir
 - **Purpose**: Frenet coordinate-based trajectory planner for autonomous vehicles
 - **Modifications**:
   - Removed git history for easier integration
-  - Integrated with Team23 system via custom adapter (src/pathplanner/scripts/frenet_planner_adapter.py)
+  - Integrated with Team23 system via custom adapter (src/pathplanner/scripts/planner_adapter.py)
 - **License**: MIT (see src/frenet_optimal_planner/LICENSE)
 
