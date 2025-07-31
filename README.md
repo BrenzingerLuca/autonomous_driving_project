@@ -73,7 +73,7 @@ stateDiagram-v2
   }
 
   state "External Analysis" as Analysis {
-    PoseAnalysis: Pose log to default trajectory
+    PoseAnalysis: min turning radius, max speed/acceleration, demo trajectory.. 
   }
 
   csvlogs: CSV Logs
