@@ -70,7 +70,7 @@ class TargetPoseNode:
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/pose', PoseStamped, self.pose_cb)
         rospy.Subscriber('/Unity_ROS_message_Rx/OurCar/CoM/twist', TwistStamped, self.velocity_cb)
         rospy.Subscriber('/move_base/TebLocalPlannerROS/local_plan', Path, self.current_trajectory_cb)
-        rospy.Subscriber('/planner_adapter/path/global_segment_path', Path, self.global_segment_path_cb)
+        rospy.Subscriber('/move_base/NavfnROS/plan', Path, self.global_segment_path_cb)
         rospy.Subscriber('/perception/car_position_detector/car_positions', CarArray, self.car_array_cb)
         rospy.Subscriber('/perception/traffic_light_estimator/traffic_light_status', TrafficLightArray, self.traffic_light_array_cb)
         self.timer = rospy.Timer(rospy.Duration(self.dt), self.update)
