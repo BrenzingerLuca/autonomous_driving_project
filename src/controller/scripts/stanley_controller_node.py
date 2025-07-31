@@ -56,7 +56,7 @@ class StanleyControllerNode:
         rospy.Subscriber('/controller/target_speed', TargetSpeed, self.target_speed_cb)
         #self.target_point_pub = rospy.Publisher('/stanley/target_point', PointStamped, queue_size=1)
         rospy.Service('/decisionmaker/brake_cmd', BrakeCmd, self.brake_cmd_cb)
-        rospy.Subscriber('/planner_adapter/path/global_segment_path', Path, self.current_trajectory_cb)
+        rospy.Subscriber('/local_planner/current_trajectory', Path, self.current_trajectory_cb)
         self.timer = rospy.Timer(rospy.Duration(self.dt), self.control_loop)
 
         self.speed_pid = PIDController(Kp_speed, Ki_speed, Kd_speed, self.dt, output_limits=(-1.0, 1.0))
