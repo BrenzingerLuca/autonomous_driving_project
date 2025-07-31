@@ -17,6 +17,7 @@ catkin build
 source devel/setup.bash
 roslaunch system autonomous_system.launch
 ```
+In the rare case of a black screen in rviz, please restart the simulation.
 
 ### System Arguments
 
