@@ -5,6 +5,8 @@
 ```bash
 ./setup/setup_environment.sh
 ```
+We decided against automatically rebooting your computer. Please reboot manually.
+
 ### Quick Start
 
 ```bash
