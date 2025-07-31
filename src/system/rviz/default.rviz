@@ -3,19 +3,7 @@ Panels:
     Help Height: 78
     Name: Displays
     Property Tree Widget:
-      Expanded:
-        - /Global Options1
-        - /Status1
-        - /Map1
-        - /Marker1
-        - /Marker2
-        - /Current Trajectory1
-        - /MarkerArray2
-        - /PoseArray1
-        - /Polygon1
-        - /Map2
-        - /Pose1
-        - /Path1
+      Expanded: ~
       Splitter Ratio: 0.5
     Tree Height: 752
   - Class: rviz/Selection
@@ -47,7 +35,7 @@ Visualization Manager:
       Cell Size: 1
       Class: rviz/Grid
       Color: 160; 160; 164
-      Enabled: true
+      Enabled: false
       Line Style:
         Line Width: 0.029999999329447746
         Value: Lines
@@ -60,134 +48,36 @@ Visualization Manager:
       Plane: XY
       Plane Cell Count: 10
       Reference Frame: <Fixed Frame>
-      Value: true
+      Value: false
     - Class: rviz/MarkerArray
       Enabled: false
       Marker Topic: /occupied_cells_vis_array
-      Name: MarkerArray
+      Name: Octomap
       Namespaces:
         {}
       Queue Size: 100
       Value: false
-    - Alpha: 0.699999988079071
-      Class: rviz/Map
-      Color Scheme: map
-      Draw Behind: false
-      Enabled: true
-      Name: Map
-      Topic: /move_base/global_costmap/costmap
-      Unreliable: false
-      Use Timestamp: false
-      Value: true
-    - Class: rviz/Marker
-      Enabled: true
-      Marker Topic: /perception/traffic_light_estimator/traffic_light_markers
-      Name: Marker
-      Namespaces:
-        yolo_traffic_light_0: true
-        yolo_traffic_light_1: true
-        yolo_traffic_light_2: true
-        yolo_traffic_light_3: true
-        yolo_traffic_light_4: true
-      Queue Size: 100
-      Value: true
-    - Class: rviz/Marker
-      Enabled: true
-      Marker Topic: /perception/car_position_detector/car_markers
-      Name: Marker
-      Namespaces:
-        car_arrows: true
-        yolo_car_0: true
-        yolo_car_1: true
-        yolo_car_10: true
-        yolo_car_11: true
-        yolo_car_12: true
-        yolo_car_13: true
-        yolo_car_14: true
-        yolo_car_15: true
-        yolo_car_16: true
-        yolo_car_17: true
-        yolo_car_18: true
-        yolo_car_19: true
-        yolo_car_2: true
-        yolo_car_20: true
-        yolo_car_21: true
-        yolo_car_22: true
-        yolo_car_23: true
-        yolo_car_24: true
-        yolo_car_25: true
-        yolo_car_26: true
-        yolo_car_27: true
-        yolo_car_28: true
-        yolo_car_29: true
-        yolo_car_3: true
-        yolo_car_30: true
-        yolo_car_31: true
-        yolo_car_32: true
-        yolo_car_33: true
-        yolo_car_34: true
-        yolo_car_35: true
-        yolo_car_36: true
-        yolo_car_37: true
-        yolo_car_38: true
-        yolo_car_39: true
-        yolo_car_4: true
-        yolo_car_40: true
-        yolo_car_41: true
-        yolo_car_42: true
-        yolo_car_43: true
-        yolo_car_44: true
-        yolo_car_45: true
-        yolo_car_46: true
-        yolo_car_47: true
-        yolo_car_48: true
-        yolo_car_5: true
-        yolo_car_6: true
-        yolo_car_7: true
-        yolo_car_8: true
-        yolo_car_9: true
-      Queue Size: 100
-      Value: true
-    - Alpha: 1
+    - Alpha: 0.8999999761581421
       Class: rviz/RobotModel
       Collision Enabled: false
-      Enabled: false
+      Enabled: true
       Links:
         All Links Enabled: true
         Expand Joint Details: false
         Expand Link Details: false
         Expand Tree: false
         Link Tree Style: Links in Alphabetic Order
+        OurCar/INS:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
       Name: RobotModel
       Robot Description: robot_description
       TF Prefix: ""
       Update Interval: 0
-      Value: false
+      Value: true
       Visual Enabled: true
-    - Alpha: 1
-      Buffer Length: 100
-      Class: rviz/Path
-      Color: 0; 0; 255
-      Enabled: false
-      Head Diameter: 0.30000001192092896
-      Head Length: 0.20000000298023224
-      Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.029999999329447746
-      Name: TrajectoryPath
-      Offset:
-        X: 0
-        Y: 0
-        Z: 0
-      Pose Color: 255; 85; 255
-      Pose Style: None
-      Queue Size: 10
-      Radius: 0.029999999329447746
-      Shaft Diameter: 0.10000000149011612
-      Shaft Length: 0.10000000149011612
-      Topic: /trajectory_path
-      Unreliable: false
-      Value: false
     - Class: rviz/TF
       Enabled: true
       Filter (blacklist): ""
@@ -229,12 +119,59 @@ Visualization Manager:
                 {}
       Update Interval: 0
       Value: true
+    - Alpha: 0.699999988079071
+      Class: rviz/Map
+      Color Scheme: map
+      Draw Behind: false
+      Enabled: true
+      Name: Global Costmap
+      Topic: /move_base/global_costmap/costmap
+      Unreliable: false
+      Use Timestamp: false
+      Value: true
+    - Alpha: 0.699999988079071
+      Class: rviz/Map
+      Color Scheme: map
+      Draw Behind: false
+      Enabled: true
+      Name: Local Costmap
+      Topic: /move_base/local_costmap/costmap
+      Unreliable: false
+      Use Timestamp: false
+      Value: true
+    - Class: rviz/Marker
+      Enabled: true
+      Marker Topic: /perception/traffic_light_estimator/traffic_light_markers
+      Name: Trafficlights
+      Namespaces:
+        yolo_traffic_light_0: true
+        yolo_traffic_light_1: true
+        yolo_traffic_light_2: true
+      Queue Size: 100
+      Value: true
+    - Class: rviz/Marker
+      Enabled: true
+      Marker Topic: /perception/car_position_detector/car_markers
+      Name: NPC Cars
+      Namespaces:
+        car_arrows: true
+        yolo_car_0: true
+        yolo_car_1: true
+        yolo_car_2: true
+        yolo_car_3: true
+        yolo_car_4: true
+        yolo_car_5: true
+        yolo_car_6: true
+        yolo_car_7: true
+        yolo_car_8: true
+      Queue Size: 100
+      Value: true
     - Alpha: 1
       Axes Length: 1
       Axes Radius: 0.10000000149011612
       Class: rviz/Pose
       Color: 255; 25; 0
-      Enabled: false
+      Enabled: true
       Head Length: 1
       Head Radius: 1
       Name: TargetPose
@@ -244,122 +181,15 @@ Visualization Manager:
       Shape: Arrow
       Topic: /controller/target_pose
       Unreliable: false
-      Value: false
-    - Alpha: 1
-      Buffer Length: 1
-      Class: rviz/Path
-      Color: 0; 170; 255
-      Enabled: false
-      Head Diameter: 0.30000001192092896
-      Head Length: 0.20000000298023224
-      Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.029999999329447746
-      Name: Master Path
-      Offset:
-        X: 0
-        Y: 0
-        Z: 0
-      Pose Color: 255; 85; 255
-      Pose Style: None
-      Queue Size: 10
-      Radius: 0.029999999329447746
-      Shaft Diameter: 0.10000000149011612
-      Shaft Length: 1
-      Topic: /planner_adapter/path/global_full_path
-      Unreliable: false
-      Value: false
-    - Alpha: 1
-      Buffer Length: 1
-      Class: rviz/Path
-      Color: 0; 255; 0
-      Enabled: false
-      Head Diameter: 0.30000001192092896
-      Head Length: 0.20000000298023224
-      Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.029999999329447746
-      Name: Master Math Segment
-      Offset:
-        X: 0.10000000149011612
-        Y: 0.10000000149011612
-        Z: 0
-      Pose Color: 255; 85; 255
-      Pose Style: None
-      Queue Size: 10
-      Radius: 0.029999999329447746
-      Shaft Diameter: 0.10000000149011612
-      Shaft Length: 0.10000000149011612
-      Topic: /planner_adapter/path/global_segment_path
-      Unreliable: false
-      Value: false
-    - Alpha: 1
-      Buffer Length: 1
-      Class: rviz/Path
-      Color: 255; 0; 127
-      Enabled: true
-      Head Diameter: 0.30000001192092896
-      Head Length: 0.20000000298023224
-      Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.029999999329447746
-      Name: Current Trajectory
-      Offset:
-        X: 0
-        Y: 0
-        Z: 0
-      Pose Color: 255; 85; 255
-      Pose Style: None
-      Queue Size: 10
-      Radius: 0.029999999329447746
-      Shaft Diameter: 0.10000000149011612
-      Shaft Length: 0.10000000149011612
-      Topic: /move_base/TebLocalPlannerROS/local_plan
-      Unreliable: false
       Value: true
-    - Class: rviz/MarkerArray
-      Enabled: false
-      Marker Topic: /local_planner/candidate_paths
-      Name: MarkerArray
-      Namespaces:
-        {}
-      Queue Size: 100
-      Value: false
-    - Alpha: 1
-      Arrow Length: 0.30000001192092896
-      Axes Length: 0.30000001192092896
-      Axes Radius: 0.009999999776482582
-      Class: rviz/PoseArray
-      Color: 0; 255; 0
-      Enabled: false
-      Head Length: 0.05000000074505806
-      Head Radius: 0.05000000074505806
-      Name: PoseArray
-      Queue Size: 10
-      Shaft Length: 0.10000000149011612
-      Shaft Radius: 0.05000000074505806
-      Shape: Arrow (3D)
-      Topic: /controller/trajectory_visualization
-      Unreliable: false
-      Value: false
     - Alpha: 1
       Class: rviz/Polygon
       Color: 25; 255; 0
       Enabled: true
-      Name: Polygon
+      Name: Robot Footprint
       Queue Size: 10
       Topic: /move_base/global_costmap/footprint
       Unreliable: false
-      Value: true
-    - Alpha: 0.699999988079071
-      Class: rviz/Map
-      Color Scheme: map
-      Draw Behind: false
-      Enabled: true
-      Name: Map
-      Topic: /move_base/local_costmap/costmap
-      Unreliable: false
-      Use Timestamp: false
       Value: true
     - Alpha: 1
       Axes Length: 1
@@ -369,7 +199,7 @@ Visualization Manager:
       Enabled: true
       Head Length: 1
       Head Radius: 1
-      Name: Pose
+      Name: Next Waypoint
       Queue Size: 10
       Shaft Length: 2
       Shaft Radius: 0.5
@@ -387,7 +217,7 @@ Visualization Manager:
       Length: 0.30000001192092896
       Line Style: Lines
       Line Width: 0.029999999329447746
-      Name: Path
+      Name: Global Path
       Offset:
         X: 0
         Y: 0
@@ -399,6 +229,30 @@ Visualization Manager:
       Shaft Diameter: 0.10000000149011612
       Shaft Length: 0.10000000149011612
       Topic: /move_base/NavfnROS/plan
+      Unreliable: false
+      Value: true
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz/Path
+      Color: 255; 0; 127
+      Enabled: true
+      Head Diameter: 0.30000001192092896
+      Head Length: 0.20000000298023224
+      Length: 0.30000001192092896
+      Line Style: Lines
+      Line Width: 0.029999999329447746
+      Name: Local Path
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Queue Size: 10
+      Radius: 0.029999999329447746
+      Shaft Diameter: 0.10000000149011612
+      Shaft Length: 0.10000000149011612
+      Topic: /move_base/TebLocalPlannerROS/local_plan
       Unreliable: false
       Value: true
   Enabled: true
@@ -429,7 +283,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 108.61864471435547
+      Distance: 92.20606994628906
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -437,9 +291,9 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: -52.96476364135742
-        Y: -6.523636341094971
-        Z: -19.341604232788086
+        X: 55.75568771362305
+        Y: 28.067516326904297
+        Z: 25.905075073242188
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
