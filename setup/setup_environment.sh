@@ -68,7 +68,7 @@ install_apt_dependencies() {
     fi
 }
 
-# Install minimal ROS Noetic (more reliable)
+# Install ROS Noetic
 install_ros_noetic() {
     print_status "Installing ROS Noetic..."
     
