@@ -1,3 +1,4 @@
+src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/sharedassets0.assets.resS filter=lfs diff=lfs merge=lfs -text
 /project/src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/sharedassets0.assets.resS filter=lfs diff=lfs merge=lfs -text
 /src/simulation/unity_sim/Build_Ubuntu/AD_Sim_Data/sharedassets0.assets.resS filter=lfs diff=lfs merge=lfs -text
 /docs/WindowsBuild/Autonomous[[:space:]]Driving[[:space:]]Sim_Data/sharedassets0.assets.resS filter=lfs diff=lfs merge=lfs -text
