@@ -1,4 +1,10 @@
 # Team23_I2Ros_2025
+## Quick Project Summary
+
+A quick project overview can be seen here: 
+
+https://youtu.be/YZ5LkFzoBeQ
+
 ## Running the system
 ### Installing Dependencies
 In the team23_i2ros_2025 folder execute the following command:
